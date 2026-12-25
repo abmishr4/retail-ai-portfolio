@@ -494,3 +494,49 @@ def test_direction_is_said_once():
     from analyst_agent.agent import tidy
     assert tidy("up 28.9% (+ $34.4K), grew +$17.0K, fell by -4%") == "up 28.9% (+$34.4K), grew $17.0K, fell by 4%"
     assert tidy("a change of -4% (-$2K), from +1% to -3%") == "a change of -4% (-$2K), from +1% to -3%"
+
+
+def test_a_figure_moved_to_another_row_is_sent_back(play):
+    """Codex found this: Jackets grew 28.9%, and "Fleece grew 28.9%" passed every check."""
+    look = ("break_down", {"metric": "sales", "dimension": "class", "period": "last 4 weeks", "rank_by": "change"})
+    for wrong in ("Fleece grew 28.9%.", "Jackets grew the most, while Fleece rose 28.9%.", "Fleece sales grew 28.9%, ahead of Jackets.", "Mens Boots came to $153.4K."):
+        model, evs = play([look], [finish(wrong)], [finish("Jackets grew 28.9%.")])
+        assert "wrong row" in model.replies(2)[0]["error"], wrong
+    for right in ("Jackets grew 28.9%.", "Jackets grew 28.9% and Men's Boots 14.5%.", "Jackets led with 28.9%, ahead of Mens Boots.", "The best class grew 28.9%.",
+                  "Total sales rose 4.5%, led by Jackets."):
+        model, evs = play([look], [finish(right)])
+        assert evs[-1]["engine"] == "gemini" and one(evs, "narrative")["headline"] == right, right
+
+
+def test_figures_are_not_swapped_between_two_scopes(play):
+    looks = [("get_totals", {"metric": "sales", "period": "last week", "filters": {"region": r}}) for r in ("Midwest", "South")]
+    midwest = tools.call(retailer(), *looks[0]).answer.tiles[0]["value"]
+    model, evs = play(looks, [finish(f"South sales were {midwest}.")], [finish(f"Midwest sales were {midwest}.")])
+    assert "wrong row" in model.replies(2)[0]["error"]
+    assert evs[-1]["engine"] == "gemini"
+
+
+def test_margin_is_never_called_the_cause_of_sales(play):
+    model, evs = play([LOOK], [finish("Sales fell, driven by lower margins.")], [finish()])
+    assert "margin does not drive" in model.replies(2)[0]["error"]
+
+
+def test_the_rules_and_saved_answers_never_swap_rows():
+    for c in json.loads(run_eval.QUESTIONS.read_text(encoding="utf-8")):
+        i = run_eval.parse(c["q"])
+        if i.kind in ("refuse", "help"):
+            continue
+        a = agent.answer.Answer(i)
+        getattr(a, i.kind)()
+        said = "\n".join([a.headline, *(f"{x['title']}\n{x['text']}" for x in a.findings)])
+        assert not agent.misplaced(said, tools.owned(a)), c["q"]
+    for events in json.loads(saved_answers.FILE.read_text(encoding="utf-8"))["answers"].values():
+        n = one(events, "narrative")
+        assert not agent.CAUSE.search("\n".join([n["headline"], *(x["text"] for x in n["findings"])]))
+
+
+def test_moving_a_product_to_another_class_retires_saved_answers(monkeypatch):
+    now, query = saved_answers.fingerprint(), saved_answers.db.query
+    moved = "(select * replace (case when sku_id = (select min(sku_id) from dim_product) then 'Socks' else class_name end as class_name) from dim_product)"
+    monkeypatch.setattr(saved_answers.db, "query", lambda sql: query(sql.replace("from dim_product", f"from {moved}")))
+    assert saved_answers.fingerprint() != now

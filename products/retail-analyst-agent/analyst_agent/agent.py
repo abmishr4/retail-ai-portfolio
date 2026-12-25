@@ -19,7 +19,7 @@ from .answer import STARTERS
 from .dataset import Dataset, retailer
 from .router import Intent, parse
 from .semantic import DIM_LABELS
-from .validator import misattributed, untraced
+from .validator import CAUSE, misattributed, misplaced, untraced
 
 log = logging.getLogger("analyst.agent")
 MAX_TURNS = 4            # turns that may look things up; one more may only finish or decline
@@ -45,7 +45,7 @@ Working
 Writing
 - End by calling finish. Lead with the answer to the exact question. Use short, plain sentences and no jargon.
 - Copy figures exactly as they appear in the results. Never add, subtract, divide or estimate. Do not state a figure you did not see. Keep its direction: "-12.4%" may be written "down 12.4%", never "up".
-- Results show what moved together, not what caused it. Say "came with" or "sits in", not "because of", unless the result says so.
+- Results show what moved together, not what caused it. Say "came with" or "sits in", not "because of", unless the result says so. Margin never drives sales: report it separately.
 - If the results do not support the premise of the question, say so.
 
 Declining
@@ -240,6 +240,12 @@ def _close(question: str, c, r: _Run) -> tuple[str | None, list[dict]]:
     swapped = misattributed(words, [p for x in r.results.values() for p in tools.labelled(x.answer)])
     if swapped:
         return f"numbers attached to the wrong metric: {', '.join(sorted(swapped))}", []
+    answers = [x.answer for x in r.results.values()]
+    moved = misplaced(words, [p for a in answers for p in tools.owned(a)]) | misplaced(words, tools.scoped(answers))
+    if moved:
+        return f"numbers attached to the wrong row: {', '.join(sorted(moved))}", []
+    if CAUSE.search(words):
+        return "margin does not drive sales; sales are orders times order value. Report margin as a separate result", []
 
     ids = list(dict.fromkeys(_texts(args.get("show"))))
     if not ids or any(i not in r.results for i in ids):  # guessing could put an unrelated chart under the headline

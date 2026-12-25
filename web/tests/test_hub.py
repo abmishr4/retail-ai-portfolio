@@ -80,3 +80,10 @@ def test_an_update_never_mixes_old_styles_with_new_scripts():
         if path != "/":  # the home page is sent whole each time
             assert client.get(path, headers={"If-None-Match": r.headers["etag"]}).status_code == 304, path
     assert "max-age" in client.get("/static/img/products/grills.webp").headers["cache-control"]
+
+
+def test_the_site_does_not_link_to_the_code():
+    """The resume and GitHub point here. This site, on its own, doesn't point back."""
+    pages = ["/", "/static/js/ui.js", "/static/css/theme.css", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]
+    for page in pages:
+        assert "github" not in client.get(page).text.lower(), page

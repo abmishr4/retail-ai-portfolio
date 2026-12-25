@@ -74,6 +74,7 @@ The hard-question run asks eight questions at a time. A question passes when it 
 | Gemini on 20 new questions, first look | **16, 15 and 16 of 20 in three runs (78%)** |
 | The same 20 after fixing what that run showed | 19, 19 and 18 of 20 (93%) |
 | Gemini on the 40 hard questions, after fixes | 35, 38 and 35 of 40 (90%); 28 of 40 at first |
+| The same 40 after a stricter check on which row a figure belongs to | 32, 32 and 33 of 40 (81%). Seven of the 23 misses were Google server errors, where the rules answered instead |
 | Cost and time per question | $0.003 on average and $0.007 at most; usually 3 to 5 seconds |
 | Rules on the same 40 hard questions | 16 of 40, and 8 of those are correct refusals. Three refusal rules were added after seeing the set. On the 20 new ones: 4, all refusals. |
 | Rules routing: intent, metric, dates and scope all correct | 49 of 49 questions |

@@ -76,32 +76,36 @@ class Guard:
         if ask and self.asking[who] >= ASKS_AT_ONCE:
             return await refuse(429, "Please wait for your earlier question to finish.", **{"Retry-After": "5"})
 
-        if scope["method"] not in ("GET", "HEAD"):   # read the body here, so an oversized one never reaches the app
-            body = b""
-            while True:
-                message = await receive()
-                if message["type"] != "http.request":
-                    return None
-                body += message.get("body", b"")
-                if len(body) > MAX_BODY:
-                    return await refuse(413, "That request is too large.")
-                if not message.get("more_body"):
-                    break
-            original, sent = receive, False
-
-            async def receive():
-                nonlocal sent
-                if sent:
-                    return await original()
-                sent = True
-                return {"type": "http.request", "body": body, "more_body": False}
-
         if not ask:
-            return await self.app(scope, receive, protected)
-        self.asking[who] += 1
+            return await self._pass(scope, receive, protected, refuse)
+        self.asking[who] += 1   # counted before the body is read, or slow uploads could all slip past the check
         try:
-            await self.app(scope, receive, protected)
+            await self._pass(scope, receive, protected, refuse)
         finally:
             self.asking[who] -= 1
             if not self.asking[who]:
                 del self.asking[who]
+
+    async def _pass(self, scope, receive, send, refuse):
+        if scope["method"] in ("GET", "HEAD"):
+            return await self.app(scope, receive, send)
+        body = b""   # read here, so an oversized body never reaches the app
+        while True:
+            message = await receive()
+            if message["type"] != "http.request":
+                return None
+            body += message.get("body", b"")
+            if len(body) > MAX_BODY:
+                return await refuse(413, "That request is too large.")
+            if not message.get("more_body"):
+                break
+        sent = False
+
+        async def replay():
+            nonlocal sent
+            if sent:
+                return await receive()
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        await self.app(scope, replay, send)

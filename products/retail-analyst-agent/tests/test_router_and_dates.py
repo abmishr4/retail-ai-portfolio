@@ -60,3 +60,29 @@ def test_since_a_month_runs_to_today():
         p = dates.resolve(q).period
         assert (str(p.start), str(p.end)) == (start, end), q
     assert dates.resolve("sales since February 30").phrase is None
+
+
+@pytest.mark.parametrize("words, start, end", [
+    ("sales on October 15, 2026", "2026-10-15", "2026-10-15"), ("sales on Oct 15", "2026-10-15", "2026-10-15"),
+    ("sales on the 15th of october 2025", "2025-10-15", "2025-10-15"), ("sales on 15 Sept.", "2026-09-15", "2026-09-15"),
+    ("sales on 2026-10-15", "2026-10-15", "2026-10-15"), ("sales on 10/15/2026", "2026-10-15", "2026-10-15"),
+    ("sales for December 24", "2025-12-24", "2025-12-24"),   # not here yet this year
+    ("sales from October 1 to October 15", "2026-10-01", "2026-10-15"), ("sales Oct 1-15", "2026-10-01", "2026-10-15"),
+    ("sales between Oct 28 and Nov 3, 2026", "2026-10-28", "2026-11-03"), ("sales December 20 to January 5", "2025-12-20", "2026-01-05"),
+    ("sales since Oct 9", "2026-10-09", "2026-11-28"), ("sales since 2026-10-09", "2026-10-09", "2026-11-28")])
+def test_a_named_day_is_that_day_and_not_its_month(words, start, end):
+    p = dates.resolve(words).period
+    assert (str(p.start), str(p.end)) == (start, end)
+
+
+@pytest.mark.parametrize("words", ["sales on February 30, 2026", "sales on December 25, 2026", "sales on October 15, 2019", "sales October 20, 2026 to October 10, 2026"])
+def test_a_day_without_data_is_said_so(words):
+    d = dates.resolve(words)
+    assert d.phrase is None and "no data" in d.note
+
+
+def test_a_month_is_still_a_month():
+    whole = dates.resolve("sales in october").period
+    assert whole.days >= 28 and dates.resolve("sales in October 2026").period == whole
+    assert dates.resolve("sales vs 5% growth in october").period == whole
+    assert "only" in dates.resolve("compare October 15 with October 3").note

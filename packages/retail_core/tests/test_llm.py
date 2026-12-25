@@ -39,7 +39,7 @@ def test_cost_counts_hidden_thinking_tokens(monkeypatch):
 
 def test_daily_spend_stops_calls(monkeypatch):
     fake_client(monkeypatch)
-    llm.BUDGET.spend(0.02)
+    llm.BUDGET.settle(0.02)
     with pytest.raises(llm.Unavailable, match="daily_spend"):
         llm.chat(["q"], system="s")
 
@@ -67,3 +67,26 @@ def test_one_ipv6_connection_counts_as_one_visitor(monkeypatch):
     monkeypatch.setenv("K_SERVICE", "site")
     seen = {llm.visitor({"x-forwarded-for": a}, None) for a in ("2001:db8:1:2::1", "2001:db8:1:2:ffff::9")}
     assert len(seen) == 1 and llm.visitor({"x-forwarded-for": "2001:db8:1:3::1"}, None) not in seen
+
+
+def test_calls_at_the_same_moment_cannot_all_pass_the_spend_check(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    monkeypatch.setattr(llm, "BUDGET", llm._Budget(99, 99, 0.01))
+    ready = Barrier(20)
+
+    def go(_):
+        ready.wait()
+        return llm.BUDGET.hold()
+    with ThreadPoolExecutor(20) as pool:
+        assert sum(pool.map(go, range(20))) == 3   # 0.004 each against 0.01
+    for _ in range(3):
+        llm.BUDGET.settle(0.001)
+    assert llm.BUDGET.held == pytest.approx(0) and llm.BUDGET.hold()
+
+
+def test_a_failed_call_returns_the_money_it_held(monkeypatch):
+    fake_client(monkeypatch, fail=True)
+    with pytest.raises(llm.Unavailable):
+        llm.chat(["q"], system="s")
+    assert llm.BUDGET.held == 0

@@ -66,7 +66,6 @@
       <details class="menu"><summary>Work</summary><div class="menu-list">${WORK.map(([slug, name, line]) =>
         `<a class="${slug === active ? "active" : ""}" href="/${slug}/">${name}<span>${line}</span></a>`).join("")}</div></details>
       <a class="link opt" href="/#architecture">Architecture</a><a class="link opt" href="/#decisions">Decisions</a><a class="link opt" href="/#about">About</a>
-      <a class="link opt" href="https://github.com/abmishr4/retail-ai-portfolio" target="_blank" rel="noopener">GitHub</a>
       <button class="icon-btn" title="Switch light or dark" aria-label="Switch light or dark" data-theme-toggle>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>`;
     el.querySelector("[data-theme-toggle]").addEventListener("click", UI.toggleTheme);

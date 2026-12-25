@@ -52,10 +52,12 @@ class _Budget:
     The Google Cloud spend cap is the hard stop.
     """
 
+    HOLD = 0.004   # dollars set aside for a call until its real cost is known; a typical whole question costs 0.003
+
     def __init__(self, per_ip_per_day: int = 10, daily_cap: int = 800, daily_usd: float = 0.15):
         self.per_ip, self.cap, self.usd = per_ip_per_day, daily_cap, daily_usd
         self.hits: Counter = Counter()
-        self.day, self.today, self.spent = "", 0, 0.0
+        self.day, self.today, self.spent, self.held = "", 0, 0.0, 0.0
         self.lock = threading.Lock()
 
     def _roll(self) -> None:
@@ -73,15 +75,20 @@ class _Budget:
             self.today += 1
             return True
 
-    def spend(self, usd: float) -> None:
+    def hold(self) -> bool:
+        """Set money aside before a call, so calls made at the same moment can't all pass the check. `settle` returns it."""
         with self.lock:
             self._roll()
-            self.spent += usd
+            if self.spent + self.held >= self.usd:
+                return False
+            self.held += self.HOLD
+            return True
 
-    def left(self) -> bool:
+    def settle(self, usd: float = 0.0) -> None:
         with self.lock:
             self._roll()
-            return self.spent < self.usd
+            self.held = max(0.0, self.held - self.HOLD)
+            self.spent += usd
 
 
 BUDGET = _Budget(int(os.getenv("LLM_PER_IP_PER_DAY", "10")), int(os.getenv("LLM_DAILY_CAP", "800")),
@@ -151,23 +158,29 @@ def chat(contents: list, *, system: str, tools: list | None = None, model: str |
     """
     if not available():
         raise Unavailable("not_configured")
-    if not BUDGET.left():
+    if not BUDGET.hold():
         raise Unavailable("daily_spend")
+    usd = 0.0
+    try:
+        response = _call(contents, system, tools, model or MODEL, schema, temperature, timeout_s, max_tokens)
+        usd = cost_usd(model or MODEL, response)
+    finally:
+        BUDGET.settle(usd)
+    return response, usd
+
+
+def _call(contents: list, system: str, tools: list | None, name: str, schema: Any, temperature: float, timeout_s: float, max_tokens: int) -> Any:
     from google.genai import types
-    name = model or MODEL
     cfg = types.GenerateContentConfig(
         temperature=temperature, system_instruction=system, max_output_tokens=max_tokens, tools=tools,
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         response_mime_type="application/json" if schema else None, response_schema=schema,
         http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
     try:
-        response = _get_client().models.generate_content(model=name, contents=contents, config=cfg)
+        return _get_client().models.generate_content(model=name, contents=contents, config=cfg)
     except Exception as e:
         log.warning("model call failed: %s %s", type(e).__name__, getattr(e, "code", ""))  # the full text can hold request details
         raise Unavailable(f"error:{type(e).__name__}") from e
-    usd = cost_usd(name, response)
-    BUDGET.spend(usd)
-    return response, usd
 
 
 def generate(prompt: str, fallback: Callable[[], Any], *, system: str = "", as_json: bool = False,

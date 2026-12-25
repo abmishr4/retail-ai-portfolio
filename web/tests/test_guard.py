@@ -102,3 +102,24 @@ def test_files_outside_the_site_are_not_served():
 def test_the_api_browser_is_off_on_the_public_site():
     source = Path(main.__file__).read_text(encoding="utf-8")
     assert "openapi_url=None if PUBLIC" in source and "docs_url=None if PUBLIC" in source
+
+
+def test_slow_uploads_count_while_they_arrive():
+    async def run():
+        gate, codes = asyncio.Event(), []
+        g = guard.Guard(PlainTextResponse("ok"))
+        scope = {"type": "http", "method": "POST", "path": "/api/analyst/ask", "headers": [], "client": ("1.2.3.4", 1)}
+
+        async def receive():
+            await gate.wait()
+            return {"type": "http.request", "body": b"{}"}
+
+        async def send(m):
+            if m["type"] == "http.response.start":
+                codes.append(m["status"])
+        jobs = [asyncio.create_task(g(scope, receive, send)) for _ in range(5)]
+        await asyncio.sleep(0.01)
+        gate.set()
+        await asyncio.gather(*jobs)
+        return codes
+    assert Counter(asyncio.run(run())) == {200: guard.ASKS_AT_ONCE, 429: 3}

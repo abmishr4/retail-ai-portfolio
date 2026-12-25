@@ -205,6 +205,36 @@ def misattributed(text: str, facts: list[tuple[str, str | None]]) -> set[str]:
     return out
 
 
+def misplaced(text: str, facts: list[tuple[str, frozenset]]) -> set[str]:
+    """Figures given to the wrong row: "Fleece grew 28.9%" when that is Jackets.
+
+    `facts` pairs a piece of a result with the names it belongs to; an empty set means the whole scope, which any sentence
+    may quote. A figure is rejected when its sentence names rows but not its own, or ties it by a verb to another one.
+    """
+    plain = NOT_FIGURES.sub(" # ", text)
+    known = [(k, frozenset(n.casefold().replace("'", "") for n in who)) for piece, who in facts for k in _figures(piece)]
+    names = sorted({n for _, who in known for n in who}, key=len, reverse=True)
+    if not names:
+        return set()
+    row = re.compile("|".join(r"\b" + re.escape(n).replace("mens", "men'?s") + r"\b" for n in names), re.I)   # "Men's Boots" is "Mens Boots"
+    out = set()
+    for x in _figures(text):
+        near = [who for k, who in known if _same(x, k) and (not x.signs or x.signs == k.signs)]
+        if not near or not all(near):
+            continue
+        right = frozenset().union(*near)
+        start, end = _sentence(plain, x.at)
+        said = [(m.group().casefold().replace("'", ""), m) for m in row.finditer(plain, start, end)]
+        before = [s for s in said if s[1].end() <= x.at]
+        tied = before and TIE.fullmatch(re.sub(rf"^\s+(?:{NAMES.pattern})", "", plain[before[-1][1].end():x.at], flags=re.I))
+        if said and (not any(n in right for n, _ in said) or tied and before[-1][0] not in right):
+            out.add(f"{x.token} (in the results it belongs to {' or '.join(sorted(right))})")
+    return out
+
+
+CAUSE = re.compile(r"\b(?:driven|fuel+ed|boosted|led|helped|lifted) by\b[^.;\n]*\bmargins?\b|\b(?:due to|thanks to|because of)\b[^.;\n]*\bmargins?\b", re.I)
+
+
 def reconcile(label: str, parts: list[float], whole: float | None, tol: float = 0.005) -> dict:
     total = sum(parts)
     ok = whole is not None and abs(total - whole) <= max(abs(whole) * tol, 0.51)

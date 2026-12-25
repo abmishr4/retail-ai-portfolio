@@ -36,10 +36,56 @@ class DateMatch:
     note: str = ""
 
 
+SHORT = {m[:3]: m for m in MONTHS} | {"sept": "september"}
+_SHORT = re.compile(rf"\b({'|'.join(sorted(SHORT, key=len, reverse=True))})\b\.?(?=\s*\d)|(?<=\d )({'|'.join(sorted(SHORT, key=len, reverse=True))})\b\.?")
+_M = "|".join(MONTHS)
+# One calendar day: "october 15, 2026", "15th of october", "2026-10-15" or "10/15/2026". Not "october 5%" or "october 3 weeks".
+DAY = re.compile(rf"\b(?P<m1>{_M})\s+(?P<d1>\d{{1,2}})(?:st|nd|rd|th)?\b(?![.,]?\d|\s*(?:%|percent|weeks?|days?|months?))(?:,?\s+(?P<y1>20\d\d)\b)?"
+                 rf"|\b(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<m2>{_M})\b(?:,?\s+(?P<y2>20\d\d)\b)?"
+                 r"|\b(?P<y3>20\d\d)-(?P<n3>\d\d)-(?P<d3>\d\d)\b|\b(?P<n4>\d{1,2})/(?P<d4>\d{1,2})/(?P<y4>20\d\d)\b")
+TO = r"\s*(?:to|through|thru|until|till|and|-|–)\s*(?:the\s+)?"
+
+
+def _days(t: str, a: date) -> tuple[date, date, str] | None:
+    """A calendar day, or a range of them, with the words that said so. None when no day is named; ValueError when it is no real date."""
+    found = list(DAY.finditer(t))
+    if not found:
+        return None
+
+    def read(m, year=None):
+        g = m.groupdict()
+        k = next(k for k in "1234" if g.get(f"d{k}"))
+        month = int(g[f"n{k}"]) if k in "34" else (MONTHS.index(g[f"m{k}"]) + 1) % 12 + 1
+        own = g[f"y{k}"]
+        return month, int(g[f"d{k}"]), int(own) if own else year
+
+    first = found[0]
+    month, day, year = read(first)
+    rest = t[first.end():]
+    short = re.match(rf"{TO}(\d{{1,2}})(?:st|nd|rd|th)?\b(?!\s*(?:%|percent|weeks?|days?|months?|{_M})|[/\d-])(?:,?\s+(20\d\d)\b)?", rest)   # "october 1 to 15"
+    if len(found) > 1 and re.fullmatch(TO, t[first.end():found[1].start()]):
+        month2, day2, year2 = read(found[1])
+        words = t[first.start():found[1].end()]
+    elif short and first["d1"]:
+        month2, day2, year2 = month, int(short[1]), int(short[2]) if short[2] else None
+        words = t[first.start():first.end() + short.end()]
+    else:
+        month2, day2, year2, words = month, day, year, first.group(0)
+    said = year or year2
+    end = date(year2 or year or a.year, month2, day2)
+    if not said and end > a:   # no year given: the most recent one
+        end = date(a.year - 1, month2, day2)
+    start = date(year or end.year, month, day)
+    if start > end and not year:   # "december 20 to january 5"
+        start = date(end.year - 1, month, day)
+    return start, end, words
+
+
 def fix_typos(text: str) -> str:
     """Correct near-miss date words ('yestrday', 'lsat weeek') without touching other words."""
     out = []
-    for w in re.findall(r"[a-z0-9']+|[^a-z0-9']+", text.lower()):
+    text = _SHORT.sub(lambda m: SHORT[m.group(1) or m.group(2)], text.lower())   # "oct 15" and "15 oct"
+    for w in re.findall(r"[a-z0-9']+|[^a-z0-9']+", text):
         if w.isalpha() and len(w) >= 4 and w not in DATE_VOCAB and w not in NOT_TYPOS:
             m = difflib.get_close_matches(w, DATE_VOCAB, n=1, cutoff=0.8)
             out.append(m[0] if m and abs(len(m[0]) - len(w)) <= 2 else w)
@@ -177,6 +223,22 @@ def _resolve(text: str) -> DateMatch:
         if start > a:
             return outside(g.group(0))
         return DateMatch(fiscal.make(f"Since {start:%b} {start.day}, {start.year}", start, a), g.group(0))
+
+    try:
+        named = _days(t, a)
+    except ValueError:
+        return outside("that date")
+    if named:
+        s, e, words = named
+        since = re.search(rf"\bsince\s+(?:the\s+)?{re.escape(words)}", t)
+        first = fiscal._d(db.scalar("select min(order_date) from fact_orders"))
+        if s > e or e > a or e < first:
+            return outside(words)
+        if since:
+            return DateMatch(fiscal.make(f"Since {s:%b} {s.day}, {s.year}", s, a), f"since {words}")
+        label = f"{s:%a %b} {s.day}, {s.year}" if s == e else f"{s:%b} {s.day}{'' if s.year == e.year else f', {s.year}'} to {e:%b} {e.day}, {e.year}"
+        others = [m.group(0) for m in DAY.finditer(t) if m.group(0) not in words]
+        return DateMatch(fiscal.make(label, s, e), words, f"I looked at {words.title()} only, not {others[0].title()}." if others else "")
 
     for i, name in enumerate(MONTHS, start=1):
         if re.search(rf"\b{name}\b", t) and not (name == "may" and not re.search(r"\b(in|for|during|of|this|last)\s+may\b", t)):

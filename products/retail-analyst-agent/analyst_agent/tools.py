@@ -215,6 +215,39 @@ def labelled(a: Answer) -> list[tuple[str, str | None]]:
     return out
 
 
+# Only rows with a proper name can be checked. "Regular price" is also "full-price", and a "Member" a "standard member".
+NAMED = {"division", "department", "class", "brand", "region", "dma", "store", "marketing_channel"}
+
+
+def owned(a: Answer) -> list[tuple[str, frozenset]]:
+    """Each piece of a result with the row it belongs to, such as Jackets. An empty set means it describes the whole scope."""
+    named = {DIM_LABELS[d] for d in NAMED}
+    out = [(str(v), frozenset([str(row["member"])] if t["columns"][0]["label"] in named else []))
+           for t in a.tables for row in t["rows"] if "member" in row for k, v in row.items() if k != "member"]
+    for label, rows in (a.movers or {}).items():
+        for line in rows:
+            if m := re.match(r"(.+?) ([-+−]\$.*)", line):
+                out.append((m[2], frozenset([m[1]] if label in named else [])))
+    out = [(s, frozenset(n for n in who if not n.startswith("Unknown"))) for s, who in out]   # "Unknown (guests)" goes by many names
+    names = {n.casefold() for _, who in out for n in who}
+    whole = [a.headline, *(f"{x['title']}: {x['text']}" for x in a.findings), *map(str, a.i.notes)]
+    out += [(s, frozenset()) for s in whole if not any(n in s.casefold() for n in names)]
+    out += [(str(t[k]), frozenset()) for t in a.tiles + a.more for k in ("value", "delta", "sub") if t.get(k)]
+    main = a.i.metric if a.i.metric in METRICS else None
+    return out + [(f"{f(main, w['ty'])} | {f(main, w['ly'])} | {delta_text(main, w)}", frozenset()) for w in a.weeks or []]
+
+
+def scoped(answers: list[Answer]) -> list[tuple[str, frozenset]]:
+    """For a comparison of scopes: each whole-scope piece with what sets its scope apart, such as Midwest against South."""
+    shared = set.intersection(*(set(a.i.filters.items()) for a in answers)) if answers else set()
+    out = []
+    for a in answers:
+        apart = set(a.i.filters.items()) - shared
+        own = frozenset(v for d, v in apart) if all(d in NAMED for d, _ in apart) else frozenset()
+        out += [(s, own if not who else frozenset()) for s, who in owned(a)]
+    return out
+
+
 # ------------------------------------------------------------------ registry
 @dataclass(frozen=True)
 class Tool:

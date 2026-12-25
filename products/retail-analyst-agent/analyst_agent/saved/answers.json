@@ -1,5 +1,5 @@
 {
- "fingerprint": "f04b12925c4596226e04b3b80cd14960799c010884f4edbbe808e9465f0b7b6c",
+ "fingerprint": "f50c9dfc6fcbd835a31bf86a78e956f85fb35846b3ed6e6fadab764871082d91",
  "answers": {
   "why is online small appliances down over the last 6 weeks": [
    {
@@ -339,7 +339,7 @@
    },
    {
     "type": "narrative",
-    "headline": "Total sales reached $803.1K last week, up 4.5% compared to last year, driven by higher order volume and improved gross margins.",
+    "headline": "Total sales reached $803.1K last week, up 4.5% compared to last year, as orders grew 4.7%.",
     "wording": "gemini",
     "findings": [
      {

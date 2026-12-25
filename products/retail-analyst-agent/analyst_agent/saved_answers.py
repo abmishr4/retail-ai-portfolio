@@ -19,7 +19,13 @@ FILE = Path(__file__).with_name("saved") / "answers.json"
 # One exact number per fact table an answer can draw on. Each amount is weighted by its day, product and place, so
 # moving sales between weeks changes it too. Whole cents keep it identical on another machine.
 _DAY = "date_diff('day', date '2020-01-01', {})"
+_ROW = "sum(md5_number_lower(concat_ws('|', {}))::hugeint)::varchar"
 TOTALS = {
+    # What a sale is filed under, so moving a product to another class changes it as well.
+    "products": f"""select count(*), {_ROW.format("sku_id, style_id, style_name, brand, tier, class_name, department_name, division_name, list_price, launch_date")}
+                    from dim_product""",
+    "stores": f"select count(*), {_ROW.format('store_id, store_name, dma, state, region, open_date, close_date')} from dim_store",
+    "calendar": f"select count(*), {_ROW.format('date, fiscal_year, fiscal_quarter, fiscal_month, fiscal_week, week_start, week_end')} from dim_calendar",
     "lines": f"""select channel, price_type, fulfillment_type, count(*), sum(units),
                         sum(round(sales * 100)::hugeint * {_DAY.format("order_date")} * (sku_id % 9973 + 1) * (coalesce(store_id, 0) + 1))::varchar,
                         sum(round(cost * 100)::hugeint * {_DAY.format("order_date")})::varchar,

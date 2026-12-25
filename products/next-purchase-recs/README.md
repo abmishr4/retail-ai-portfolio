@@ -1,0 +1,43 @@
+# Next-purchase recommendations
+
+A batch engine that gives every active loyalty member a ranked, deduplicated slate of up to 20 styles across four intents, rebuilt at demo scale on the synthetic retailer.
+
+## Problem
+"Popular items" ignores what a member already does. The useful answers differ by intent: restock what runs out, add what goes with a recent purchase, step up from an entry-level item, or try something new. Some statistically strong suggestions are still wrong to show.
+
+## Approach
+```mermaid
+flowchart LR
+  H[(Identified order lines up to the cutoff)] --> D[data.py] --> F[features.py<br/>RFM, divisions, cadence, tiers]
+  F --> C1[buy_again] & C2[complement] & C3[upgrade] & C4[discover]
+  P[(also-bought pairs.parquet)] --> C2
+  C1 & C2 & C3 & C4 --> G[gate.py<br/>affinity and safety, logged] --> Y[policy.py<br/>quotas, normalise, dedupe]
+  Y --> A[(artifacts/next-purchase)] --> API[api.py] --> UI[static/index.html]
+```
+
+## Design decisions
+- **One place for point-in-time safety.** `data.py` loads nothing after the cutoff; every later step reads only its tables.
+- **The backtest mines its own pair graph** (`pairs.py`). The published also-bought pairs include orders up to today, so using them at an earlier cutoff would leak.
+- **One module per intent** with a common output shape.
+- **The gate is separate from scoring**: Kids, Womens and Mens items need history in that group, durables bought in the last 30 days are not repeated, and every block is stored with its reason.
+- **Quotas, then competition.** Each intent has guaranteed slots; unused ones go to the next best score.
+- **Set-based SQL.** About 50,000 members are scored in DuckDB without per-member Python loops.
+
+## Results (as of 2026-11-28)
+| Check | Result | Target |
+|---|---|---|
+| Planted replenishers whose item appears as buy-again (8,463) | 96.7% | at least 80% |
+| Planted upgrade journeys anticipated between the two purchases (1,800) | 91.1% | at least 60% |
+| Backtest hit rate@20, 56 days after 2026-10-03 | 41.0% (20,687 returning members) | popularity baseline: 37.6% |
+
+Run: `python tools/run_pipelines.py next_purchase` (about 11 s, including the backtest), then optionally `python -m next_purchase.planted` for the planted-journey scores.
+
+## Limits
+- Stock is only known on the as-of date, so the backtest ignores inventory and reconstructs online status from `offline_since`.
+- Blend weights and quotas are hand set, not learned.
+- The backtest counts any purchase of a recommended style. It cannot say the recommendation caused it, and much of the lift over the baseline comes from replenishment, which members would likely do anyway.
+- The planted journeys are cleaner than real behaviour, so those two scores are upper bounds.
+- The gate uses department groups only; a real one would be broader and owned with legal and merchandising.
+
+## What the production version did differently
+It ran weekly on a cloud warehouse, served a larger slate into ranked website and marketing slots, and applied a wider set of business and safety policies, with release gated on the backtest.

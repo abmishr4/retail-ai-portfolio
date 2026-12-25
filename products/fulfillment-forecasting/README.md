@@ -1,0 +1,37 @@
+# Shipment planning
+
+Estimate fulfilled units by ship date for staffing and transport. Run the demand pipeline first, then `python tools/run_pipelines.py fulfillment_forecast` and `python -m pytest products/fulfillment-forecasting`. Include both product roots on PYTHONPATH. Open /fulfillment-forecast/.
+
+```mermaid
+flowchart LR
+  SalesVintage --> Features
+  Shipments --> Features
+  Features --> AggregateModels
+  Features --> PooledStores
+  StoreAge --> Profile
+  Profile --> Reconciliation
+  PooledStores --> Reconciliation
+  AggregateModels --> Reconciliation
+  Reconciliation --> Dashboard
+```
+
+## Forecast design
+
+Use historical sales through each origin and the corresponding demand vintage thereafter. Missing forecasts trigger a logged 364-day fallback. Only scheduled calendar events enter the models. Seven-day recursive blocks use lags and means ending at least seven days back. Each chain, store region, DC zone and vendor series gets separate trees and a five-fold expanding Ridge stack with a seasonal input. The vendor bucket preserves chain coverage. Chain forecasts remain independent.
+
+A pooled tree stack learns from every fifth mature store-day on a rotating schedule for runtime. Stores younger than 365 days take the mature regional mean times a size weight and a linear ramp from 40% to 100% over a year. Daily shares of raw store estimates allocate each store-region forecast exactly, with equal shares for zero totals. Bands use each series' 90th percentile absolute backtest error. They are descriptive and do not reconcile.
+
+## Evaluation
+
+56 days through 2026-11-28. WAPE pools absolute errors over units at each level.
+
+|Level|Seasonal|Stack|
+|---|---:|---:|
+|Chain|7.96%|6.94%|
+|Region|13.87%|12.26%|
+|Store|66.19%|49.53%|
+
+The initial stack lost at chain level (9.89%). That motivated adding the seasonal input, so these are development results. Individual stores remain noisy. All 58 active stores were mature. Tests exercise the age boundary separately.
+
+The production system ran weekly managed and custom model comparisons, matched categories across sources and persisted attributions. This demo uses aligned synthetic keys and a single forecast vintage.
+

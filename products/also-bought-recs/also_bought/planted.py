@@ -47,6 +47,7 @@ def main() -> None:
     truth = json.loads((db.data_dir() / "ground_truth.json").read_text(encoding="utf-8"))
     recs = pd.read_parquet(out_dir() / "recs.parquet")
     result = evaluate(recs, catalog.load(), truth, load_config()["rules"]["price_ceiling_ratio"])
+    result["run_id"] = json.loads((out_dir() / "metrics.json").read_text())["run_id"]
     (out_dir() / "planted_eval.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps(result))
 

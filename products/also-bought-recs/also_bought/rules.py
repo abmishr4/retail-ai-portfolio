@@ -60,11 +60,12 @@ class Selection:
             return "class_cap"
         return None
 
-    def add(self, candidates: list[Candidate], *, check_price: bool = True) -> None:
+    def add(self, candidates: list[Candidate], *, limit: int | None = None, check_price: bool = True) -> None:
         """Greedy MMR pass: at each step take the best allowed candidate after a same-brand penalty."""
         pool = [c for c in candidates if c.style_id != self.anchor["style_id"] and c.style_id not in self._seen]
         penalty = self.rules["brand_penalty"]
-        while pool and self.open_slots > 0:
+        stop = len(self.chosen) + (self.open_slots if limit is None else limit)
+        while pool and self.open_slots > 0 and len(self.chosen) < stop:
             best_i, best_value = None, float("-inf")
             survivors = []
             for c in pool:

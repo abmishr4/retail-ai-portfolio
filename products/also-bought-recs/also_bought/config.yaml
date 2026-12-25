@@ -9,18 +9,29 @@ scoring:                     # weights of the per-anchor normalised signals
   weight_confidence: 0.45
   weight_co_count: 0.40
   weight_class_prior: 0.15
-  min_lift: 1.0              # at or below chance a pair is not "bought together"
+  prior_orders: 15
+  min_pair_orders: 12
 rules:
+  bundle_size: 3
   n_recs: 12
   price_ceiling_ratio: 1.5   # recommendation list price <= ratio x anchor list price
   max_same_class: 3          # recommendations from the anchor's own class
   brand_penalty: 0.04        # MMR-style: score lost per already-chosen item of the same brand
 fallback:
   min_class_lift: 1.2        # a class is "complementary" when its basket lift clears this
-  per_class_candidates: 10
+  per_class_candidates: 30
+  pool_size: 60
+  class_weight: 0.2
+  rank_decay: 0.15
+  bestseller_weight: 0.1
   filtered_log_size: 15      # blocked candidates kept per anchor for the UI
 evaluation:
+  lift_thresholds: [1.4, 1.6, 1.8]
   holdout_days: 56
+previous:
+  hit: 0.1557
+  baseline: 0.171
+  recall: 1.0
 reasons:
   frequent_min_orders: 40
   often_min_orders: 10

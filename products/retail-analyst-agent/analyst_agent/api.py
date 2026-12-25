@@ -61,6 +61,14 @@ def suggestions():
     return {"items": answer.STARTERS, "as_of_date": db.as_of_date().isoformat(), "llm": llm.available(), "limits": limits}
 
 
+@router.get("/example")
+def example():
+    """One answered question for the top of the page. Saved or written by rules, so opening the page never calls the model."""
+    q = answer.STARTERS[0]
+    events = [ev | {"intent": None} if ev["type"] == "done" else ev for ev in saved_answers.replay(q) or answer.run(q)]
+    return {"question": q, "events": [ev for ev in events if ev["type"] != "suggestions"]}
+
+
 @router.post("/ask")
 def ask(body: Ask, request: Request):
     sid = body.session_id or uuid.uuid4().hex

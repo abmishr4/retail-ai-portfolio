@@ -110,6 +110,92 @@ def test_turn_limit_offers_only_the_ending(play):
     offered = [{d.name for d in s["tools"][0].function_declarations} for s in model.sent]
     assert "break_down" in offered[3] and offered[4] == {"finish", "decline"}
     assert evs[-1]["fallback"] == "turn_limit" and len(model.sent) == 5
+    looked = [e for e in evs if e["type"] == "trace" and e["step"] == "Checked orders by brand"]
+    assert len(looked) == 4  # the fifth was asked for and did not run
+
+
+def test_a_bad_ending_on_the_last_turn_does_not_buy_another_call(play):
+    model, evs = play(*[[LOOK]] * 4, [finish("Orders fell 77.7%.")], [finish()])
+    assert len(model.sent) == 5 and evs[-1]["turns"] == 5
+    assert evs[-1]["engine"] == "rules" and "77.7%" in evs[-1]["fallback"]
+    model, evs = play(*[[LOOK]] * 4, [LOOK, finish()])  # a stray look-up beside a good ending is ignored
+    assert evs[-1]["engine"] == "gemini" and len(evs[-1]["analyses"]) == 4
+
+
+def test_a_good_ending_that_arrives_late_is_not_shown(play, monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(agent.time, "monotonic", lambda: now[0])
+    model = FakeModel([LOOK], [finish("A late answer.")])
+
+    def slow(contents, **kw):
+        now[0] += 21  # the second reply lands at 42 seconds
+        return model(contents, **kw)
+
+    monkeypatch.setattr(agent.llm, "available", lambda: True)
+    monkeypatch.setattr(agent.llm.BUDGET, "allow", lambda ip: True)
+    monkeypatch.setattr(agent.llm, "chat", slow)
+    evs = list(agent.run(Q))
+    assert len(model.sent) == 2 and evs[-1]["fallback"] == "timeout" and evs[-1]["engine"] == "rules"
+    assert "A late answer." not in json.dumps(evs, default=str) and evs[-1]["cost_usd"] == pytest.approx(0.002)
+
+
+@pytest.mark.parametrize("show", [["r9"], ["r1", "r9"], []])
+def test_unknown_result_ids_are_sent_back(play, show):
+    model, evs = play([LOOK, ("get_totals", {"metric": "orders"})], [finish(show=show)], [finish()])
+    assert "r1, r2" in model.replies(2)[0]["error"] and evs[-1]["engine"] == "gemini"
+    assert one(evs, "chart")["title"] == "Orders by brand"
+    _, evs = play([LOOK], [finish(show=show)], [finish(show=show)])
+    assert evs[-1]["engine"] == "rules" and "show" in evs[-1]["fallback"]
+
+
+def test_a_reversed_sign_is_sent_back(play):
+    totals = ("get_totals", {"metric": "sales", "period": "last 6 weeks", "filters": {"channel": "ONLINE", "class": "Small Appliances"}})
+    delta = tools.call(retailer(), *totals).answer.tiles[0]["delta"].split()[0]
+    assert delta.startswith("-")
+    size = delta.lstrip("-")
+    for wrong in (f"Sales moved +{size}.", f"Sales were up {size}.", f"Sales rose by {size}.", f"Sales were {size} higher."):
+        model, evs = play([totals], [finish(wrong)], [finish(f"Sales were down {size}.")])
+        assert size in model.replies(2)[0]["error"], wrong
+        assert one(evs, "narrative")["headline"] == f"Sales were down {size}."
+
+
+@pytest.mark.parametrize(("name", "args", "says"), [
+    ("get_totals", {"metric": "short_pick_rate", "filters": {"channel": "STORE"}}, "online orders only"),
+    ("get_trend", {"metric": "short_pick_rate", "filters": {"channel": "STORE"}}, "online orders only"),
+    ("break_down", {"metric": "short_pick_rate", "dimension": "store", "filters": {"fulfillment_type": "IN_STORE"}}, "online orders only"),
+    ("fulfillment", {"view": "mix", "filters": {"channel": "STORE"}}, "online orders only"),
+    ("get_totals", {"metric": "sales", "start": "2026-10-01"}, "end is missing"),
+    ("get_totals", {"metric": "sales", "end": "2026-10-01"}, "start is missing"),
+    ("get_totals", {"metric": "sales", "period": "since 2026-10-01"}, "both start and end")])
+def test_calls_that_would_answer_something_else_are_refused(name, args, says):
+    with pytest.raises(tools.BadCall, match=says):
+        tools.call(retailer(), name, args)
+
+
+def test_online_filter_and_single_days_still_work():
+    ds = retailer()
+    assert tools.call(ds, "get_totals", {"metric": "short_pick_rate", "filters": {"channel": "ONLINE"}}).data["summary"]
+    for when in ({"period": "2026-10-01"}, {"start": "2026-10-01", "end": "2026-10-01"}):
+        assert tools.call(ds, "get_totals", {"metric": "sales", **when}).analysis["end"] == "2026-10-01"
+
+
+def test_the_model_sees_all_three_traffic_changes():
+    a = tools.call(retailer(), "site_traffic", {"period": "last 6 weeks"})
+    row, shown = a.data["Funnel by marketing channel"][0], a.answer.tables[0]["rows"][0]
+    assert [row[f"{k} vs LY"] for k in ("Visits", "Conversion", "Revenue per visit")] == [shown[k] for k in ("visits_d", "conversion_d", "rpv_d")]
+
+
+@pytest.mark.parametrize(("name", "args"), [
+    ("get_totals", {"metric": "sales"}), ("get_totals", {"metric": "conversion"}), ("get_totals", {"metric": "short_pick_rate"}),
+    ("break_down", {"metric": "sales", "dimension": "brand", "rank_by": "change"}),
+    ("break_down", {"metric": "gm_pct", "dimension": "region", "rank_by": "change", "lowest_first": True}),
+    ("get_trend", {"metric": "sales"}), ("get_trend", {"metric": "conversion"}), ("site_traffic", {}), ("fulfillment", {"view": "mix"}),
+    ("fulfillment", {"view": "short_picks"}), ("customers", {}), ("events", {})])
+def test_every_tool_works_without_a_year_before(name, args):
+    res = tools.call(retailer(), name, {**args, "start": "2023-01-29", "end": "2023-02-25"})
+    assert "None" not in json.dumps(res.data) and "nan" not in json.dumps(res.data)
+    if args.get("rank_by"):
+        assert "ranks by size" in res.data["notes"][-1] and "the most" not in res.data["summary"]
 
 
 def test_plain_text_reply_is_not_shown(play):
@@ -203,19 +289,14 @@ def test_saved_answer_is_replayed_only_for_the_same_data(play, monkeypatch, tmp_
     evs[-1]["intent"] = None
     f = tmp_path / "answers.json"
     monkeypatch.setattr(saved_answers, "FILE", f)
-    body = {"fingerprint": saved_answers.fingerprint(), "answers": {saved_answers.key(Q): evs}}
-    try:
-        for change, found in (({}, True), ({"sales": 1.0}, False)):
-            f.write_text(json.dumps({**body, "fingerprint": body["fingerprint"] | change}, default=str), encoding="utf-8")
-            saved_answers._load.cache_clear()
-            got = saved_answers.replay(Q.lower())
-            assert (got is not None) == found
-            if found:
-                got = list(got)
-                assert [e["type"] for e in got] == [e["type"] for e in evs]
-                assert got[-1]["saved"] and got[-1]["cost_usd"] == 0 and got[-1]["intent"].dimension == "brand"
-    finally:
-        saved_answers._load.cache_clear()
+    now = saved_answers.fingerprint()
+    f.write_text(json.dumps({"fingerprint": now, "answers": {saved_answers.key(Q): evs}}, default=str), encoding="utf-8")
+    got = list(saved_answers.replay(Q.lower()))
+    assert [e["type"] for e in got] == [e["type"] for e in evs]
+    assert got[-1]["saved"] and got[-1]["cost_usd"] == 0 and got[-1]["intent"].dimension == "brand"
+    # The data changes while the process keeps running. Nothing is cleared by hand.
+    monkeypatch.setattr(saved_answers, "fingerprint", lambda: now | {"sales": 1.0})
+    assert saved_answers.replay(Q) is None
 
 
 CASES = [
@@ -250,3 +331,33 @@ def test_scorer_wants_the_exact_scope_dates_and_ending():
     assert run_eval.judge(CASES[1], [done], "gemini") == ["should have declined"]
     assert run_eval.judge(CASES[0], [{"type": "message", "refused": True}, done], "gemini") == ["declined"]
     assert "timeout" in run_eval.judge(CASES[1], [{"type": "message", "refused": True}, {**done, "fallback": "timeout"}], "gemini")[0]
+
+
+def test_scorer_rejects_an_invented_number_beside_matching_analyses():
+    case = CASES[0]
+    evs = list(run_eval.answer.run(case["question"]))
+    assert run_eval.judge(case, evs, "rules") == []
+    k = next(n for n, e in enumerate(evs) if e["type"] == "narrative")
+    real = evs[k]["headline"]
+    assert ", down " in real
+    for headline in (real + " That is 77.7% of the plan.", real.replace(", down ", ", up ")):
+        got = run_eval.judge(case, [*evs[:k], {**evs[k], "headline": headline}, *evs[k + 1:]], "rules")
+        assert len(got) == 1 and got[0].startswith("unsupported numbers"), headline
+    extra = {"title": "Orders", "text": "They fell 66.6%.", "tone": "neg"}
+    got = run_eval.judge(case, [*evs[:k], {**evs[k], "findings": [extra]}, *evs[k + 1:]], "rules")
+    assert "66.6%" in got[0]
+
+
+def test_scorer_supports_every_number_the_rules_and_tools_write():
+    """The scorer queries the data for itself, so this compares two routes to each number."""
+    for c in json.loads(run_eval.QUESTIONS.read_text(encoding="utf-8")):
+        evs = list(run_eval.answer.run(c["q"], run_eval.parse(c["after"]) if "after" in c else None))
+        facts = "\n".join(run_eval.evidence(a) for a in evs[-1]["analyses"])
+        assert not run_eval.untraced(run_eval._prose(evs), facts), c["q"]
+    ds = retailer()
+    args = {"get_totals": {"metric": "gm_pct"}, "break_down": {"metric": "orders", "dimension": "class", "rank_by": "change"},
+            "get_trend": {"metric": "short_pick_rate"}, "fulfillment": {"view": "short_picks"}}
+    for name in ds.tools:
+        res = tools.call(ds, name, {"period": "last 6 weeks", **args.get(name, {})})
+        said = "\n".join([res.data["summary"], *res.data["findings"], *res.data.get("figures", [])])
+        assert not run_eval.untraced(said, run_eval.evidence(res.analysis)), name

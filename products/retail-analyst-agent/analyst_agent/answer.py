@@ -208,7 +208,10 @@ class Answer:
             rows = [r for r in rows if (r["ty"] or rate) and r["member"] != "DC / vendor"]
         if not rows:
             return self.empty()
-        if i.rank_by == "change" and any(r["diff"] is not None for r in rows):
+        if i.rank_by == "change" and all(r["diff"] is None for r in rows):  # no year before to rank against
+            i.rank_by, i.ascending = "value", False
+            i.notes.append("There is no comparable last year for these dates, so this ranks by size, not by change.")
+        if i.rank_by == "change":
             rows = [r for r in rows if r["diff"] is not None]
             rows.sort(key=lambda r: r["diff"], reverse=not i.ascending)
             how = "by change from last year"
@@ -254,11 +257,11 @@ class Answer:
                 i.notes.append("Traffic is measured for the whole site, so product and place filters do not apply here.")
             i.filters = {k: v for k, v in i.filters.items() if k == "marketing_channel"}
             self.scope = describe_scope(i.filters)
-        d = self.trend_chart(m)
         t = A.totals(i.filters, self.p, [m])["metrics"][m]
-        pts = [(v, x) for v, x in zip(d["ty"], d["dates"], strict=True) if v is not None]
-        if not pts:
+        if t["ty"] is None:
             return self.empty()
+        d = self.trend_chart(m)
+        pts = [(v, x) for v, x in zip(d["ty"], d["dates"], strict=True) if v is not None]
         hi, lo = max(pts), min(pts)
         grain = "the week of " if d["weekly"] else ""
         verb = "were" if METRICS[m].label.endswith("s") else "was"
@@ -285,13 +288,18 @@ class Answer:
         a_week = " a week" if METRICS[m].kind in ("money", "count") else ""
         a, b = f(m, first["ty"]) + a_week, f(m, last["ty"]) + a_week
         if s["direction"] == "flat":
-            path = f"held steady {when(self.p)}, at {a} in the first full week and {b} in the last"
+            how = "held steady" if s["swing"] < 0.1 else "ended close to where it started"
+            path = f"{how} {when(self.p)}, at {a} in the first full week and {b} in the last"
         else:
-            size = fmt.bps(abs(last["ty"] - first["ty"])).lstrip("+") if rate else fmt.pct(abs(s["change"]))
-            path = f"went from {a} to {b} {when(self.p)}, {s['direction']} {size}{PACE.get((s['direction'], s['pace']), '')}"
+            size = (" " + fmt.bps(abs(last["ty"] - first["ty"])).lstrip("+") if rate else
+                    " " + fmt.pct(abs(s["change"])) if s["change"] is not None else "")  # no percentage from a zero week
+            pace = PACE.get((s["direction"], s["pace"]), "")
+            if len(s["weeks"]) < 5:
+                pace = pace.replace("latest weeks", "latest week")
+            path = f"went from {a} to {b} {when(self.p)}, {s['direction']}{size}{pace}"
         self.headline = f"{subject} {path}. The whole period {'came to' if a_week else 'was'} {f(m, total['ty'])}, {moved(total, m)}."
         big = s["biggest"]
-        step = fmt.bps(big["to"] - big["from"]) if rate else fmt.change(big["change"])
+        step = (fmt.bps(big["to"] - big["from"]) if rate else fmt.change(big["change"]) if big["change"] is not None else "A move")
         self.findings.append(finding("Biggest weekly move", f"{step} in the week of {big['week']}, from {f(m, big['from'])} to {f(m, big['to'])}."))
         if first["yoy"] is not None and last["yoy"] is not None:
             y0, y1 = first["yoy"], last["yoy"]
@@ -337,7 +345,7 @@ class Answer:
                                 "values": [s["ly"], *[e["effect"] for e in d["tree"]], s["ty"]]})
 
         if abs(s["yoy"]) < 0.02:
-            self.findings.insert(0, finding("A small change", "This is within 2% of last year, so read the drivers below as detail rather than a problem."))
+            self.findings.insert(0, finding("A small change", "This is close to last year, so read the drivers below as detail rather than a problem."))
 
         sib, oth = d["sibling"], d["other_channel"]
         if sib and sib["yoy"] is not None:
@@ -426,11 +434,11 @@ class Answer:
             self.trend_chart(m)
             self.i.filters = keep
         extra = set(self.i.filters) - {"marketing_channel", "channel"}
-        if extra:
-            self.findings.append(finding("Scope", "Traffic is measured for the whole site, so product and place filters do not apply here."))
+        if extra or self.i.filters.get("channel") == "STORE":
+            self.findings.append(finding("Scope", "Traffic is measured for the whole site, so product, place and store filters do not apply here."))
         cols = [{"key": "member", "label": "Marketing channel"}]
         for k in ("visits", "conversion", "rpv"):
-            cols += [{"key": k, "label": METRICS[k].label, "num": True}, {"key": k + "_d", "label": "vs LY", "num": True, "signed": True}]
+            cols += [{"key": k, "label": METRICS[k].label, "num": True}, {"key": k + "_d", "label": f"{METRICS[k].label} vs LY", "num": True, "signed": True}]
         self.tables.append({"title": "Funnel by marketing channel", "columns": cols, "rows": [
             {"member": r["member"], **{k: f(k, r[k]["ty"]) for k in ("visits", "conversion", "rpv")},
              **{k + "_d": delta_text(k, r[k]) or "n/a" for k in ("visits", "conversion", "rpv")}} for r in rows]})
@@ -438,6 +446,10 @@ class Answer:
                         "Email traffic year to date"]
 
     def fulfillment(self):
+        if self.i.filters.get("channel") == "STORE":  # the figures below are online orders, so say so
+            self.i.filters = {k: v for k, v in self.i.filters.items() if k != "channel"}
+            self.scope = describe_scope(self.i.filters | {"channel": "ONLINE"})
+            self.i.notes.append("Fulfillment is measured on online orders, including those that stores ship. In-store purchases are not part of it.")
         d = A.fulfillment(self.i.filters, self.p)
         self.add_sql("Short picks by ship-from store", d["sql"])
         self.add_sql("Online sales by fulfillment type", d["mix"]["sql"])

@@ -99,6 +99,46 @@ def test_number_tracing_allows_rounding_dates_and_spans_only():
         assert untraced(text, facts), text                  # date wording cannot hide a figure
 
 
+def test_number_tracing_reads_the_direction():
+    facts = '{"Change": "-12.4%", "Change in dollars": "-$5,210", "margin": "+142 bps", "orders": "1,204", "sales": "$36.7K"}'
+    for text in ("Sales were down 12.4%.", "Sales fell by about 12%.", "A decline of 12.4%.", "Sales were 12.4% lower.", "A 12.4% sales decline.",
+                 "Sales moved -12.4%.", "Sales moved \u221212.4%.", "The change was 12.4%.", "Sales lost $5,210.", "Down $5,210 (12.4%).",
+                 "Margin rose 142 bps.", "Sales fell to $36.7K.", "Orders are up to 1,204.", "Sales fell 12.4% to $36.7K on 1,204 orders.",
+                 "Sales of $36.7K, down 12.4%.", "$36.7K down 12.4%", "Sales fell in the West, with 1,204 orders."):
+        assert not untraced(text, facts), text
+    for text in ("Sales were up 12.4%.", "Sales rose by about 12%.", "Growth of 12.4%.", "Sales were 12.4% higher.", "A 12.4% sales increase.",
+                 "Sales moved +12.4%.", "Sales gained $5,210.", "+$5,210", "Margin fell 142 bps.", "Margin moved -142 bps.", "Sales rose an impressive 12.4%.",
+                 "Sales increased in the West by 12.4%.", "Down +12.4%.", "Up -12.4%.", "Sales were 12.4% above last year.", "up 12.4% to $36.7K",
+                 "12.4% year-over-year growth"):
+        assert untraced(text, facts), text
+    assert untraced("Down 12.4%.", "Sales grew 12.4%.") and not untraced("Up 12.4%.", "Sales grew 12.4%.")
+    assert untraced("Down 12.4%.", "Share: 12.4%")                       # a level is not a decline
+    assert not untraced("Between 5%-6% of sales", "5% and 6%")            # a range is not a minus sign
+
+
+def test_ranking_by_change_without_a_year_before():
+    for q in ("Which brands grew the most in February 2023?", "Which brands declined the most in February 2023?"):
+        evs = events(q)
+        n, rows = one(evs, "narrative"), one(evs, "table")["rows"]
+        assert evs[-1]["analyses"][0]["start"] == "2023-01-29", q
+        assert "had the highest sales" in n["headline"] and "ranks by size" in n["notes"][-1]
+        top = db.query("""select p.brand from fact_order_lines l join dim_product p using (sku_id)
+                          where l.order_date between date '2023-01-29' and date '2023-02-25' group by 1 order by sum(l.sales) desc limit 1""")
+        assert rows[0]["member"] == top.brand[0]
+
+
+def test_a_named_year_is_respected():
+    assert str(dates.resolve("february 2024").period.start) == "2024-02-04"
+    assert dates.resolve("january 2025").period.label.endswith("FY2024") and dates.resolve("q3 2025").period.label == "Q3 FY2025"
+    gone = dates.resolve("march 2019")
+    assert gone.phrase is None and "no data for march 2019" in gone.note
+
+
+def test_short_picks_in_stores_say_they_cover_online_orders():
+    n = one(events("What was the short-pick rate in stores last week?"), "narrative")
+    assert any("online orders" in x for x in n["notes"])
+
+
 def test_trend_answer_describes_the_weeks_before_the_year():
     q = "How is email traffic trending over the last 6 weeks?"
     n = one(events(q), "narrative")
@@ -124,6 +164,44 @@ def test_trend_shape(monkeypatch, values, direction, pace):
     assert (s["direction"], s["pace"]) == (direction, pace)
 
 
+def _weekly(monkeypatch, values):
+    p = dates.resolve(f"last {len(values)} weeks").period
+    weeks = [str(p.start + timedelta(days=7 * k)) for k in range(len(values))]
+    monkeypatch.setattr(A, "daily", lambda *a, **k: {"dates": weeks, "ty": values, "ly": [], "sql": "", "weekly": True})
+    return p, weeks
+
+
+def test_a_zero_week_stays_in_the_trend(monkeypatch):
+    p, weeks = _weekly(monkeypatch, [0.02, 0.0, 0.01])
+    s = A.shape("short_pick_rate", {}, p)
+    assert [w["ty"] for w in s["weeks"]] == [0.02, 0.0, 0.01]
+    assert (s["direction"], s["pace"]) == ("down", "reversing") and s["biggest"]["week"] == weeks[1] and s["biggest"]["to"] == 0
+    n = one(events("short-pick rate trend over the last 3 weeks"), "narrative")
+    a = answer.Answer(parse("sales trend last 3 weeks"))
+    a.i.metric = "short_pick_rate"
+    a.trend()
+    assert "from 2.0% to 1.0%" in a.headline and "the latest week moved back up" in a.headline and "to 0.0%" in a.findings[0]["text"], n
+    for values in ([0.0, 0.0, 0.0], [0.0, 0.02, 0.01]):  # starting from zero is not an error
+        p, _ = _weekly(monkeypatch, values)
+        assert A.shape("short_pick_rate", {}, p)["change"] is None
+        a.findings = []
+        a.trend()
+        assert "None" not in a.headline
+    p, _ = _weekly(monkeypatch, [0.02, None, 0.01])  # nothing to measure: no claim about weeks that do not follow each other
+    assert A.shape("short_pick_rate", {}, p) is None
+
+
+def test_a_week_without_sales_is_zero():
+    p = dates.resolve("last 13 weeks").period
+    f = {"class": "Snow Tools", "store": db.scalar("select min(store_name) from dim_store")}
+    if f["class"] not in A.hierarchy()["class"].tolist():
+        f["class"] = A.hierarchy()["class"].iloc[0]
+    d = A.daily("units", f, p, weekly=True)
+    assert len(d["dates"]) == 13 and None not in d["ty"]
+    assert sum(d["ty"]) == (A.totals(f, p, ["units"])["metrics"]["units"]["ty"] or 0)
+    assert None in A.daily("aur", f, p, weekly=False)["ty"]
+
+
 def test_conversion_shows_two_decimals():
     t = one(events("conversion by marketing channel mtd"), "table")
     assert all(re.fullmatch(r"\d+\.\d\d%", r["conversion"]) for r in t["rows"])
@@ -143,3 +221,16 @@ def test_api_streams_and_remembers_the_session(monkeypatch):
     assert c.post("/api/analyst/ask", json={"question": ""}).status_code == 422
     assert c.get("/api/analyst/suggestions").json()["as_of_date"] == "2026-11-28"
     assert c.get("/favicon.ico").status_code == 200
+
+
+def test_opening_the_page_never_calls_the_model(monkeypatch):
+    def called(*a, **k):
+        raise AssertionError("the model was called")
+
+    monkeypatch.setattr(agent.llm, "available", lambda: True)
+    monkeypatch.setattr(agent.llm, "chat", called)
+    c = TestClient(app)
+    c.get("/api/analyst/suggestions")
+    got = c.get("/api/analyst/example").json()
+    kinds = [e["type"] for e in got["events"]]
+    assert got["question"] == answer.STARTERS[0] and {"narrative", "tiles", "chart", "done"} <= set(kinds) and "suggestions" not in kinds

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from functools import lru_cache
 from pathlib import Path
 
 from retail_core import db
@@ -24,17 +23,15 @@ def key(question: str) -> str:
     return question.strip(" ?.").lower()
 
 
-@lru_cache(maxsize=1)
-def _load() -> dict[str, list[dict]]:
-    if not FILE.exists():
-        return {}
-    saved = json.loads(FILE.read_text(encoding="utf-8"))
-    return saved["answers"] if saved["fingerprint"] == fingerprint() else {}
+def _load() -> dict:
+    return json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else {}
 
 
 def replay(question: str) -> Iterator[dict] | None:
-    events = _load().get(key(question))
-    if not events:
+    """The saved events, or None. The data is compared on every call, so a refresh retires old answers at once."""
+    saved = _load()
+    events = saved.get("answers", {}).get(key(question))
+    if not events or saved["fingerprint"] != fingerprint():
         return None
 
     def play():

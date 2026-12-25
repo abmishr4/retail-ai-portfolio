@@ -70,7 +70,12 @@ def read_filters(ds: Dataset, raw) -> dict[str, str]:
 def read_period(ds: Dataset, args: dict) -> tuple[fiscal.Period, list[str]]:
     """Explicit dates win; otherwise a phrase; otherwise the latest complete week."""
     phrase = str(args.get("period") or "").strip()[:80]
-    days = [str(args[k]) for k in ("start", "end") if args.get(k)] or ISO.findall(phrase)
+    given = [k for k in ("start", "end") if args.get(k)]
+    days = [str(args[k]) for k in given] or ISO.findall(phrase)
+    if len(given) == 1:
+        raise BadCall(f"{'end' if given == ['start'] else 'start'} is missing. Give both start and end. Data runs to {ds.as_of}.")
+    if len(days) == 1 and not re.fullmatch(rf"(?:on\s+)?{ISO.pattern}", phrase, re.I):  # "since 2026-10-01" is not one day
+        raise BadCall(f"'{phrase}' names one date. Give both start and end. Data runs to {ds.as_of}.")
     if days:
         try:
             start, end = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
@@ -92,6 +97,11 @@ def _intent(ds: Dataset, kind: str, args: dict, metric: str = "sales", dimension
     period, notes = read_period(ds, args)
     filters = read_filters(ds, args.get("filters")) if filters is None else filters
     source = ds.metrics[metric].source
+    if source == "shipments" or kind == "fulfillment":
+        store = next((f"{k}={v}" for k, v in filters.items() if (k, v) in {("channel", "STORE"), ("fulfillment_type", "IN_STORE")}), None)
+        if store:
+            raise BadCall(f"{store} does not fit here: fulfillment and short picks are measured on online orders only. Drop that filter, "
+                          "or use a sales metric for store purchases.")
     if source != "lines" and filters.get("channel") == "ONLINE":  # these are online already
         filters.pop("channel")
     if source == "traffic" and (set(filters) | {dimension or "marketing_channel"}) - {"marketing_channel"}:
@@ -263,7 +273,7 @@ def declarations(ds: Dataset, closing: bool = False) -> list:
                     "title": words("Up to six words."), "text": words("One or two sentences."),
                     "tone": words("Good, bad or neutral for the business.", enum=["pos", "neg", "neutral"])}}},
             "next_steps": {"type": "ARRAY", "description": "Up to three things to check next. Leave empty if there is nothing useful.", "items": text},
-            "show": {"type": "ARRAY", "description": "Ids of the one or two results whose charts best support the answer.", "items": text}}}})
+            "show": {"type": "ARRAY", "description": "Ids of the one or two results whose charts best support the answer, such as r1.", "items": text}}}})
     out.append({"name": "decline", "description": "Say the data cannot answer this question, and why.", "parameters": {
         "type": "OBJECT", "required": ["reason"], "properties": {"reason": words("One or two plain sentences for the visitor.")}}})
     return [types.Tool(function_declarations=[types.FunctionDeclaration(**d) for d in out])]

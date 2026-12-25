@@ -77,6 +77,13 @@ def resolve(text: str) -> DateMatch:
     return d
 
 
+def _covered(fy: int, part: str, n: int, a: date) -> bool:
+    """Whether a fiscal month or quarter has started by the as-of date and falls inside the history."""
+    start, end = db.query(f"select min(date) s, max(date) e from dim_calendar where fiscal_year = ? and {part} = ?", [fy, n]).iloc[0]
+    first = fiscal._d(db.scalar("select min(order_date) from fact_orders"))
+    return start == start and start is not None and fiscal._d(start) <= a and fiscal._d(end) >= first
+
+
 def _resolve(text: str) -> DateMatch:
     t = fix_typos(text)
     a = db.as_of_date()
@@ -141,11 +148,16 @@ def _resolve(text: str) -> DateMatch:
         if s <= a:
             return DateMatch(fiscal.make(f"FY{fy}" + ("" if e == fiscal._d(row.e) else " YTD"), s, e), g.group(0))
 
-    g = re.search(r"\bq([1-4])\b", t)
+    def outside(phrase):
+        return DateMatch(default_period(), None, f"There is no data for {phrase}, so I used the latest complete fiscal week.")
+
+    g = re.search(r"\bq([1-4])\b(?:,?\s+(?:of\s+)?(20\d\d)\b)?", t)
     if g:
         qn = int(g.group(1))
         cur = fiscal._row(a)
-        fy = cur["fiscal_year"] if qn <= cur["fiscal_quarter"] else cur["fiscal_year"] - 1
+        fy = int(g.group(2)) if g.group(2) else cur["fiscal_year"] if qn <= cur["fiscal_quarter"] else cur["fiscal_year"] - 1
+        if not _covered(fy, "fiscal_quarter", qn, a):
+            return outside(g.group(0))
         row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year=? and fiscal_quarter=?", [fy, qn]).iloc[0]
         return DateMatch(fiscal.make(f"Q{qn} FY{fy}", row.s, min(fiscal._d(row.e), a)), g.group(0))
 
@@ -153,6 +165,11 @@ def _resolve(text: str) -> DateMatch:
         if re.search(rf"\b{name}\b", t) and not (name == "may" and not re.search(r"\b(in|for|during|of|this|last)\s+may\b", t)):
             cur = fiscal._row(a)
             fy = cur["fiscal_year"] if i <= cur["fiscal_month"] else cur["fiscal_year"] - 1
+            year = re.search(rf"\b{name},?\s+(?:of\s+)?(20\d\d)\b", t)
+            if year:  # fiscal January closes the year before
+                fy = int(year.group(1)) - (name == "january")
+                if not _covered(fy, "fiscal_month", i, a):
+                    return outside(year.group(0))
             row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year=? and fiscal_month=?", [fy, i]).iloc[0]
             return DateMatch(fiscal.make(f"Fiscal {name.title()} FY{fy}", row.s, min(fiscal._d(row.e), a)), name)
 

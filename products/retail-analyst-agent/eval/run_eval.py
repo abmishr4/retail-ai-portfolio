@@ -7,7 +7,7 @@ Whole answers, on a file of harder questions:
 
 A hard question is {id, question, why_hard, decline, needs: [{metric, dimension, filters, period}]}. It passes when it
 is declined as expected, or when every need was covered by an analysis with the same metric, dimension, filters and
-dates, and every number was traced. This checks that the right things were looked up, not that the prose is good.
+dates, and every number in the text matches figures the scorer queries again for itself. This checks that the right things were looked up, not that the prose is good.
 """
 from __future__ import annotations
 
@@ -15,13 +15,19 @@ import argparse
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
 
 from analyst_agent import agent, answer
+from analyst_agent import analysis as A
+from analyst_agent.data import events_in
 from analyst_agent.dataset import retailer
 from analyst_agent.router import _tidy, parse
 from analyst_agent.semantic import METRICS
 from analyst_agent.tools import BadCall, read_period
+from analyst_agent.validator import untraced
+from retail_core import fiscal
+from retail_core import formatting as fmt
 
 QUESTIONS = Path(__file__).with_name("questions.json")
 FIELDS = ["kind", "metric", "dimension", "filters", "ascending", "rank_by", "top_n"]
@@ -59,10 +65,77 @@ def covers(need: dict, a: dict) -> bool:
             and (str(period.start), str(period.end)) == (a["start"], a["end"]))
 
 
+def _numbers(x, key: str = "") -> list[str]:
+    """Every number in an analysis result, written the ways an answer may write it. Changes carry their sign."""
+    if isinstance(x, dict):
+        return [s for k, v in x.items() for s in _numbers(v, k)]
+    if isinstance(x, list | tuple):
+        return [s for v in x for s in _numbers(v, key)]
+    if isinstance(x, bool | str) or x is None or x != x:
+        return []
+    v, sign = float(x), "-" if x < 0 else "+"
+    if key in ("yoy", "change"):
+        return [fmt.change(v), fmt.change(v, 2), f"{v * 100:+.6f}%"]
+    if key in ("diff", "effect"):
+        a = abs(v)
+        return [f"{sign}{fmt.money(a)}", f"{sign}${a:.0f}", f"{sign}${a:.6f}", f"{sign}{fmt.count(a)}", f"{v:+.6f}", fmt.bps(v)]
+    return [fmt.money(v), f"${v:.6f}", fmt.count(v), f"{v:.2f}", f"{v:.6f}", fmt.pct(v), fmt.pct(v, 2), f"{v * 100:.6f}%"]
+
+
+def evidence(a: dict) -> str:
+    """The numbers behind one analysis, queried again from the data. Nothing here comes from the answer being scored."""
+    p, m, tool, f = fiscal.make("", date.fromisoformat(a["start"]), date.fromisoformat(a["end"])), a["metric"], a["tool"], a["filters"]
+    if m == "events":
+        now, before = events_in(p.start, p.end), events_in(p.ly_start, p.ly_end)
+        return json.dumps([len(now), len(before), now, before])
+    found: list = []
+    years = " ".join(str(d.year) for d in (p.start, p.end, p.ly_start, p.ly_end))  # "Black Friday 2026"
+    source = METRICS[m].source if m in METRICS else None
+    if m == "customers":
+        found.append(A.customers(f, p))
+    elif tool == "explain_change":
+        d = A.find_drivers(f, p)
+        return "\n".join([years, *_numbers(d), json.dumps(d["events"])])
+    elif tool == "fulfillment" or source == "shipments":
+        d = A.fulfillment(f, p)
+        found += [d, sum(s["rate"] > 2 * (d["store_avg"] or 0) for s in d["stores"])]
+    elif source == "traffic":
+        found.append(A.funnel(p, f.get("marketing_channel")))
+    else:
+        t = A.totals(f, p)
+        found += [t, A.comp_tree(t["metrics"])]
+    if tool == "get_trend":
+        s = A.shape(m, f, p)
+        found += [A.totals(f, p, [m]), A.daily(m, f, p), s]
+        if s:
+            found += [{"diff": s["last"]["ty"] - s["first"]["ty"]}, {"diff": s["biggest"]["to"] - s["biggest"]["from"]}, len(s["weeks"])]
+    if tool == "break_down":
+        rows = [r for r in A.breakdown(m, a["dimension"], f, p)["rows"]
+                if a["dimension"] != "store" or (r["ty"] or METRICS[m].kind == "pct") and r["member"] != "DC / vendor"]
+        yoy = [r["yoy"] or 0 for r in rows]
+        found += [rows, len(rows), sum(r["diff"] is not None for r in rows), sum(y > 0.005 for y in yoy), sum(y < -0.005 for y in yoy)]
+    return "\n".join([years, *_numbers(found)])
+
+
+def _prose(events: list[dict]) -> str:
+    """Everything the visitor reads as a sentence."""
+    out = []
+    for e in events:
+        if e["type"] == "narrative":
+            out += [e["headline"], *e.get("next", []), *e.get("notes", []), *(f"{x['title']}\n{x['text']}" for x in e.get("findings", []))]
+        elif e["type"] == "message":
+            out.append(e.get("text", ""))
+    return "\n".join(out)
+
+
 def judge(case: dict, events: list[dict], engine: str) -> list[str]:
     """Reasons the question failed; empty means it passed."""
     done = events[-1]
     why = [f"fell back to rules: {done['fallback']}"] if engine == "gemini" and done.get("fallback") else []
+    prose = _prose(events)
+    bad = untraced(prose, "\n".join(evidence(a) for a in done["analyses"])) if prose else ()
+    if bad:
+        why.append(f"unsupported numbers: {', '.join(sorted(bad))}")
     declined = any(e.get("refused") for e in events)
     if case["decline"] or declined:
         return why + ([] if case["decline"] == declined else ["declined" if declined else "should have declined"])

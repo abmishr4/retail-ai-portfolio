@@ -45,7 +45,9 @@ flowchart LR
 
 - **Neither visitor nor model text becomes SQL.** Queries are templates with bound parameters. Metrics, dimensions and filter values must exist in the catalog. A bad tool call gets an explanation, not a query.
 - **The model cannot draw a number.** It names which results to show, and code builds the charts and tables from them.
-- **Figures must trace.** Rounding is allowed, but only to fewer digits and in the same unit. Dates and spans such as "6 weeks" are not treated as figures.
+- **Figures must trace, with their direction.** Rounding is allowed, but only to fewer digits and in the same unit. "Down 12.4%" needs -12.4% in the results, and "up" needs a positive one. A bare "12.4%" may match either. Dates and spans such as "6 weeks" are not treated as figures.
+- **The limits are hard.** The model gets five calls: four that may look things up and one that may only finish or decline. A correction has to fit inside them, and an answer that arrives after 40 seconds is dropped.
+- **A call that would answer something else is refused.** Asking for short picks on store purchases, or giving a start date with no end, gets an explanation instead of a near match.
 - **Failure is quiet for the visitor and recorded for me.** The last event of every answer says which engine wrote it, the cost, the turns, what was looked up and why the rules took over. The page footer names the engine.
 - **Text from outside is data.** The prompt says so, and the real protection is that the tools can only read governed metrics.
 - **Sales changes decompose exactly.** Sales = orders × units per order × average unit price. Working in logs splits the change across the three with no unexplained remainder.
@@ -62,7 +64,7 @@ python eval/run_eval.py                                    # rules routing score
 python eval/run_eval.py --file eval/questions_hard.json --engine gemini --limit 10
 ```
 
-The hard-question run asks eight questions at a time. A question passes when it is declined as expected, or when every analysis it needs was run with the right metric, split, scope and dates, and every number traced. That measures whether the right things were looked up, not how well the answer reads.
+The hard-question run asks eight questions at a time. A question passes when it is declined as expected, or when every analysis it needs was run with the right metric, split, scope and dates, and every number in the text matches figures the scorer queries again for itself. That measures whether the right things were looked up, not how well the answer reads.
 
 ## Evaluation
 
@@ -76,7 +78,7 @@ The hard-question run asks eight questions at a time. A question passes when it 
 | Planted causes of the online Small Appliances decline | 3 of 3 named by the rules: fewer orders, deeper promotion, weaker email traffic |
 | Planted cold snap behind Midwest outerwear growth | named by the rules |
 
-The agent loop is tested with a scripted model: invalid arguments, an invented number once and twice, the time limit, the budget, declining, and injected text. Those tests prove the guard rails, not the quality of Gemini's answers.
+The agent loop is tested with a scripted model: invalid arguments, an invented number once and twice, a reversed sign, the call limit, an answer that arrives late, the budget, declining, and injected text. Those tests prove the guard rails, not the quality of Gemini's answers.
 
 **Read the routing score as a regression test, not as accuracy on unseen questions.** I wrote the questions and the parser. The first run scored 45 of 47. I fixed those misses, along with a scope bug found by another test, and added two more questions. The label for the email trend question later changed from traffic to trend, when trend answers were rewritten.
 
@@ -84,7 +86,7 @@ The agent loop is tested with a scripted model: invalid arguments, an invented n
 
 - The driver findings are associations. The agent says where a change sits and what moved with it, not what caused it.
 - Site traffic has no product detail, so an email decline is reported for the whole site.
-- Number tracing checks that a figure exists in the results. It ignores signs, does not read numbers written as words, and can't tell whether the figure is attached to the right noun.
+- Number tracing checks that a figure exists in the results. It does not read numbers written as words, and can't tell whether the figure is attached to the right noun. Direction is read from a list of common words close to the number, so an unusual phrasing counts as no direction.
 - Trend shapes are not adjusted for season. A rise into Thanksgiving reads as a rise, which is why the comparison with last year sits beside it.
 - When the rules take over, their reading of an unusual question can be narrower than the model's, or a refusal.
 - Sessions and spending limits live in memory, so a restart clears them.

@@ -223,9 +223,9 @@ def _close(question: str, c, r: _Run) -> tuple[str | None, list[dict]]:
         return f"untraced numbers: {', '.join(sorted(bad))}", []
 
     ids = list(dict.fromkeys(_texts(args.get("show"))))
-    if not ids or any(i not in r.results for i in ids):  # guessing could put an unrelated chart under the headline
+    if not 1 <= len(ids) <= 2 or any(i not in r.results for i in ids):  # guessing could put an unrelated chart under the headline
         return f"show must name one or two of these results: {', '.join(r.results)}", []
-    shown = [r.results[i].answer for i in ids[:2]]
+    shown = [r.results[i].answer for i in ids]
     every = [x.answer for x in r.results.values()]
     checks = [ch for a in every for ch in a.checks]
     checks.append({"label": "Every number in the answer is in the results", "ok": True})

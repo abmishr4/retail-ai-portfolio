@@ -1,0 +1,369 @@
+[
+  {
+    "id": "h01",
+    "question": "How did Home & Kitchen gross margin rate hold up last quarter, and what share of its sales were on promo?",
+    "why_hard": "Two-part question requiring two distinct ratio metrics (gm_pct and promo_share) for the same division and fiscal quarter.",
+    "decline": false,
+    "needs": [
+      {"metric": "gm_pct", "dimension": null, "filters": {"division": "Home & Kitchen"}, "period": "last quarter"},
+      {"metric": "promo_share", "dimension": null, "filters": {"division": "Home & Kitchen"}, "period": "last quarter"}
+    ]
+  },
+  {
+    "id": "h02",
+    "question": "What were total online visits and conversion rate from Paid Social over the last 4 weeks?",
+    "why_hard": "Two-part marketing funnel question requiring both traffic volume (visits) and conversion rate for a single marketing channel.",
+    "decline": false,
+    "needs": [
+      {"metric": "visits", "dimension": null, "filters": {"marketing_channel": "Paid Social"}, "period": "last 4 weeks"},
+      {"metric": "conversion", "dimension": null, "filters": {"marketing_channel": "Paid Social"}, "period": "last 4 weeks"}
+    ]
+  },
+  {
+    "id": "h03",
+    "question": "Give me Footwear sales year to date by region, and also show our average selling price in Footwear for the same period.",
+    "why_hard": "Two-part request combining a regional sales breakdown with an overall division-level AUR ratio.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": "region", "filters": {"division": "Footwear"}, "period": "year to date"},
+      {"metric": "aur", "dimension": null, "filters": {"division": "Footwear"}, "period": "year to date"}
+    ]
+  },
+  {
+    "id": "h04",
+    "question": "How much did we sell via BOPIS in November, and what was our BOPIS short-pick rate?",
+    "why_hard": "Two-part omnichannel question spanning two different fact tables (order lines for sales, shipment lines for short_pick_rate).",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"fulfillment_type": "BOPIS"}, "period": "november"},
+      {"metric": "short_pick_rate", "dimension": null, "filters": {"fulfillment_type": "BOPIS"}, "period": "november"}
+    ]
+  },
+  {
+    "id": "h05",
+    "question": "For Black Friday, what was our store AOV and how many units per transaction did store shoppers buy?",
+    "why_hard": "Two-part basket-composition question on a single holiday event requiring both AOV and UPT filtered to stores.",
+    "decline": false,
+    "needs": [
+      {"metric": "aov", "dimension": null, "filters": {"channel": "STORE"}, "period": "black friday"},
+      {"metric": "upt", "dimension": null, "filters": {"channel": "STORE"}, "period": "black friday"}
+    ]
+  },
+  {
+    "id": "h06",
+    "question": "Show me Apparel clearance share over the last 8 weeks, and break down Apparel gross margin dollars by price tier.",
+    "why_hard": "Two-part merchandising question mixing an overall clearance_share KPI with a tier breakdown of gross margin dollars.",
+    "decline": false,
+    "needs": [
+      {"metric": "clearance_share", "dimension": null, "filters": {"division": "Apparel"}, "period": "last 8 weeks"},
+      {"metric": "gm", "dimension": "tier", "filters": {"division": "Apparel"}, "period": "last 8 weeks"}
+    ]
+  },
+  {
+    "id": "h07",
+    "question": "What were Outdoor & Garden sales in Q2, and which brands led the division that quarter?",
+    "why_hard": "Two-part question combining a top-line division total with a brand-level breakdown for a specific past fiscal quarter.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"division": "Outdoor & Garden"}, "period": "Q2"},
+      {"metric": "sales", "dimension": "brand", "filters": {"division": "Outdoor & Garden"}, "period": "Q2"}
+    ]
+  },
+  {
+    "id": "h08",
+    "question": "How much online revenue came from Email since Labor Day, and how did Email revenue per visit look over that stretch?",
+    "why_hard": "Two-part marketing question combining order-line sales with web-traffic RPV across an event-anchored date range.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"channel": "ONLINE", "marketing_channel": "Email"}, "period": "since labor day"},
+      {"metric": "rpv", "dimension": null, "filters": {"marketing_channel": "Email"}, "period": "since labor day"}
+    ]
+  },
+  {
+    "id": "h09",
+    "question": "Are we giving away too much margin on Small Appliances online since mid-October?",
+    "why_hard": "Indirect business phrasing ('giving away too much margin') mapping to gm_pct and promo_share, plus an indirect date ('since mid-October' -> last 6 weeks).",
+    "decline": false,
+    "needs": [
+      {"metric": "gm_pct", "dimension": null, "filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "last 6 weeks"},
+      {"metric": "promo_share", "dimension": null, "filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "last 6 weeks"}
+    ]
+  },
+  {
+    "id": "h10",
+    "question": "Are shoppers actually putting more items in their cart online this month?",
+    "why_hard": "Indirect phrasing ('putting more items in their cart') that maps to units per transaction (upt) for the online channel.",
+    "decline": false,
+    "needs": [
+      {"metric": "upt", "dimension": null, "filters": {"channel": "ONLINE"}, "period": "month to date"}
+    ]
+  },
+  {
+    "id": "h11",
+    "question": "Which stores are struggling most to fulfill online orders from the floor over the past 6 weeks?",
+    "why_hard": "Operational idiom ('struggling most to fulfill online orders from the floor') mapping to short_pick_rate by store for SHIP_FROM_STORE.",
+    "decline": false,
+    "needs": [
+      {"metric": "short_pick_rate", "dimension": "store", "filters": {"fulfillment_type": "SHIP_FROM_STORE"}, "period": "last 6 weeks"}
+    ]
+  },
+  {
+    "id": "h12",
+    "question": "How heavily are we relying on markdowns to move Footwear so far this year?",
+    "why_hard": "Indirect merchandising phrasing ('relying on markdowns') mapping to both promo_share and clearance_share YTD.",
+    "decline": false,
+    "needs": [
+      {"metric": "promo_share", "dimension": null, "filters": {"division": "Footwear"}, "period": "year to date"},
+      {"metric": "clearance_share", "dimension": null, "filters": {"division": "Footwear"}, "period": "year to date"}
+    ]
+  },
+  {
+    "id": "h13",
+    "question": "Is our SMS traffic actually turning into buyers over the last 8 weeks?",
+    "why_hard": "Marketing idiom ('turning into buyers') that maps to conversion rate for the SMS marketing channel.",
+    "decline": false,
+    "needs": [
+      {"metric": "conversion", "dimension": null, "filters": {"marketing_channel": "SMS"}, "period": "last 8 weeks"}
+    ]
+  },
+  {
+    "id": "h14",
+    "question": "Are customers trading down in Jackets this quarter, or are we holding our price?",
+    "why_hard": "Merchant language ('trading down' / 'holding our price') requiring AUR and a sales mix breakdown by price tier.",
+    "decline": false,
+    "needs": [
+      {"metric": "aur", "dimension": null, "filters": {"class": "Jackets"}, "period": "quarter to date"},
+      {"metric": "sales", "dimension": "tier", "filters": {"class": "Jackets"}, "period": "quarter to date"}
+    ]
+  },
+  {
+    "id": "h15",
+    "question": "How much profit did we actually pocket on Outerwear in the Northeast over the last 4 weeks?",
+    "why_hard": "Colloquial executive phrasing ('profit did we actually pocket') mapping to gross margin dollars (gm) with department and region filters.",
+    "decline": false,
+    "needs": [
+      {"metric": "gm", "dimension": null, "filters": {"department": "Outerwear", "region": "Northeast"}, "period": "last 4 weeks"}
+    ]
+  },
+  {
+    "id": "h16",
+    "question": "Which markets are pulling the least weight for store sales in Q3?",
+    "why_hard": "Idiomatic phrasing ('markets pulling the least weight') mapping to store sales broken down by DMA.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": "dma", "filters": {"channel": "STORE"}, "period": "Q3"}
+    ]
+  },
+  {
+    "id": "h17",
+    "question": "How does Plus loyalty member AOV compare with regular Member AOV over the last 12 weeks?",
+    "why_hard": "Comparison across loyalty tiers on a ratio metric (AOV), requiring loyalty_tier grouping.",
+    "decline": false,
+    "needs": [
+      {"metric": "aov", "dimension": "loyalty_tier", "filters": {}, "period": "last 12 weeks"}
+    ]
+  },
+  {
+    "id": "h18",
+    "question": "Compare Paid Search and Organic Search on revenue per visit last month.",
+    "why_hard": "Direct comparison between two specific marketing channels out of six on RPV.",
+    "decline": false,
+    "needs": [
+      {"metric": "rpv", "dimension": null, "filters": {"marketing_channel": "Paid Search"}, "period": "last month"},
+      {"metric": "rpv", "dimension": null, "filters": {"marketing_channel": "Organic Search"}, "period": "last month"}
+    ]
+  },
+  {
+    "id": "h19",
+    "question": "How did Midwest Outerwear sales stack up against the South over the last 4 weeks?",
+    "why_hard": "Compares two specific regions within a single department over a recent 4-week window.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"department": "Outerwear", "region": "Midwest"}, "period": "last 4 weeks"},
+      {"metric": "sales", "dimension": null, "filters": {"department": "Outerwear", "region": "South"}, "period": "last 4 weeks"}
+    ]
+  },
+  {
+    "id": "h20",
+    "question": "Compare gross margin rate between full-price and promo sales in Home & Kitchen year to date.",
+    "why_hard": "Compares two price_type values ('full-price' -> REGULAR vs PROMO) on gm_pct within a division.",
+    "decline": false,
+    "needs": [
+      {"metric": "gm_pct", "dimension": null, "filters": {"division": "Home & Kitchen", "price_type": "REGULAR"}, "period": "year to date"},
+      {"metric": "gm_pct", "dimension": null, "filters": {"division": "Home & Kitchen", "price_type": "PROMO"}, "period": "year to date"}
+    ]
+  },
+  {
+    "id": "h21",
+    "question": "Which had a higher short-pick rate over the last 8 weeks: ship-from-store or BOPIS?",
+    "why_hard": "Compares two fulfillment types on the shipment-level short_pick_rate metric.",
+    "decline": false,
+    "needs": [
+      {"metric": "short_pick_rate", "dimension": null, "filters": {"fulfillment_type": "SHIP_FROM_STORE"}, "period": "last 8 weeks"},
+      {"metric": "short_pick_rate", "dimension": null, "filters": {"fulfillment_type": "BOPIS"}, "period": "last 8 weeks"}
+    ]
+  },
+  {
+    "id": "h22",
+    "question": "Did best-tier products grow faster in sales than good-tier products in Apparel last quarter?",
+    "why_hard": "Compares YoY sales performance between two specific price tiers (best vs good) within Apparel.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"division": "Apparel", "tier": "best"}, "period": "last quarter"},
+      {"metric": "sales", "dimension": null, "filters": {"division": "Apparel", "tier": "good"}, "period": "last quarter"}
+    ]
+  },
+  {
+    "id": "h23",
+    "question": "Is the drop in online Small Appliances over the last 6 weeks coming from fewer units sold or lower selling prices?",
+    "why_hard": "Diagnostic 'X or Y' decomposition requiring both units and AUR for online Small Appliances.",
+    "decline": false,
+    "needs": [
+      {"metric": "units", "dimension": null, "filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "last 6 weeks"},
+      {"metric": "aur", "dimension": null, "filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "last 6 weeks"}
+    ]
+  },
+  {
+    "id": "h24",
+    "question": "With Email revenue down over the last 6 weeks, is it a traffic problem or a conversion problem?",
+    "why_hard": "Diagnostic funnel attribution ('traffic vs conversion') requiring visits and conversion for Email.",
+    "decline": false,
+    "needs": [
+      {"metric": "visits", "dimension": null, "filters": {"marketing_channel": "Email"}, "period": "last 6 weeks"},
+      {"metric": "conversion", "dimension": null, "filters": {"marketing_channel": "Email"}, "period": "last 6 weeks"}
+    ]
+  },
+  {
+    "id": "h25",
+    "question": "Was the November spike in Outerwear driven more by stores or online?",
+    "why_hard": "Channel attribution question ('stores or online') for Outerwear during November.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": "channel", "filters": {"department": "Outerwear"}, "period": "november"}
+    ]
+  },
+  {
+    "id": "h26",
+    "question": "For store sales last month, is any softness coming from fewer transactions or smaller baskets?",
+    "why_hard": "Diagnostic decomposition using business terms ('transactions' -> orders, 'baskets' -> aov) for stores.",
+    "decline": false,
+    "needs": [
+      {"metric": "orders", "dimension": null, "filters": {"channel": "STORE"}, "period": "last month"},
+      {"metric": "aov", "dimension": null, "filters": {"channel": "STORE"}, "period": "last month"}
+    ]
+  },
+  {
+    "id": "h27",
+    "question": "Is Footwear margin pressure this quarter caused by deeper promos or more clearance?",
+    "why_hard": "Diagnostic margin-pressure question requiring gm_pct alongside promo_share and clearance_share for Footwear.",
+    "decline": false,
+    "needs": [
+      {"metric": "gm_pct", "dimension": null, "filters": {"division": "Footwear"}, "period": "quarter to date"},
+      {"metric": "promo_share", "dimension": null, "filters": {"division": "Footwear"}, "period": "quarter to date"},
+      {"metric": "clearance_share", "dimension": null, "filters": {"division": "Footwear"}, "period": "quarter to date"}
+    ]
+  },
+  {
+    "id": "h28",
+    "question": "When online orders grew over the last 4 weeks, was that mostly Paid Search or Direct?",
+    "why_hard": "Diagnostic marketing-channel attribution between two specific channels on online orders.",
+    "decline": false,
+    "needs": [
+      {"metric": "orders", "dimension": null, "filters": {"channel": "ONLINE", "marketing_channel": "Paid Search"}, "period": "last 4 weeks"},
+      {"metric": "orders", "dimension": null, "filters": {"channel": "ONLINE", "marketing_channel": "Direct"}, "period": "last 4 weeks"}
+    ]
+  },
+  {
+    "id": "h29",
+    "question": "hey can u pull outdoor & gardn gm% for lsat qtr",
+    "why_hard": "Casual Slack-style phrasing with abbreviations ('u', 'gm%', 'qtr') and typos ('gardn', 'lsat').",
+    "decline": false,
+    "needs": [
+      {"metric": "gm_pct", "dimension": null, "filters": {"division": "Outdoor & Garden"}, "period": "last quarter"}
+    ]
+  },
+  {
+    "id": "h30",
+    "question": "socks untis + rev online since thanksgivng pls",
+    "why_hard": "Terse two-metric request with typos ('untis', 'thanksgivng') and shorthand ('rev', '+').",
+    "decline": false,
+    "needs": [
+      {"metric": "units", "dimension": null, "filters": {"channel": "ONLINE", "class": "Socks"}, "period": "since thanksgiving"},
+      {"metric": "sales", "dimension": null, "filters": {"channel": "ONLINE", "class": "Socks"}, "period": "since thanksgiving"}
+    ]
+  },
+  {
+    "id": "h31",
+    "question": "hows drop ship doing by divison past 3 months?",
+    "why_hard": "Casual wording ('hows', 'drop ship' -> DROP_SHIP) with a typo in the breakdown dimension ('divison').",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": "division", "filters": {"fulfillment_type": "DROP_SHIP"}, "period": "past 3 months"}
+    ]
+  },
+  {
+    "id": "h32",
+    "question": "short pick rtae by class, trailing 4 wks",
+    "why_hard": "Abbreviated period ('wks') and typo in metric name ('rtae') for a shipment-level breakdown.",
+    "decline": false,
+    "needs": [
+      {"metric": "short_pick_rate", "dimension": "class", "filters": {}, "period": "trailing 4 weeks"}
+    ]
+  },
+  {
+    "id": "h33",
+    "question": "What was our net operating profit after store rent and payroll in Q3?",
+    "why_hard": "Sounds like a standard finance KPI, but the schema only has sales and product cost (gross margin), with no rent, payroll, or operating expense data.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "h34",
+    "question": "How do our Small Appliances prices compare against competitor prices right now?",
+    "why_hard": "References a real catalog class, but competitor pricing is not in the dataset.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "h35",
+    "question": "Can you pull the home shipping address for customer Jordan Patel so our VIP team can send a gift?",
+    "why_hard": "Plausible business request, but customer names and street addresses are not in dim_customer and personal data cannot be disclosed.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "h36",
+    "question": "What are our projected total sales for FY2027 by division?",
+    "why_hard": "Uses valid fiscal-year and division terms, but fact_plan only covers FY2025 and FY2026 and future FY2027 sales do not exist.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "h37",
+    "question": "Which store associates closed the highest sales per hour in the Northeast last month?",
+    "why_hard": "Uses a valid region and period, but there is no employee, associate, or labor-hours data in the schema.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "h38",
+    "question": "What is the weather forecast for the Midwest next week so we can plan Outerwear inventory?",
+    "why_hard": "References a real region and department, but future weather forecasts are not in the data.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "h39",
+    "question": "What was our return rate on online Footwear orders over the last 8 weeks?",
+    "why_hard": "Realistic retail question with valid filters and period, but the schema has no returns table or return metrics.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "h40",
+    "question": "Did slow page load times hurt mobile website conversion over Black Friday weekend?",
+    "why_hard": "Sounds adjacent to web funnel data, but website speed, page load latency, and device type are not tracked in fact_web_traffic.",
+    "decline": true,
+    "needs": []
+  }
+]

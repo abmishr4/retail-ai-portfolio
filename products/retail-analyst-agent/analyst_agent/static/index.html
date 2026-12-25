@@ -116,6 +116,11 @@ function drawChart(el, c) { UI.plot(el, () => chartSpec(c)[0], () => chartSpec(c
 
 const chips = (items) => `<div class="chips fade-in">${items.map((s) => `<button class="pill" data-ask="${esc(s)}">${esc(s)}</button>`).join("")}</div>`;
 
+/** Tiles in words a visitor doesn't have to look up. */
+const PLAIN = { AUR: "Average unit price", UPT: "Units per order", AOV: "Average order", "GM %": "Margin rate" };
+const plain = (t) => ({ ...t, label: PLAIN[t.label] || t.label, sub: t.sub?.replace(/^LY /, "Last year "),
+  delta: t.delta?.replace(" vs LY", "").replace(/^([-+]?\d+) bps$/, (_, n) => `${n > 0 ? "+" : ""}${(n / 100).toFixed(1)} points`) });
+
 /** Handlers that draw one answer into `box`, one per event type. */
 function renderer(box) {
   const add = (html) => { const d = document.createElement("div"); d.className = "fade-in"; d.innerHTML = html; box.append(d); return d; };
@@ -133,9 +138,8 @@ function renderer(box) {
         on.rest = null;
       };
     },
-    tiles(e) { add(UI.tiles(e.items)).style.setProperty("--cols", e.items.length === 1 ? 3 : e.items.length); },
-    chart(e) {
-      on.rest?.();
+    tiles(e) { add(UI.tiles(e.items.map(plain))).style.setProperty("--cols", e.items.length === 1 ? 3 : e.items.length); },
+    chart(e) {   // the picture comes before the findings
       if (!charts) { charts = add(""); charts.className = "charts"; }
       const card = document.createElement("div"); card.className = "card flat chart-card";
       card.innerHTML = `<div class="chart-title">${esc(e.title)}</div><div class="chart-sub">${esc(e.subtitle)}</div><div class="chart"></div>`;
@@ -145,7 +149,8 @@ function renderer(box) {
     table(e) {
       on.rest?.();
       const cols = e.columns.map((c) => c.signed ? { ...c, html: true, fmt: (v) => `<span class="${/^\+/.test(v) ? "pos" : /^-/.test(v) ? "neg" : ""}">${esc(v)}</span>` } : c);
-      add(`<h3>${esc(e.title)}</h3>${UI.table(cols, e.rows, { maxHeight: 380 })}`);
+      const body = UI.table(cols, e.rows, { maxHeight: 380 });
+      add(charts ? `<details class="work"><summary>${esc(e.title)}, as a table</summary><div class="body">${body}</div></details>` : `<h3>${esc(e.title)}</h3>${body}`);
     },
     evidence(e) {
       on.rest?.();

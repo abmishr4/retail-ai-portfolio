@@ -65,21 +65,34 @@ def covers(need: dict, a: dict) -> bool:
             and (str(period.start), str(period.end)) == (a["start"], a["end"]))
 
 
-def _numbers(x, key: str = "") -> list[str]:
-    """Every number in an analysis result, written the ways an answer may write it. Changes carry their sign."""
+KINDS = {k: m.kind for k, m in METRICS.items()} | {  # what each result field measures; anything else takes the kind of its parent
+    "customers": "count", "new": "count", "returning": "count", "spend": "money", "frequency": "ratio", "allocated": "count",
+    "effect": "money", "share": "pct", "concentration": "pct", "rate": "pct", "store_avg": "pct", "swing": "pct", "short": "pct",
+    "mix": "money", "sibling": "money", "other_channel": "money", "tiers": "money", "class_movers": "money", "class_offsets": "money"}
+
+
+def _numbers(x, kind: str, key: str = "") -> list[str]:
+    """Every number in an analysis result, written only in the unit it is measured in. Changes carry their sign."""
     if isinstance(x, dict):
-        return [s for k, v in x.items() for s in _numbers(v, k)]
+        return [s for k, v in x.items() for s in _numbers(v, KINDS.get(k, kind), k)]
     if isinstance(x, list | tuple):
-        return [s for v in x for s in _numbers(v, key)]
+        return [s for v in x for s in _numbers(v, kind, key)]
     if isinstance(x, bool | str) or x is None or x != x:
         return []
-    v, sign = float(x), "-" if x < 0 else "+"
+    v, a, sign = float(x), abs(float(x)), "-" if x < 0 else "+"
     if key in ("yoy", "change"):
         return [fmt.change(v), fmt.change(v, 2), f"{v * 100:+.6f}%"]
-    if key in ("diff", "effect"):
-        a = abs(v)
-        return [f"{sign}{fmt.money(a)}", f"{sign}${a:.0f}", f"{sign}${a:.6f}", f"{sign}{fmt.count(a)}", f"{v:+.6f}", fmt.bps(v)]
-    return [fmt.money(v), f"${v:.6f}", fmt.count(v), f"{v:.2f}", f"{v:.6f}", fmt.pct(v), fmt.pct(v, 2), f"{v * 100:.6f}%"]
+    if key == "short":  # units at one store; the overall short-pick rate is a nested dict
+        kind = "count"
+    signed = key in ("diff", "effect")
+    lead, w = (sign, a) if signed else ("", v)
+    if kind in ("money", "ratio_money"):
+        return [f"{lead}{fmt.money(w)}", f"{lead}${w:.0f}", f"{lead}${w:.6f}"]
+    if kind == "count":
+        return [f"{lead}{fmt.count(w)}", f"{lead}{w:.6f}"]
+    if kind == "pct":
+        return [fmt.bps(v)] if signed else [fmt.pct(v), fmt.pct(v, 2), f"{v * 100:.6f}%"]
+    return [f"{lead}{w:.2f}", f"{lead}{w:.6f}"]
 
 
 def evidence(a: dict) -> str:
@@ -88,33 +101,41 @@ def evidence(a: dict) -> str:
     if m == "events":
         now, before = events_in(p.start, p.end), events_in(p.ly_start, p.ly_end)
         return json.dumps([len(now), len(before), now, before])
-    found: list = []
-    years = " ".join(str(d.year) for d in (p.start, p.end, p.ly_start, p.ly_end))  # "Black Friday 2026"
+    out = [" ".join(str(d.year) for d in (p.start, p.end, p.ly_start, p.ly_end))]  # "Black Friday 2026"
     source = METRICS[m].source if m in METRICS else None
+    kind = METRICS[m].kind if m in METRICS else "money"
+
+    def add(x, k: str = kind) -> None:
+        out.extend(_numbers(x, k))
+
     if m == "customers":
-        found.append(A.customers(f, p))
+        add(A.customers(f, p))
     elif tool == "explain_change":
         d = A.find_drivers(f, p)
-        return "\n".join([years, *_numbers(d), json.dumps(d["events"])])
+        add(d, "money")
+        return "\n".join([*out, json.dumps(d["events"])])
     elif tool == "fulfillment" or source == "shipments":
         d = A.fulfillment(f, p)
-        found += [d, sum(s["rate"] > 2 * (d["store_avg"] or 0) for s in d["stores"])]
+        add(d, "money")
+        add(sum(s["rate"] > 2 * (d["store_avg"] or 0) for s in d["stores"]), "count")
     elif source == "traffic":
-        found.append(A.funnel(p, f.get("marketing_channel")))
+        add(A.funnel(p, f.get("marketing_channel")))
     else:
         t = A.totals(f, p)
-        found += [t, A.comp_tree(t["metrics"])]
+        add([t, A.comp_tree(t["metrics"])])
     if tool == "get_trend":
         s = A.shape(m, f, p)
-        found += [A.totals(f, p, [m]), A.daily(m, f, p), s]
+        add([A.totals(f, p, [m]), A.daily(m, f, p), s])
         if s:
-            found += [{"diff": s["last"]["ty"] - s["first"]["ty"]}, {"diff": s["biggest"]["to"] - s["biggest"]["from"]}, len(s["weeks"])]
+            add([{"diff": s["last"]["ty"] - s["first"]["ty"]}, {"diff": s["biggest"]["to"] - s["biggest"]["from"]}])
+            add(len(s["weeks"]), "count")
     if tool == "break_down":
         rows = [r for r in A.breakdown(m, a["dimension"], f, p)["rows"]
                 if a["dimension"] != "store" or (r["ty"] or METRICS[m].kind == "pct") and r["member"] != "DC / vendor"]
         yoy = [r["yoy"] or 0 for r in rows]
-        found += [rows, len(rows), sum(r["diff"] is not None for r in rows), sum(y > 0.005 for y in yoy), sum(y < -0.005 for y in yoy)]
-    return "\n".join([years, *_numbers(found)])
+        add(rows)
+        add([len(rows), sum(r["diff"] is not None for r in rows), sum(y > 0.005 for y in yoy), sum(y < -0.005 for y in yoy)], "count")
+    return "\n".join(out)
 
 
 def _prose(events: list[dict]) -> str:

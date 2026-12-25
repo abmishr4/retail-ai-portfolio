@@ -116,6 +116,25 @@ def test_number_tracing_reads_the_direction():
     assert not untraced("Between 5%-6% of sales", "5% and 6%")            # a range is not a minus sign
 
 
+def test_number_tracing_reads_labels_and_spaced_signs():
+    facts = "Change: -12.4%, change in dollars -$5,210, margin +142 bps, orders 1,204"
+    for text in ("Sales growth: 12.4%", "Sales growth (YoY): 12.4%", "Sales growth vs last year: 12.4%", "| Sales growth | 12.4% |",
+                 "Sales growth \u2014 12.4%", "Sales changed by + 12.4%", "Sales changed by + $5,210", "Margin moved by - 142 bps",
+                 "Margin moved \u2212 142 bps", "Decline: 142 bps", "+ 12.4%"):
+        assert untraced(text, facts), text
+    for text in ("Sales growth: -12.4%", "Sales growth: - 12.4%", "Sales changed by - 12.4%", "Sales decline: 12.4%", "Change: 12.4%",
+                 "Sales changed by - $5,210", "Margin moved by + 142 bps", "West - 12.4%", "Growth: see below.\n- 1,204 orders"):
+        assert not untraced(text, facts), text
+
+
+def test_a_short_pick_trend_question_gets_the_weekly_answer():
+    for q in ("weekly short-pick rate trend over the last 6 weeks", "How is the short-pick rate trending over the last 6 weeks?"):
+        assert parse(q).kind == "trend", q
+        evs = events(q)
+        assert evs[-1]["analyses"][0]["tool"] == "get_trend" and "week" in one(evs, "narrative")["headline"], q
+    assert parse("What was the short-pick rate last week?").kind == "fulfillment"
+
+
 def test_ranking_by_change_without_a_year_before():
     for q in ("Which brands grew the most in February 2023?", "Which brands declined the most in February 2023?"):
         evs = events(q)
@@ -177,6 +196,7 @@ def test_a_zero_week_stays_in_the_trend(monkeypatch):
     assert [w["ty"] for w in s["weeks"]] == [0.02, 0.0, 0.01]
     assert (s["direction"], s["pace"]) == ("down", "reversing") and s["biggest"]["week"] == weeks[1] and s["biggest"]["to"] == 0
     n = one(events("short-pick rate trend over the last 3 weeks"), "narrative")
+    assert "from 2.0% to 1.0%" in n["headline"] and "the latest week moved back up" in n["headline"]
     a = answer.Answer(parse("sales trend last 3 weeks"))
     a.i.metric = "short_pick_rate"
     a.trend()

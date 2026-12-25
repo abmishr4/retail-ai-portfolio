@@ -295,8 +295,32 @@ def test_saved_answer_is_replayed_only_for_the_same_data(play, monkeypatch, tmp_
     assert [e["type"] for e in got] == [e["type"] for e in evs]
     assert got[-1]["saved"] and got[-1]["cost_usd"] == 0 and got[-1]["intent"].dimension == "brand"
     # The data changes while the process keeps running. Nothing is cleared by hand.
-    monkeypatch.setattr(saved_answers, "fingerprint", lambda: now | {"sales": 1.0})
-    assert saved_answers.replay(Q) is None
+    query = saved_answers.db.query
+    for table in ("fact_order_lines", "fact_web_traffic", "fact_shipment_lines"):
+        def changed(sql, table=table):
+            df = query(sql)
+            return df.assign(**{df.columns[-1]: df.iloc[:, -1] + 1}) if table in sql else df
+        monkeypatch.setattr(saved_answers.db, "query", changed)
+        assert saved_answers.replay(Q) is None, table
+    monkeypatch.setattr(saved_answers.db, "query", query)
+    assert saved_answers.replay(Q) is not None
+
+
+def test_naming_three_results_to_show_is_sent_back(play):
+    three = {"show": ["r1", "r2", "r3"]}
+    model, evs = play([LOOK, LOOK, LOOK], [finish(**three)], [finish()])
+    assert len(model.sent) == 3 and "one or two" in str(model.sent[2]["contents"][-1])
+
+
+def test_scorer_keeps_units_apart():
+    """A real magnitude in the wrong unit is still an invented figure."""
+    f = {"tool": "get_totals", "metric": "orders", "dimension": None, "filters": {}, "start": "2026-11-22", "end": "2026-11-28"}
+    facts = run_eval.evidence(f)
+    m = run_eval.A.totals({}, run_eval.fiscal.make("", *(run_eval.date.fromisoformat(f[k]) for k in ("start", "end"))))["metrics"]
+    orders, sales, margin = m["orders"], m["sales"], m["gm_pct"]
+    assert not run_eval.untraced(f"{orders['ty']:,.0f} orders and ${sales['ty']:,.0f}", facts)
+    for text in (f"${orders['ty']:,.0f}", f"{sales['ty']:,.0f} orders", f"{abs(sales['diff']) * 1e4:,.0f} bps", f"${margin['ty']:.4f}", f"{orders['ty']:,.0f}%"):
+        assert run_eval.untraced(text, facts), text
 
 
 CASES = [

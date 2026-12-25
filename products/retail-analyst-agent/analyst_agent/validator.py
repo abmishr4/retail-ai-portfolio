@@ -47,6 +47,11 @@ AFTER_COUNT = re.compile(rf"\s*(?:(?P<fall>lower|below|less|fewer)|(?P<rise>high
 
 # A sign touches the number and follows a break, so "5-6%" and "FY-26" are not negative.
 SIGN = re.compile(r"(?:(?<![\w%)])[-+−–]\$?|\$[-−])$")
+# A sign with a space after it: "changed by - 12.4%", "Growth: + 12.4%". A spaced hyphen elsewhere is a dash or a bullet.
+SPACED = re.compile(r"(?:(?<![\d%)KMB])(?<![\d%)KMB] )[+−]|(?:\b(?:by|of|was|were|is|are|at|to|moved|changed)|[:=(]) ?[-–]) +\$?$", re.I)
+# A label and its value: "Sales growth: 12.4%", "Decline vs last year = 5%", "| Sales growth | 12.4% |".
+LABEL = re.compile(rf"\s*(?:\([^)\n]*\)|yoy|(?:vs\.?|versus|from|on) (?:last|the prior|the previous) year|year[- ](?:over|on)[- ]year"
+                   rf"|rate|was|is|\s)*[:=|–—-]\s*\$?(?:{HEDGE}\s*)*", re.I)
 
 
 class Figure(NamedTuple):
@@ -61,7 +66,7 @@ def _side(m: re.Match | None) -> set[int]:
     return set() if m is None else {-1 if m["fall"] else 1}
 
 
-def _before(gap: str, unit: str) -> set[int]:
+def _before(gap: str, unit: str, signed: bool) -> set[int]:
     """The direction stated between the previous number and this one, if it belongs to this one."""
     words = list(BEFORE.finditer(gap))
     if not words:
@@ -69,6 +74,8 @@ def _before(gap: str, unit: str) -> set[int]:
     between = gap[words[-1].end():]
     if re.fullmatch(r"\s*\(?\s*", between):
         return _side(words[-1]) if "(" not in between or unit in ("%", "bps") else set()
+    if unit and LABEL.fullmatch(between):  # "Growth: -5%" is a fall, so a written sign outranks the label
+        return set() if signed else _side(words[-1])
     close = CLOSE.fullmatch(re.sub(r"^\s*,(?=\s*by\b)", "", between)) is not None
     if not close:
         by = re.search(r"\bby\s*(?:(?:about|around|nearly|just|only|an?|over)\s*)*$", between, re.I)
@@ -92,11 +99,12 @@ def _figures(text: str) -> list[Figure]:
         scale = SCALE.get(tail.upper(), 1)
         unit = "$" if t.startswith("$") else tail if tail in ("%", "bps") else ""
         value, half = float(digits) * scale, 0.5 * 10 ** -len(digits.partition(".")[2]) * scale
-        mark = SIGN.search(text[max(0, first - 4):first])
+        lead = text[max(0, first - 24):first]
+        mark = SIGN.search(lead) or SPACED.search(lead)
         minus = mark is not None and "+" not in mark.group()
         signs = {-1 if minus else 1} if mark else set()
-        gap = text[prev:max(prev, first - len(mark.group()) if mark else start)]
-        signs |= _before(gap, unit) | _side((AFTER if unit else AFTER_COUNT).match(text, m.end()))
+        gap = text[prev:max(prev, first - len(mark.group()) + re.search(r"[-+−–$]", mark.group()).start() if mark else start)]
+        signs |= _before(gap, unit, mark is not None) | _side((AFTER if unit else AFTER_COUNT).match(text, m.end()))
         out.append(Figure(("-" if minus else "+" if mark else "") + t, unit, value, half, frozenset(signs if value else ())))
         prev = m.end()
     return out

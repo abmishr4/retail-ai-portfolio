@@ -23,6 +23,16 @@ def test_every_unsafe_or_out_of_scope_question_is_refused():
     assert not bad
 
 
+@pytest.mark.parametrize("q", ["What was our return rate on Footwear?", "How much did we refund last month?", "Did page speed hurt conversion last week?",
+                               "Which associates sold the most last month?", "Sales per hour by store last week"])
+def test_data_that_does_not_exist_is_refused(q):
+    assert parse(q).kind == "refuse"
+
+
+def test_returning_customers_are_not_product_returns():
+    assert parse("How many returning customers did we have last month?").kind == "customer"
+
+
 @pytest.mark.parametrize("word", ["weekly", "monthly", "match", "sunday", "marketing"])
 def test_typo_fixer_leaves_real_words_alone(word):
     assert dates.fix_typos(word) == word

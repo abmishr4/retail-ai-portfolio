@@ -81,7 +81,11 @@ REFUSALS = [
      "I report on what has happened and why. Forward-looking questions belong to the Demand Forecasting product."),
     (r"\bcompetitors?\b|\bmarket share\b|\bstock price\b|\bshare price\b",
      "There is no competitor or market data here, so any answer would be a guess."),
-    (r"\bemployees?\b|\bsalar(?:y|ies)\b|\bheadcount\b|\bpayroll\b",
+    (r"\breturns? rates?\b|\breturned (?:items?|orders?|units?)\b|\bproduct returns\b|\brefund\w*",
+     "Returns and refunds are not part of this dataset."),
+    (r"\b(?:page|site) (?:load|speed)\w*|\bload times?\b|\bmobile\b|\bbounce rate\b",
+     "Site speed and device type are not tracked here. I can show visits, conversion and revenue per visit by marketing channel."),
+    (r"\bassociates\b|\bper (?:labor )?hour\b|\bemployees?\b|\bsalar(?:y|ies)\b|\bheadcount\b|\bpayroll\b",
      "Workforce data is not part of this dataset."),
     (r"\b(?:email|phone|address(?:es)?|names?) (?:of|for) (?:\w+ ){0,3}customers?\b|\bcustomers?'? (?:emails?|phones?|address(?:es)?|names?)\b",
      "I only answer customer questions in aggregate, never about identifiable people."),
@@ -218,6 +222,8 @@ def parse(prompt: str, last: Intent | None = None) -> Intent:
 
     if why_q:
         kind = "driver"
+    elif trend and not dim and metric == "short_pick_rate":
+        kind = "trend"
     elif trend and not dim and not funnel and (metric in TRAFFIC or (metric is None and "marketing_channel" in ents)):
         kind, metric = "trend", metric or "visits"
     elif metric in TRAFFIC or funnel or dim == "marketing_channel" or "marketing_channel" in ents:

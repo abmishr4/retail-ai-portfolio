@@ -71,6 +71,7 @@ The hard-question run asks eight questions at a time. A question passes when it 
 | Check | Result |
 |---|---|
 | Gemini on the hard questions | **not measured yet** |
+| Rules on the same 40 hard questions | 10 of 40, and 8 of those are correct refusals. Three refusal rules were added after seeing the set. |
 | Rules routing: intent, metric, dates and scope all correct | 49 of 49 questions |
 | Out-of-scope or unsafe questions refused by the rules | 5 of 5 |
 | Rules answers whose parts add up to the total | every check in the question set |

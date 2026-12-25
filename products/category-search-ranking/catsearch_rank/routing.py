@@ -16,6 +16,7 @@ from retail_core import db
 from .taxonomy import Taxonomy
 
 FILLER = {"cheap", "best", "buy", "shop", "for", "the", "a"}
+PEOPLE = {"men", "women", "kid"}    # after normalise()
 
 
 def singular(word: str) -> str:
@@ -27,7 +28,7 @@ def singular(word: str) -> str:
 
 
 def normalise(text: str) -> str:
-    words = re.sub(r"[^a-z0-9&]+", " ", text.lower()).split()
+    words = re.sub(r"[^a-z0-9&]+", " ", re.sub(r"['’]", "", text.lower())).split()
     kept = [singular(w) for w in words if w not in FILLER]
     return " ".join(kept or words)
 
@@ -71,6 +72,10 @@ class Router:
         for i, n in tax.nodes.items():
             if n["is_active"] and tax.parents.get(i):
                 self.vocabulary[normalise(n["title"])] = ({i: 1.0}, "category title")
+        # Synonyms never replace what the catalog itself calls something.
+        by_title = {n["title"]: i for i, n in tax.nodes.items() if n["is_active"]}
+        self.synonyms = {normalise(word): {by_title[t]: 1.0 for t in titles}
+                         for word, titles in cfg.get("synonyms", {}).items()}
 
     @classmethod
     def load(cls, tax: Taxonomy, cfg: dict) -> Router:
@@ -100,6 +105,12 @@ class Router:
                 best, score = candidate, s
         return (best, score) if score >= self.cfg["fuzzy_cutoff"] else (None, score)
 
+    def _for_person(self, words: list[str]) -> dict[int, float]:
+        """'mens running shoes': the synonym's categories, kept to the ones for that person."""
+        person = words[0] if words and words[0] in PEOPLE else None
+        found = self.synonyms.get(" ".join(words[1:]), {}) if person else {}
+        return {c: w for c, w in found.items() if normalise(self.tax.nodes[c]["title"]).split()[0] == person}
+
     def _lexical(self, key: str) -> tuple[dict[int, float], float, str]:
         """(distribution, match quality in [0, 1], method)."""
         words = key.split()
@@ -109,6 +120,11 @@ class Router:
         if key in self.vocabulary:
             dist, method = self.vocabulary[key]
             return dist, 1.0, method
+        if key in self.synonyms:
+            return self.synonyms[key], 1.0, "synonym"
+        narrowed = self._for_person(words)
+        if narrowed:
+            return narrowed, 1.0, "synonym"
         for brand, classes in self.brands.items():
             if f" {brand} " in f" {key} ":
                 rest = " ".join(f" {key} ".replace(f" {brand} ", " ").split())

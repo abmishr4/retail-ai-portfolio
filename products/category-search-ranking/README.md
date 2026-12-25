@@ -38,13 +38,13 @@ flowchart LR
 | Parent sales equal the sum of unique leaves | pass | pass |
 | Publish gates | 6 of 6 | all |
 
-The 100% is mostly a statement about the data: the synthetic clicks lean clearly towards the intended category. It shows the pipeline is wired correctly, not that real search routing is this easy. Terms typed live that are not in the log depend on text matching and are much weaker (for example "wall art" finds nothing).
+The 100% is mostly a statement about the data: the synthetic clicks lean clearly towards the intended category. It shows the pipeline is wired correctly, not that real search routing is this easy. Terms typed live that are not in the log depend on text matching and are much weaker (for example "yoga mat" finds nothing, because the catalog has none).
 
 Run: `python tools/run_pipelines.py catsearch_rank` (under 1 s), then optionally `python -m catsearch_rank.planted`.
 
 ## Limits
 - Ranking weights are hand set; there is no click-position debiasing or online test.
-- No synonym dictionary or semantic matching, only spelling similarity.
+- Everyday words such as "shoes" or "wall art" come from a short hand-written synonym list in `config.yaml`. There is no semantic matching beyond that.
 - Momentum compares consecutive 13-week windows, so it reflects season as much as trend.
 - The live fuzzy match scans the whole vocabulary, which is fine at this size only.
 

@@ -2,6 +2,8 @@
 
 The app is one container. The image build generates the synthetic data and runs every pipeline, so the running service needs no database, storage or API key. Gemini is optional: without it, the Analyst Agent answers with its built-in rules.
 
+This is the manual route, for a first deploy or your own copy. The public demo is only updated from a tested and approved commit on `main`.
+
 ## Before you start
 - A Google Cloud project with billing enabled, and a monthly spend cap on the **Cloud Run** service (Billing, Budgets & caps). A cap pauses the site when it is reached; an alert only sends email. Enforcement is not instant, so it can overshoot slightly.
 - The `gcloud` CLI, signed in: `gcloud auth login`, then `gcloud config set project PROJECT_ID`.
@@ -43,7 +45,7 @@ Vertex AI needs a paid billing account in a supported region. If Google refuses 
 | `LLM_DAILY_CAP` | 800 | Model calls a day |
 | `LLM_DAILY_USD` | 0.50 | Estimated spend a day, after which rules take over |
 
-The limits live in memory, so they start again when the service restarts. Set a spend cap on **Vertex AI** in Billing as the real ceiling.
+The limits live in memory, so they start again when the service restarts, and calls already running can take the day slightly over. Set a spend cap on **Vertex AI** in Billing as the real ceiling.
 
 ## Check it
 Open `/health` on the service URL. It should list all seven products under `live`. Then open each product from the landing page and make one real request in each, because a page can load while its API fails.

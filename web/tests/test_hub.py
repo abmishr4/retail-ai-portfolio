@@ -33,14 +33,14 @@ def test_products_and_landing():
 def test_home_figures_match_the_products():
     """The home page shows figures as plain text, so they must agree with the published results."""
     html = client.get("/").text
-    won = client.get("/api/next-purchase/opportunity").json()["outcomes"]["winnable"]
+    missing = client.get("/api/next-purchase/real").json()["retail"]["still_missing"]
     gaps = sum(r["missed_sales"] for r in client.get("/api/analytics/assortment-gaps").json()["summary"])
     basket = client.get("/api/also-bought/metrics").json()["basket"]["difference"]
     after = client.get("/api/category-search/metrics").json()["after_search"]
     at_risk = client.get("/api/demand-forecast/reorder").json()["risk"]
     week = client.get("/api/fulfillment-forecast/staffing").json()["periods"][0]
     more = week["hours"] / week["usual"] - 1
-    for text in (f"${won / 1e3:.0f}K", f"${gaps / 1e3:.0f}K", f"${basket:.2f}", f"{after['unnamed_searches'] / after['searches']:.0%}", f"${at_risk / 1e3:.0f}K", f"+{more:.0%}"):
+    for text in (f"£{missing / 1e3:.0f}K", f"${gaps / 1e3:.0f}K", f"${basket:.2f}", f"{after['unnamed_searches'] / after['searches']:.0%}", f"${at_risk / 1e3:.0f}K", f"+{more:.0%}"):
         assert f">{text}<" in html or f"{text}." in html, text
 
 

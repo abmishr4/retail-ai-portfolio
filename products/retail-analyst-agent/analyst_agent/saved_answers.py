@@ -16,21 +16,28 @@ from .router import Intent, parse
 FILE = Path(__file__).with_name("saved") / "answers.json"
 
 
-# Totals of every fact table an answer can draw on. Rounded, so the same data built on another machine still matches.
+# One exact number per fact table an answer can draw on. Each amount is weighted by its day, product and place, so
+# moving sales between weeks changes it too. Whole cents keep it identical on another machine.
+_DAY = "date_diff('day', date '2020-01-01', {})"
 TOTALS = {
-    "lines": "select count(*), sum(sales), sum(cost), sum(units), count(distinct order_id), count(distinct customer_id) from fact_order_lines",
-    "price_types": "select price_type, sum(sales) from fact_order_lines group by 1 order by 1",
-    "traffic": "select marketing_channel, sum(visits), sum(orders), sum(demand_sales) from fact_web_traffic group by 1 order by 1",
-    "shipments": "select fulfillment_type, sum(allocated_units), sum(fulfilled_units), sum(short_units) from fact_shipment_lines group by 1 order by 1",
+    "lines": f"""select channel, price_type, fulfillment_type, count(*), sum(units),
+                        sum(round(sales * 100)::hugeint * {_DAY.format("order_date")} * (sku_id % 9973 + 1) * (coalesce(store_id, 0) + 1))::varchar,
+                        sum(round(cost * 100)::hugeint * {_DAY.format("order_date")})::varchar,
+                        sum((coalesce(customer_id, 0) + 1)::hugeint * {_DAY.format("order_date")})::varchar
+                 from fact_order_lines group by 1, 2, 3 order by 1, 2, 3""",
+    "traffic": f"""select marketing_channel, sum(visits * {_DAY.format("date")})::varchar, sum(orders * {_DAY.format("date")})::varchar,
+                          sum(round(demand_sales * 100)::hugeint * {_DAY.format("date")})::varchar
+                   from fact_web_traffic group by 1 order by 1""",
+    "shipments": """select fulfillment_type, sum(allocated_units::hugeint * line_id)::varchar, sum(fulfilled_units::hugeint * line_id)::varchar,
+                           sum(short_units::hugeint * line_id * (ship_node + 1))::varchar
+                    from fact_shipment_lines group by 1 order by 1""",
 }
 
 
-def fingerprint() -> dict:
-    out = {"as_of_date": db.as_of_date().isoformat(),
-           "events": hashlib.sha256((db.data_dir() / "external_events.json").read_bytes().replace(b"\r\n", b"\n")).hexdigest()}
-    for name, sql in TOTALS.items():
-        out[name] = [[v if isinstance(v, str) or v is None else round(float(v)) for v in row] for row in db.query(sql).values.tolist()]
-    return out
+def fingerprint() -> str:
+    seen = [db.as_of_date().isoformat(), (db.data_dir() / "external_events.json").read_text(encoding="utf-8")]
+    seen += [db.query(sql).astype(str).to_csv(index=False, lineterminator="\n") for sql in TOTALS.values()]
+    return hashlib.sha256("\n".join(seen).encode()).hexdigest()
 
 
 def key(question: str) -> str:

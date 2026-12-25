@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Next Purchase · Abhishek Mishra</title>
-<meta name="description" content="Finds the repeat purchases a retailer is about to lose, sizes them in dollars and picks the next best product for each member.">
+<meta name="description" content="Finds the repeat purchases a retailer is losing, sizes them on real data and picks the next best product for each member.">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css">
 <style>
@@ -81,8 +81,8 @@
 <div id="suite-nav" data-active="next-purchase"></div>
 <main class="wrap">
   <section>
-    <h1 class="big" id="headline"><b class="num">$321K</b> a year in repeat sales slips away.</h1>
-    <p class="lede">These members buy on a rhythm, then miss a beat. Next Purchase spots who is due, picks the product and says when to ask.</p>
+    <h1 class="big" id="headline"><b class="num">£428K</b> of repeat sales went missing.</h1>
+    <p class="lede" id="lede">That is one year at a real UK online shop, to December 2011, where customers stopped rebuying items they used to buy on a rhythm. Next Purchase spots who is due, picks the product and says when to ask.</p>
     <div class="money">
       <div class="fall" id="fall"><div class="skeleton" style="height:200px"></div></div>
       <div class="what-if">
@@ -93,10 +93,19 @@
       </div>
     </div>
     <details class="more"><summary>How this is counted</summary><p class="muted" style="max-width:74ch" id="method"></p><div id="classes" style="max-width:560px"></div></details>
+    <p class="small faint" id="credit" style="margin-top:22px" hidden>Real data: <a href="https://archive.ics.uci.edu/dataset/502/online+retail+ii">Online Retail II</a> by Daqing Chen, UCI Machine Learning Repository, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cleaned and reshaped here.</p>
+  </section>
+
+  <section id="stayed" hidden>
+    <div class="proof" style="align-items:center;margin-top:0">
+      <h2 style="max-width:18ch;margin:0">Most of these customers hadn't left</h2>
+      <div><div class="split" id="stay-split" role="img"></div><div class="ends" id="stay-ends"></div></div>
+    </div>
   </section>
 
   <section>
     <h2>Meet the shopper</h2>
+    <p class="muted" style="margin:10px 0 0;max-width:60ch">The real data has no names, tastes or stock levels, so the rest of this page runs on an invented retailer.</p>
     <div class="people" id="people"></div>
     <div class="story">
       <div><h3 id="claim">&nbsp;</h3><p class="muted" id="claim-sub"></p><svg id="habit" role="img"></svg><div id="pair" class="pair" hidden></div><div class="facts" id="facts"></div></div>
@@ -111,23 +120,13 @@
     <p class="small neg" id="error" role="alert"></p>
   </section>
 
-  <section id="real" hidden>
-    <h2>The same check on a real shop</h2>
-    <div class="proof" style="align-items:end">
-      <div class="what-if"><label>Repeat sales that slipped in a year</label><output class="num" id="real-value"></output><span class="muted" id="real-sub"></span></div>
-      <div><p class="muted" id="real-text" style="margin:0 0 12px"></p><div class="split" id="real-split" role="img"></div><div class="ends" id="real-ends"></div></div>
-    </div>
-    <details class="more"><summary>How this is counted</summary><p class="muted" style="max-width:74ch" id="real-method"></p></details>
-    <p class="small faint" style="margin-top:22px">Real data: <a href="https://archive.ics.uci.edu/dataset/502/online+retail+ii">Online Retail II</a> by Daqing Chen, UCI Machine Learning Repository, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cleaned and reshaped here.</p>
-  </section>
-
   <section>
     <h2>Does it work?</h2>
     <div class="proof">
       <div><p class="muted" id="duel-text"></p><div class="duel" id="duel"></div></div>
       <div><p class="muted" id="rules-text"></p><div class="duel" id="rules"></div></div>
     </div>
-    <p class="small faint" style="margin-top:30px">Everything outside the real-shop section is synthetic, and the shopper names are invented. The backtest shows what members bought anyway, so it can't prove a recommendation caused the sale.</p>
+    <p class="small faint" style="margin-top:30px">The shoppers and this backtest are synthetic, and the names are invented. The backtest shows what members bought anyway, so it can't prove a recommendation caused the sale.</p>
   </section>
 </main>
 <script src="/static/js/ui.js"></script>
@@ -140,34 +139,45 @@ const day = (s) => (typeof s === "string" ? at(s) : s).toLocaleDateString("en-US
 const fix = (s) => s.replace(/\b(mens|womens|kids)\b/gi, (w) => (/^kids$/i.test(w) ? `${w}'` : `${w.slice(0, -1)}'s`));
 const short = (n) => n.replace(/ [A-Z]{2}\d+$/, "");
 const money0 = (x) => (Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e4 ? `$${Math.round(x / 1e3)}K` : `$${Math.round(x).toLocaleString()}`);
-let personas = [], opp, history_ = [];
+let personas = [], history_ = [];
 
-/* ---- the money ---- */
+/* ---- the money: a real shop when its data is bundled, otherwise the demo retailer ---- */
+let atStake = 0, cur = "$", margin = null;
+const cash = (x) => money0(x).replace("$", cur);
 async function money() {
-  opp = await UI.api(`${API}/opportunity`);
-  const o = opp.outcomes, blocked = o.no_contact + o.not_online;
-  $("headline").innerHTML = `<b class="num">${money0(o.winnable)}</b> a year in repeat sales slips away.`;
-  let left = opp.due_value;
-  const steps = [["Repeat purchases due", opp.due_value, 0, ""]];
-  for (const [label, v] of [["Came back on time", o.on_time], ["Bought something similar", o.similar], ["Can't reach, or not online", blocked]]) {
-    left -= v; steps.push([label, v, left, "−"]);
+  const [d, demo] = await Promise.all([UI.api(`${API}/real`), UI.api(`${API}/opportunity`)]), a = demo.assumptions, o = demo.outcomes;
+  const rule = `An item counts as a habit once the customer has bought it three times. A repeat is overdue at ${Math.round((1 + a.grace_cycles) * 100)}% of the usual gap, and missing only if it still hasn't come after a full extra gap. If everyone's purchases of it fell by more than half in that time, it is out of season or gone, and isn't counted. Gaps longer than ${a.max_cycle_days} days don't count as a habit.`;
+  let due, steps;
+  if (d) {
+    const r = d.retail; cur = "£"; atStake = r.still_missing; due = r.due_value;
+    steps = [["Came back on time", r.on_time], ["Came back late", r.late], ["Out of season, or item gone", r.faded], ["Too recent to tell", r.too_recent]];
+    $("method").textContent = `${d.days} days to ${at(d.end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, at a UK online gift shop. ${rule} The missing amount is ${UI.fmt.pct(r.still_missing_share_of_sales)} of sales to known retail customers. Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. The invented retailer used below has very loyal shoppers: the same rules find ${UI.fmt.money(o.lost, 1)} missing and ${UI.fmt.money(o.late, 1)} late there.`;
+    const share = r.returned_customer_share;
+    $("stay-split").innerHTML = `<i style="width:${100 * share}%"></i><i></i>`;
+    $("stay-split").setAttribute("aria-label", `${UI.fmt.pct(share, 0)} of customers shopped again, ${UI.fmt.pct(1 - share, 0)} were not seen again`);
+    $("stay-ends").innerHTML = `<span><b class="num">${UI.fmt.pct(share, 0)}</b>shopped again later</span><span><b class="num">${UI.fmt.pct(1 - share, 0)}</b>not seen again</span>`;
+    $("stayed").hidden = share <= .5; $("credit").hidden = false;
+  } else {
+    atStake = o.lost; due = demo.due_value; margin = demo.lost_margin_rate;
+    steps = [["Came back on time", o.on_time], ["Bought something similar", o.similar], ["Can't reach, or not online", o.no_contact + o.not_online], ["Came back late", o.late], ["Out of season", o.season_over], ["Too recent to tell", o.too_recent]];
+    $("lede").textContent = "That is one year at an invented retailer, where members stopped rebuying items they used to buy on a rhythm. Next Purchase spots who is due, picks the product and says when to ask.";
+    $("method").textContent = rule;
+    $("classes").innerHTML = UI.table([{ key: "class_name", label: "Where it is missing" }, { key: "events", label: "Repeats", num: true, fmt: UI.fmt.count }, { key: "value", label: "Value", num: true, fmt: money0 }], demo.by_class.slice(0, 6));
   }
-  steps.push(["Winnable", o.winnable, 0, "", "win"]);
-  $("fall").innerHTML = steps.map(([label, v, start, sign, cls], i) => {
-    const w = 100 * v / opp.due_value, s = 100 * start / opp.due_value, inside = s + w > 82;
+  $("headline").innerHTML = `<b class="num">${cash(atStake)}</b> of repeat sales went missing.`;
+  let left = due;
+  const rows = [["Repeat purchases due", due, 0, ""], ...steps.map(([label, v]) => [label, v, left -= v, "−"]), ["Missing", atStake, 0, "", "win"]];
+  $("fall").innerHTML = rows.map(([label, v, start, sign, cls], i) => {
+    const w = 100 * v / due, s = 100 * start / due, inside = s + w > 82;
     return `<div class="r ${cls || ""}"><span>${label}</span><div class="track"><div class="bar" style="left:${s}%;width:${w}%;animation-delay:${i * 90}ms"></div>
-      <span class="amt" style="${inside ? `right:${100 - s - w}%` : `left:${s + w}%`}">${sign}${money0(v)}</span></div></div>`;
+      <span class="amt" style="${inside ? `right:${100 - s - w}%` : `left:${s + w}%`}">${sign}${cash(v)}</span></div></div>`;
   }).join("");
-  const a = opp.assumptions;
-  $("method").textContent = `Each habit purchase creates one expected repeat, so nothing is counted twice. A repeat has slipped if the member buys neither that item nor anything in its category within ${Math.round((1 + a.grace_cycles) * 100)}% of their usual gap. Gaps longer than ${a.max_cycle_days} days don't count as a habit. Some slipped purchases are only late: after a full extra cycle, ${money0(opp.winnable_after_full_extra_cycle)} is still missing. The year before gave ${money0(opp.winnable_year_before)}, so the figure is stable. It equals ${UI.fmt.pct(opp.winnable_share_of_sales)} of this demo retailer's ${UI.fmt.money(opp.total_sales, 1)} yearly sales.`;
-  $("classes").innerHTML = UI.table([{ key: "class_name", label: "Where it slips" }, { key: "events", label: "Missed repeats", num: true, fmt: UI.fmt.count },
-    { key: "value", label: "Value", num: true, fmt: money0 }], opp.by_class.slice(0, 6));
   $("rate").addEventListener("input", gain); gain();
 }
 function gain() {
-  const r = $("rate").value / 100, v = opp.outcomes.winnable * r;
-  $("rate-text").textContent = UI.fmt.pct(r, 0); $("gain").textContent = `+${money0(v)}`;
-  $("gain-sub").textContent = `a year in sales, ${money0(v * opp.winnable_margin_rate)} of it margin before campaign costs`;
+  const r = $("rate").value / 100, v = atStake * r;
+  $("rate-text").textContent = UI.fmt.pct(r, 0); $("gain").textContent = `+${cash(v)}`;
+  $("gain-sub").textContent = margin ? `a year in sales, ${cash(v * margin)} of it margin before campaign costs` : "a year in sales, before campaign costs";
 }
 
 /* ---- one shopper ---- */
@@ -260,26 +270,11 @@ async function proof() {
   $("rules").innerHTML = bars([["Wrong department", group, UI.fmt.count(group)], ["Already owns one", k.already_has_one || 0, UI.fmt.count(k.already_has_one)], ["Not for sale online", k.not_sellable, UI.fmt.count(k.not_sellable)]], Math.max(group, k.not_sellable, k.already_has_one || 0));
 }
 
-/* ---- the same sizing on a public dataset ---- */
-async function real() {
-  const d = await UI.api(`${API}/real`); if (!d) return;
-  const r = d.retail, share = r.slipped_customer_came_back_share, gbp = (x) => (x >= 999500 ? `£${(x / 1e6).toFixed(2)}M` : `£${Math.round(x / 1e3)}K`);
-  $("real-value").textContent = gbp(r.slipped_after_full_extra_cycle);
-  $("real-sub").textContent = `${UI.fmt.pct(r.slipped_after_full_extra_cycle / r.total_sales, 0)} of what a UK online gift shop sold to its known retail customers`;
-  $("real-text").textContent = "Most of those customers hadn't left. They kept shopping but skipped an item they used to rebuy, which is what a reminder can target.";
-  $("real-split").innerHTML = `<i style="width:${100 * share}%"></i><i></i>`;
-  $("real-split").setAttribute("aria-label", `${UI.fmt.pct(share, 0)} shopped again, ${UI.fmt.pct(1 - share, 0)} did not`);
-  $("real-ends").innerHTML = `<span><b class="num">${UI.fmt.pct(share, 0)}</b>shopped again later</span><span><b class="num">${UI.fmt.pct(1 - share, 0)}</b>not seen again</span>`;
-  $("real-method").textContent = `${d.days} days to ${at(d.end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. An item counts as a habit after three purchases. ${gbp(r.slipped)} had slipped at the usual cut-off, and ${gbp(r.slipped_after_full_extra_cycle)} was still missing after a full extra cycle. The split is by value, for repeats that slipped at the usual cut-off and could be followed for at least 90 days. "Not seen again" doesn't prove a customer was lost. Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. None of this shows how much a reminder would win back.`;
-  $("real").hidden = false;
-}
-
 $("history-box").addEventListener("toggle", (e) => { if (e.target.open) drawTimeline(); });
 $("finder").addEventListener("submit", (e) => { e.preventDefault(); const v = $("cid").value.trim(); if (/^\d+$/.test(v)) show(v); else $("error").textContent = "Enter a member ID using numbers only."; });
 $("people").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) show(b.dataset.id); });
 money().catch(() => { $("fall").innerHTML = `<p class="muted">The sizing isn't available. Run the next_purchase pipeline.</p>`; });
 proof().catch(console.warn);
-real().catch(console.warn);
 (async () => {
   personas = await UI.api(`${API}/personas`);
   $("people").innerHTML = personas.map((p) => `<button data-id="${p.customer_id}" aria-pressed="false"><b>${esc(p.name)}</b>${esc(p.label)}</button>`).join("");

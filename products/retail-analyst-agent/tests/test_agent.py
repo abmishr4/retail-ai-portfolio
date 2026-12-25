@@ -299,11 +299,21 @@ def test_saved_answer_is_replayed_only_for_the_same_data(play, monkeypatch, tmp_
     for table in ("fact_order_lines", "fact_web_traffic", "fact_shipment_lines"):
         def changed(sql, table=table):
             df = query(sql)
-            return df.assign(**{df.columns[-1]: df.iloc[:, -1] + 1}) if table in sql else df
+            return df.assign(**{df.columns[-1]: '0'}) if table in sql else df
         monkeypatch.setattr(saved_answers.db, "query", changed)
         assert saved_answers.replay(Q) is None, table
     monkeypatch.setattr(saved_answers.db, "query", query)
     assert saved_answers.replay(Q) is not None
+
+
+def test_moving_sales_between_weeks_retires_saved_answers(monkeypatch):
+    now, query = saved_answers.fingerprint(), saved_answers.db.query
+    assert saved_answers.fingerprint() == now
+    # The same total sales, with the last day's lines moved a week earlier.
+    moved = '''(select * replace (case when order_date = date '2026-11-28' then order_date - 7 else order_date end as order_date)
+                from fact_order_lines)'''
+    monkeypatch.setattr(saved_answers.db, "query", lambda sql: query(sql.replace("from fact_order_lines", f"from {moved}")))
+    assert saved_answers.fingerprint() != now
 
 
 def test_naming_three_results_to_show_is_sent_back(play):

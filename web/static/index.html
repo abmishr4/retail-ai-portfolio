@@ -67,14 +67,15 @@
     <div class="tabs" role="tablist" aria-label="Product previews">
       <button role="tab" id="t0" aria-controls="panel" aria-selected="true">Lost repeat sales</button><button role="tab" id="t1" aria-controls="panel" aria-selected="false">Why sales fell</button><button role="tab" id="t2" aria-controls="panel" aria-selected="false">What's coming</button>
     </div>
-    <div class="panel" id="panel" role="tabpanel" aria-live="polite" aria-labelledby="t0"><p class="ask">Who was due to buy again, and didn't?</p><p class="say">$321K a year is winnable.</p><a href="/next-purchase/">Open Next Purchase</a></div>
+    <div class="panel" id="panel" role="tabpanel" aria-live="polite" aria-labelledby="t0"><p class="ask">At a real UK online shop, who was due to buy again and didn't?</p><p class="say">£428K went missing in a year.</p><a href="/next-purchase/">Open Next Purchase</a></div>
   </div>
 </div></header>
 
 <section id="work"><div class="wrap">
   <h2>What each one finds</h2>
+  <p class="muted" style="margin:14px 0 0;max-width:56ch">Next Purchase is sized on a real UK online shop. Every other figure is from one invented retailer with about $30M in yearly sales.</p>
   <div class="work">
-    <a class="lead" href="/next-purchase/"><span class="fig num">$321K</span><div><h3>Next Purchase</h3><p>Repeat sales that slip away each year. It spots which members are due, what to offer and when to ask.</p></div><span class="go">Meet the shoppers</span></a>
+    <a class="lead" href="/next-purchase/"><span class="fig num">£428K</span><div><h3>Next Purchase</h3><p>Repeat sales that went missing in a year at a real shop. It spots which members are due, what to offer and when to ask.</p></div><span class="go">Meet the shoppers</span></a>
     <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales that could run out of stock in the next eight weeks. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
     <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated online sales missed in 90 days, because items on store shelves were missing from the website.</p></div><span class="go">See the items</span></a>
     <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to orders, promotions and email traffic, and shows its SQL.</p></div><span class="go">Ask a question</span></a>
@@ -110,16 +111,16 @@ const k = (x) => (Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : `$${Math.ab
 const wide = () => Math.min(Math.max($("panel").clientWidth - 40, 280), 560);
 
 /* ---- hero previews: real answers from the products ---- */
-function steps(items) {   // [label, value, kind]: total | down | up | win
+function steps(items, show = k) {   // [label, value, kind]: total | down | up | win
   const W = wide(), H = 210, base = 168, fs = W < 430 ? 11.5 : 13, max = Math.max(...items.map((i) => i[1])), w = W / items.length, gap = W < 430 ? 3 : 6;
   let level = 0;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(items.map((i) => `${i[0]} ${k(i[1])}`).join(", "))}">` + items.map(([label, v, kind], i) => {
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(items.map((i) => `${i[0]} ${show(i[1])}`).join(", "))}">` + items.map(([label, v, kind], i) => {
     const total = kind === "total" || kind === "win", top = total ? v : kind === "down" ? level : level + v, low = total ? 0 : top - v;
     level = total ? v : kind === "down" ? low : top;
     const y = base - 140 * top / max, h = Math.max(140 * (top - low) / max, 2);
     const fill = kind === "win" ? "var(--accent)" : kind === "total" ? "var(--text)" : "color-mix(in srgb, var(--text) 24%, var(--surface))";
     return `<rect x="${i * w + gap}" y="${y}" width="${w - gap * 2}" height="${h}" rx="2" fill="${fill}"/>
-      <text x="${i * w + w / 2}" y="${y - 7}" text-anchor="middle" font-size="${fs + 1}" font-weight="600" fill="${kind === "win" ? "var(--accent)" : "var(--text)"}">${kind === "down" ? "−" : kind === "up" ? "+" : ""}${k(v)}</text>
+      <text x="${i * w + w / 2}" y="${y - 7}" text-anchor="middle" font-size="${fs + 1}" font-weight="600" fill="${kind === "win" ? "var(--accent)" : "var(--text)"}">${kind === "down" ? "−" : kind === "up" ? "+" : ""}${show(v)}</text>
       <text x="${i * w + w / 2}" y="${base + 21}" text-anchor="middle" font-size="${fs}" fill="var(--text-2)">${esc(label)}</text>`;
   }).join("") + "</svg>";
 }
@@ -134,9 +135,9 @@ function forecast(d) {
     <text x="${x(o - 1)}" y="193" text-anchor="middle" font-size="13" fill="var(--text-2)">Today</text><text x="0" y="193" font-size="13" fill="var(--text-2)">Six months ago</text><text x="${W}" y="193" text-anchor="end" font-size="13" fill="var(--accent)">Forecast</text></svg>`;
 }
 const VIEWS = [
-  async () => { const o = await UI.api("/api/next-purchase/opportunity"), v = o.outcomes;
-    return { ask: "Who was due to buy again, and didn't?", say: `${k(v.winnable)} a year is winnable.`, href: "/next-purchase/", go: "Open Next Purchase",
-      art: steps([["Due", o.due_value, "total"], ["Came back", v.on_time, "down"], ["Swapped", v.similar, "down"], ["Can't reach", v.no_contact + v.not_online, "down"], ["Winnable", v.winnable, "win"]]) }; },
+  async () => { const d = await UI.api("/api/next-purchase/real"), r = d.retail, gbp = (x) => k(x).replace("$", "£");
+    return { ask: "At a real UK online shop, who was due to buy again and didn't?", say: `${gbp(r.still_missing)} went missing in a year.`, href: "/next-purchase/", go: "Open Next Purchase",
+      art: steps([["Due", r.due_value, "total"], ["On time", r.on_time, "down"], ["Late", r.late, "down"], ["Season", r.faded, "down"], ["Too soon", r.too_recent, "down"], ["Missing", r.still_missing, "win"]], gbp) }; },
   async () => { const q = "Why is online Small Appliances down over the last 6 weeks?";
     const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
     if (!r.ok) throw new Error(r.status);
@@ -145,7 +146,7 @@ const VIEWS = [
     return { ask: q, say: `Down ${Math.round(100 * (1 - c.values[last] / c.values[0]))}%. Fewer orders did most of it.`, href: `/analyst/`, go: "Ask your own question",
       art: steps(c.values.map((v, i) => [names[i], Math.abs(v), i === 0 ? "total" : i === last ? "win" : v < 0 ? "down" : "up"])) }; },
   async () => { const d = await UI.api("/api/demand-forecast/forecast/Footwear");
-    return { ask: "What will footwear sell through March?", say: `${k(d.forecast.reduce((s, r) => s + r.forecast, 0))} over the next ${d.forecast.length} days.`, href: "/demand-forecast/", go: "Open Demand Forecast", art: forecast(d) }; },
+    return { ask: "What will footwear sell through late March?", say: `${k(d.forecast.reduce((s, r) => s + r.forecast, 0))} over the next ${d.forecast.length} days.`, href: "/demand-forecast/", go: "Open Demand Forecast", art: forecast(d) }; },
 ];
 const tabs = [0, 1, 2].map((i) => $("t" + i)), cache = {};
 let current = 0;

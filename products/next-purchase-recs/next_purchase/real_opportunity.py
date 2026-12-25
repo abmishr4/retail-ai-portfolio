@@ -4,6 +4,8 @@ from datetime import timedelta
 
 from retail_core import real
 
+from .opportunity import SEASON
+
 _EVENTS = """
 with days as (
     select customer_id, item_id, order_date d, wholesale, sum(sales) sales
@@ -18,56 +20,62 @@ with days as (
                                           rows unbounded preceding)) cycle
     from steps
 ), due as (
-    select *, d + round(cycle * (1 + grace))::int judged_on
-    from habits cross join unnest($graces) as g(grace)
-    where purchases >= 3 and cycle <= $max_cycle
+    select *, d + round(cycle * (1 + $grace))::int judged_on, d + round(cycle * 2)::int full_on
+    from habits where purchases >= 3 and cycle <= $max_cycle
+), pace as (  -- what everyone bought of the item in the 28 days up to each date
+    select item_id, date, sum(coalesce(s, 0)) over (partition by item_id order by date rows 27 preceding) sales
+    from (select distinct item_id from due)
+    cross join (select unnest(generate_series((select min(d) from due) - 28, $end::date, interval 1 day))::date date)
+    left join (select item_id, order_date::date date, sum(sales) s from lines group by all) using (item_id, date)
 )
-select customer_id, item_id, d, wholesale, grace, usual_sales,
-       coalesce(next_d <= judged_on, false) on_time, last_visit > judged_on returned,
-       judged_on <= $end - 90 eligible
-from due where judged_on > $start and judged_on <= $end
+select customer_id, due.item_id, d, wholesale, usual_sales, coalesce(next_d <= judged_on, false) on_time,
+       full_on <= $end followed, coalesce(next_d > full_on, true) still_missing,
+       full_on <= $end - 90 eligible, last_visit > full_on returned,
+       later.sales < $season * before.sales faded
+from due join pace before on before.item_id = due.item_id and before.date = due.d::date
+join pace later on later.item_id = due.item_id and later.date = least(full_on, $end)::date
+where judged_on > $start and judged_on <= $end
 """
 
 
 def _events(end, cfg):
-    return real.query(
-        _EVENTS,
-        {
-            "start": end - timedelta(days=364),
-            "end": end,
-            "max_cycle": cfg["max_cycle_days"],
-            "graces": sorted({0.25, 0.5, 1.0, float(cfg["grace_cycles"])}),
-        },
-    )
+    return real.query(_EVENTS, {"start": end - timedelta(days=364), "end": end,
+                                "max_cycle": cfg["max_cycle_days"], "grace": float(cfg["grace_cycles"]), "season": SEASON})
 
 
-def _summary(group, grace, sales):
-    due = group[group.grace == grace]
-    late = group[~group.on_time]
-    slipped = late[late.grace == grace]
-    value = float(slipped.usual_sales.sum())
-    eligible = slipped[slipped.eligible]
-    came_back = float(eligible.loc[eligible.returned, "usual_sales"].sum())
-    gone = float(eligible.loc[~eligible.returned, "usual_sales"].sum())
-    sensitivity = {str(g): round(float(late.loc[late.grace == g, "usual_sales"].sum()), 2) for g in (0.25, 0.5, 1.0)}
+def _value(events) -> float:
+    return round(float(events.usual_sales.sum()), 2)
+
+
+def _summary(due, sales):
+    """Every figure narrows the same set of slipped repeats, so each is a true part of the one before it."""
+    slipped = due[~due.on_time]
+    followed = slipped[slipped.followed]            # a full extra cycle fits before the data ends
+    gone = followed[followed.still_missing]
+    missing = gone[~gone.faded]                    # the item itself still sells, so it isn't the season or the range
+    watched = missing[missing.eligible]             # and another 90 days after that
+    back = watched[watched.returned]
+    customers = watched.groupby("customer_id").returned.min()   # back after their latest missed repeat
     return {
-        "currency": "GBP",
         "total_sales": round(sales, 2),
         "events": len(due),
         "customers": int(due.customer_id.nunique()),
-        "due_value": round(float(due.usual_sales.sum()), 2),
-        "on_time": round(float(due.loc[due.on_time, "usual_sales"].sum()), 2),
-        "slipped": round(value, 2),
+        "due_value": _value(due),
+        "on_time": _value(due[due.on_time]),
+        "slipped": _value(slipped),
         "slipped_events": len(slipped),
-        "slipped_customers": int(slipped.customer_id.nunique()),
-        "slipped_customer_came_back": round(came_back, 2),
-        "slipped_customer_gone": round(gone, 2),
-        "slipped_customer_came_back_share": round(came_back / (came_back + gone), 6) if came_back + gone else None,
-        "eligible_slipped_events": len(eligible),
-        "eligible_slipped_share": round(len(eligible) / len(slipped), 6) if len(slipped) else None,
-        "share_of_sales": round(value / sales, 6) if sales else None,
-        "slipped_after_full_extra_cycle": sensitivity["1.0"],
-        "robustness": sensitivity,
+        "slipped_share_of_sales": round(_value(slipped) / sales, 6) if sales else None,
+        "too_recent": _value(slipped[~slipped.followed]),
+        "late": _value(followed[~followed.still_missing]),
+        "followed": _value(followed),
+        "faded": _value(gone[gone.faded]),
+        "still_missing": _value(missing),
+        "still_missing_events": len(missing),
+        "still_missing_share_of_sales": round(_value(missing) / sales, 6) if sales else None,
+        "watched": _value(watched),
+        "watched_customers": len(customers),
+        "returned_customer_share": round(float(customers.mean()), 6) if len(customers) else None,
+        "returned_value_share": round(_value(back) / _value(watched), 6) if len(watched) else None,
     }
 
 
@@ -92,11 +100,12 @@ def size(cfg: dict) -> dict | None:
         "note": (
             "The dataset includes many wholesalers. We classify identified customers with a median "
             "order of 500 net units or more as wholesale. Retail still includes small trade buyers. "
-            "Group sales exclude guests. The return split covers slipped events with at least 90 days "
-            "of follow-up. Came back means any purchase after judgment through the end of the data. "
-            "The came-back share is by value."
+            "Group sales exclude guests. Still missing means not rebought within one full extra cycle, "
+            "counted only where that cycle ends inside the data, and only while the item still sells at half "
+            "its earlier pace or better. The return shares cover still-missing "
+            "repeats with at least 90 more days of data. Returned means any later purchase."
         ),
         "currency": "GBP",
-        "retail": _summary(events[~events.wholesale], cfg["grace_cycles"], sales.get(False, 0)),
-        "wholesale": _summary(events[events.wholesale], cfg["grace_cycles"], sales.get(True, 0)),
+        "retail": _summary(events[~events.wholesale], sales.get(False, 0)),
+        "wholesale": _summary(events[events.wholesale], sales.get(True, 0)),
     }

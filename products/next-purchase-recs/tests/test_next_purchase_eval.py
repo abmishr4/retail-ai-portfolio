@@ -96,8 +96,9 @@ def test_api(run_dir, recs):
 def test_opportunity_adds_up(run_dir):
     o = json.loads((run_dir / "opportunity.json").read_text())
     assert sum(o["outcomes"].values()) == pytest.approx(o["due_value"], abs=1)
-    assert sum(c["value"] for c in o["by_class"]) == pytest.approx(o["outcomes"]["winnable"], abs=1)
-    assert 0 < o["winnable_after_full_extra_cycle"] < o["outcomes"]["winnable"] < o["due_value"]
+    assert sum(c["value"] for c in o["by_class"]) == pytest.approx(o["outcomes"]["lost"], abs=1)
+    assert all(v > 0 for v in o["outcomes"].values())
+    assert o["lost_year_before"] == pytest.approx(o["outcomes"]["lost"], rel=0.25)
 
 
 def test_opportunity_never_counts_one_purchase_twice():

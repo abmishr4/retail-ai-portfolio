@@ -112,7 +112,7 @@ def _developer_credentials(gcloud: str):
         return token, dt.datetime.now(dt.UTC).replace(tzinfo=None) + dt.timedelta(minutes=45)
 
     token, expiry = refresh(None, None)
-    return Credentials(token=token, expiry=expiry, refresh_handler=refresh)
+    return Credentials(token=token, expiry=expiry, refresh_handler=refresh, quota_project_id=os.environ["GOOGLE_CLOUD_PROJECT"])
 
 
 def _get_client():

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from retail_core import db
+from retail_core import db, formatting
 
 from .class_split import with_stock
 from .pipeline import OUT
@@ -37,9 +37,13 @@ def summarize(weekly):
             )
         )
     rows.sort(key=lambda r: r["weeks_supply"])
+    risk = sum(r["risk"] for r in rows)
+    amount = f"${formatting.count(round(risk / 1000))}K" if risk >= 1000 else formatting.money(risk)
     return dict(
         weeks=8,
-        risk=sum(r["risk"] for r in rows),
+        risk=risk,
+        highlight=amount if risk else "Stock covers",
+        headline="of sales could run out of stock." if risk else "eight weeks of forecast demand.",
         weekly_risk=sum(r["weekly_risk"] for r in rows),
         count=sum(r["week_end"] is not None for r in rows),
         classes=rows,

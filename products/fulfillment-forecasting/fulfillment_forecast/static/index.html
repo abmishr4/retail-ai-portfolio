@@ -35,9 +35,9 @@ main label{display:block;margin-top:20px}
 <h1 class="big" id="headline" aria-live="polite">Checking packing hours...</h1>
 <p class="lede" id="comparison"></p>
 <label>Units per hour <input type="range" id="rate" min="10" max="60" disabled> <output for="rate" id="speed"></output></label>
-<h2>Daily packing hours across stores</h2>
+<h2>When the work comes</h2>
 <p id="peak"></p><div class="chart" id="work"></div>
-<h2>Stores with the most extra hours</h2>
+<h2>Where the extra hours fall</h2>
 <p id="accuracy"></p>
 <select id="period" aria-label="Planning horizon"></select>
 <div id="rank"></div>
@@ -45,12 +45,12 @@ main label{display:block;margin-top:20px}
 </section>
 <section><h2>Daily units shipped</h2>
 <select id="level" aria-label="Level"></select>
-<select id="picker" aria-label="Series"></select><div class="chart" id="trend"></div></section>
+<select hidden id="picker" aria-label="Series"></select><div class="chart" id="trend"></div></section>
 <section><h2>How good is it?</h2>
-<p>Forecast error against the same weekdays last year. Individual stores are the least predictable.</p>
+<p>Average error is the total absolute miss divided by actual shipped units. Individual stores are the least predictable.</p>
 <div id="board"></div>
 <details><summary>Method and new stores</summary>
-<p>Average error (WAPE) divides total absolute error by shipped units. The shaded band uses the ninetieth percentile of past absolute errors.</p>
+<p>The shaded band uses the ninetieth percentile of past absolute errors.</p>
 <p>Shipment models use sales forecasts and past shipping patterns. Store estimates add up to regional forecasts. Stores under a year old use a regional profile adjusted for size and age.</p>
 <p id="new"></p>
 <p>Recent workload stands in for staff availability. Check schedules and travel distances before moving staff.</p></details></section>
@@ -69,35 +69,39 @@ function bar(fraction,label){
 }
 function rank(rows){
  const expanded=$('rank').querySelector('details[open]')
- $('rank').innerHTML=rows.slice(0,6).join('')+(rows.length>6?'<details><summary>Show remaining results</summary>'+rows.slice(6).join('')+'</details>':'')
+ $('rank').innerHTML=rows.slice(0,6).join('')+(rows.length>6?'<details><summary>Show the other '+F.count(rows.length-6)+' stores</summary>'+rows.slice(6).join('')+'</details>':'')
  if(expanded&&rows.length>6)$('rank').querySelector('details').open=true
 }
 function chart({actual,forecast}){
  const line=(rows,key,name,extra={})=>({x:rows.map(r=>r.date),y:rows.map(r=>r[key]),name,mode:'lines',...extra})
  return UI.plot($('trend'),()=>{
- const traces=[line(actual,'actual','Actual',{line:{color:UI.cssVar('--c2')}}),line(forecast,'lower','Lower',{line:{width:0},showlegend:false}),
- line(forecast,'upper','Error band',{line:{width:0},fill:'tonexty',fillcolor:UI.cssVar('--c1'),opacity:.16}),
- line(forecast,'forecast','Forecast',{line:{color:UI.cssVar('--c1')}})]
+ const accent=UI.cssVar('--accent')
+ const traces=[
+   line(actual,'actual','Actual',{line:{color:UI.cssVar('--text-3')}}),
+   line(forecast,'lower','Lower',{line:{width:0},showlegend:false}),
+   line(forecast,'upper','Error band',{line:{width:0},fill:'tonexty',fillcolor:accent+'29'})
+ ]
+ traces.push(line(forecast,'forecast','Forecast',{line:{color:accent,width:2.5}}))
  return traces
  },{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
 }
 
 let plans
-const hours=n=>n.toFixed(1)+' h'
+const hours=n=>n.toFixed(1)+' hours'
 function render(){
  const p=plans.periods[$('period').selectedIndex]
  $('speed').value=plans.units_per_hour
  const week=plans.periods[0],daily=plans.daily,usual=week.usual/7
- $('headline').innerHTML=week.change==null?'Store packing hours next week':'<b>'+F.pct(Math.abs(week.change))+'</b> '+(week.change<0?'less':'more')+' packing work next week'
- $('comparison').textContent='Stores at the synthetic retailer face '+hours(week.hours)+' of packing next week, compared with '+hours(week.usual)+' at their average pace over the past 28 days.'
+ $('headline').innerHTML=week.change==null?'Store packing hours next week':'<b>'+F.pct(Math.abs(week.change),0)+'</b> '+(week.change<0?'less':'more')+' packing work next week.'
  $('accuracy').textContent='Daily forecasts are more reliable for all stores together ('+F.pct(plans.combined_error)+' average error) than for individual stores ('+F.pct(plans.store_error)+').'
  const peak=daily.find(r=>r.date===plans.peak)
  const date=new Date(peak.date+'T00:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
- $('peak').textContent='The next 28 days peak on '+date+' at '+hours(peak.hours)+', against a usual '+hours(usual)+' per day.'
+ $('comparison').textContent='Stores will need about '+F.count(Math.round(week.hours))+' hours to pack online orders, against '+F.count(Math.round(week.usual))+' in a usual week. The peak is '+date+'.'
+ $('peak').textContent='Over the next 28 days, packing peaks at '+hours(peak.hours)+' in a day. The usual pace is '+hours(usual)+' per day, based on the past 28 days.'
  const x=daily.map(r=>r.date)
  UI.plot($('work'),()=>[
-   {type:'bar',name:'Packing hours',x,y:daily.map(r=>r.hours),marker:{color:daily.map(r=>UI.cssVar(r===peak?'--accent':'--text-2'))},hovertemplate:'%{x|%b %d} · %{y:.1f} h<extra></extra>'},
-   {mode:'lines',name:'Usual pace',x,y:x.map(()=>usual),line:{color:UI.cssVar('--c2'),width:3}}
+   {type:'bar',name:'Packing hours',x,y:daily.map(r=>r.hours),marker:{color:daily.map(r=>UI.cssVar(r===peak?'--accent':'--border'))},hovertemplate:'%{x|%b %d} · %{y:.1f} hours<extra></extra>'},
+   {mode:'lines',name:'Usual pace',x,y:x.map(()=>usual),line:{color:UI.cssVar('--text-2'),dash:'dash',width:2}}
  ],{legend:{orientation:'h'},margin:{l:38,r:12,t:10,b:40},xaxis:{tickformat:'%b %d',nticks:5},yaxis:{rangemode:'tozero'}})
  const needs=p.stores.filter(s=>s.extra>0)
  rank(needs.map(s=>'<div class="row store"><b>'+esc(s.store_name)+'<small>'+esc(s.region)+'</small></b>'+
@@ -137,6 +141,7 @@ async function draw(){
 }
 async function selectLevel(l){
  level=l
+ $('picker').hidden=l==='chain'
 
  const series=await get('series?level='+l)
  if(l!==level)return
@@ -150,7 +155,7 @@ Promise.all(['levels','leaderboard','stores'].map(get)).then(([levels,board,stor
 
  $('level').replaceChildren(...levels.map(l=>new Option(LEVEL[l],l)))
  $('level').onchange=()=>selectLevel($('level').value)
- $('board').innerHTML=table([['level','Level'],['naive','Last year',v=>F.pct(v,2)],['stack','Average error',v=>F.pct(v,2)]],board.map(r=>({...r,level:LEVEL[r.level]})))
+ $('board').innerHTML=table([['level','Level'],['naive','Same weekday last year',v=>F.pct(v,1)],['stack','This forecast',v=>F.pct(v,1)]],board.map(r=>({...r,level:LEVEL[r.level]})))
  $('new').textContent=stores.filter(s=>s.method==='gated_profile').map(s=>s.store_name).join(', ')||'All active stores have a full year of history.'
  return selectLevel(level)
 })

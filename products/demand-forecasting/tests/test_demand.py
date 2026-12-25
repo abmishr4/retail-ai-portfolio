@@ -141,6 +141,9 @@ def test_nothing_runs_out():
         )
     )
     assert result["count"] == result["risk"] == 0
+    assert result["highlight"] + " " + result["headline"] == "Stock covers eight weeks of forecast demand."
+    shortage = summarize(frame.assign(on_hand_units=20, aur=5018))
+    assert shortage["highlight"] + " " + shortage["headline"] == "$301K of sales could run out of stock."
     assert result["weekly_risk"] == 120
     assert result["excluded"] == ["C"]
     assert [r["class_name"] for r in result["classes"]] == ["B", "A"]

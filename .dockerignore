@@ -14,3 +14,6 @@ data
 artifacts
 **/tests
 **/docs
+.streamlit/
+*.pem
+*.key

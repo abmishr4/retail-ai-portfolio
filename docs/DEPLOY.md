@@ -3,7 +3,7 @@
 The app is one container. The image build generates the synthetic data and runs every pipeline, so the running service needs no database, storage or API key.
 
 ## Before you start
-- A Google Cloud project with billing enabled, and a budget alert on it. An alert sends email; it does not stop charges.
+- A Google Cloud project with billing enabled, and a monthly spend cap on the **Cloud Run** service (Billing, Budgets & caps). A cap pauses the site when it is reached; an alert only sends email. Enforcement is not instant, so it can overshoot slightly.
 - The `gcloud` CLI, signed in: `gcloud auth login`, then `gcloud config set project PROJECT_ID`.
 
 ## Deploy
@@ -20,7 +20,8 @@ gcloud run deploy retail-ai-portfolio --source . --region us-central1 --memory 2
 |---|---|
 | `--memory 2Gi` | Peak use measured locally was about 1.1 GB |
 | `--min-instances 0` | Nothing runs, or bills for compute, while the site is idle |
-| `--max-instances 1` | Caps spend, and keeps chat sessions in one place (they live in memory) |
+| `--cpu-boost` | Extra CPU for a few seconds at startup, so the first visit is faster |
+| `--max-instances 1` | Limits spend, and keeps chat sessions in one place (they live in memory) |
 | `--allow-unauthenticated` | The demo is public |
 
 `.gcloudignore` keeps local data, secrets and the private denylist out of the upload.

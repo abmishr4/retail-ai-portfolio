@@ -6,8 +6,9 @@ client = TestClient(app)
 
 
 def test_health_and_meta():
-    r = client.get("/healthz")
+    r = client.get("/health")
     assert r.status_code == 200 and r.json()["as_of_date"] == "2026-11-28"
+    assert len(r.json()["live"]) == 7
     m = client.get("/api/meta").json()
     assert m["rows"]["fact_order_lines"] > 0
     assert m["stats"]["stores"] == 60

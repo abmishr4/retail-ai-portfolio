@@ -98,7 +98,7 @@
 
   <section id="stayed" hidden>
     <div class="proof" style="align-items:center;margin-top:0">
-      <h2 style="max-width:18ch;margin:0">Most of these customers hadn't left</h2>
+      <h2 id="stay-title" style="max-width:18ch;margin:0">Most of these customers hadn't left</h2>
       <div><div class="split" id="stay-split" role="img"></div><div class="ends" id="stay-ends"></div></div>
     </div>
   </section>
@@ -151,12 +151,13 @@ async function money() {
   if (d) {
     const r = d.retail; cur = "£"; atStake = r.still_missing; due = r.due_value;
     steps = [["Came back on time", r.on_time], ["Came back late", r.late], ["Out of season, or item gone", r.faded], ["Too recent to tell", r.too_recent]];
-    $("method").textContent = `${d.days} days to ${at(d.end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, at a UK online gift shop. ${rule} The missing amount is ${UI.fmt.pct(r.still_missing_share_of_sales)} of sales to known retail customers. Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. The invented retailer used below has very loyal shoppers: the same rules find ${UI.fmt.money(o.lost, 1)} missing and ${UI.fmt.money(o.late, 1)} late there.`;
+    $("method").textContent = `${d.days} days to ${at(d.end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, at a UK online gift shop. ${rule} The missing amount is ${UI.fmt.pct(r.still_missing_share_of_sales)} of sales to known retail customers. Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. The invented retailer used below has very loyal shoppers. There, the same timing and season rules, plus checks for similar purchases, contact consent and online stock, find ${UI.fmt.money(o.lost, 1)} missing and ${UI.fmt.money(o.late, 1)} late there.`;
     const share = r.returned_customer_share;
     $("stay-split").innerHTML = `<i style="width:${100 * share}%"></i><i></i>`;
     $("stay-split").setAttribute("aria-label", `${UI.fmt.pct(share, 0)} of customers shopped again, ${UI.fmt.pct(1 - share, 0)} were not seen again`);
     $("stay-ends").innerHTML = `<span><b class="num">${UI.fmt.pct(share, 0)}</b>shopped again later</span><span><b class="num">${UI.fmt.pct(1 - share, 0)}</b>not seen again</span>`;
-    $("stayed").hidden = share <= .5; $("credit").hidden = false;
+    $("stay-title").textContent = share > .5 ? "Most of these customers hadn't left" : "Many of these customers had left";
+    $("stayed").hidden = share == null; $("credit").hidden = false;
   } else {
     atStake = o.lost; due = demo.due_value; margin = demo.lost_margin_rate;
     steps = [["Came back on time", o.on_time], ["Bought something similar", o.similar], ["Can't reach, or not online", o.no_contact + o.not_online], ["Came back late", o.late], ["Out of season", o.season_over], ["Too recent to tell", o.too_recent]];

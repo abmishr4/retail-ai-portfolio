@@ -159,7 +159,7 @@ def chat(contents: list, *, system: str, tools: list | None = None, model: str |
     try:
         response = _get_client().models.generate_content(model=name, contents=contents, config=cfg)
     except Exception as e:
-        log.warning("model call failed: %s", e)
+        log.warning("model call failed: %s %s", type(e).__name__, getattr(e, "code", ""))  # the full text can hold request details
         raise Unavailable(f"error:{type(e).__name__}") from e
     usd = cost_usd(name, response)
     BUDGET.spend(usd)

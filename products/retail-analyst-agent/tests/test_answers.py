@@ -153,6 +153,22 @@ def test_a_named_year_is_respected():
     assert gone.phrase is None and "no data for march 2019" in gone.note
 
 
+@pytest.mark.parametrize(("text", "start", "end"), [
+    ("sales on black friday 2025", "2025-11-28", "2025-11-28"), ("2024 black friday sales", "2024-11-29", "2024-11-29"),
+    ("sales on black friday", "2026-11-27", "2026-11-27"), ("sales in q2 fy2025", "2025-05-04", "2025-08-02"),
+    ("fy2025 q2 sales", "2025-05-04", "2025-08-02"), ("2025 q2 sales", "2025-05-04", "2025-08-02")])
+def test_a_named_year_is_kept_with_its_event_or_quarter(text, start, end):
+    p = dates.resolve(text).period
+    assert (str(p.start), str(p.end)) == (start, end)
+
+
+def test_fiscal_years_alone_months_and_missing_years():
+    assert dates.resolve("sales in fy2025").period.label == "FY2025"
+    assert "October" in dates.resolve("october fy2025").period.label and "2025" in dates.resolve("october fy2025").period.label
+    for gone in ("black friday 2019", "fy2035 sales", "q2 fy2019"):
+        assert "no data for" in dates.resolve(gone).note, gone
+
+
 def test_short_picks_in_stores_say_they_cover_online_orders():
     n = one(events("What was the short-pick rate in stores last week?"), "narrative")
     assert any("online orders" in x for x in n["notes"])

@@ -58,9 +58,10 @@ def default_period() -> Period:
     return fiscal.make(f"Week {r['fiscal_week']}, FY{r['fiscal_year']}", wtd.start, wtd.end)
 
 
-def _latest_event(name: str, a: date) -> tuple[date, date] | None:
+def _event(name: str, a: date, year: int | None = None) -> tuple[date, date] | None:
     from .data import events_in
-    evs = [e for e in events_in(a - timedelta(days=400), a) if e["name"] == name and e["start"] <= str(a)]
+    evs = [e for e in events_in(date(year, 1, 1) if year else a - timedelta(days=400), date(year, 12, 31) if year else a)
+           if e["name"] == name and e["start"] <= str(a)]
     if not evs:
         return None
     e = max(evs, key=lambda x: x["start"])
@@ -92,6 +93,12 @@ def _resolve(text: str) -> DateMatch:
     def m(kind, phrase, n=None, note=""):
         return DateMatch(R(kind, a, n), phrase, note)
 
+    def outside(phrase):
+        return DateMatch(default_period(), None, f"There is no data for {phrase}, so I used the latest complete fiscal week.")
+
+    # A fiscal year written anywhere ("Q2 FY2025", "FY25 October") belongs to the quarter or month beside it.
+    fiscal_year = re.search(r"\b(?:fy|fiscal(?: year)?)\s*'?(20)?(\d{2})\b", t)
+
     # "last/past N weeks|days|months"
     g = re.search(r"\b(?:last|past|previous|trailing)\s+(\d{1,3}|" + "|".join(NUM_WORDS) + r")\s+(week|day|month)s?\b", t)
     if g:
@@ -106,7 +113,11 @@ def _resolve(text: str) -> DateMatch:
     # "since <event>" / "<event>"
     for alias, name in EVENT_ALIASES.items():
         if alias in t:
-            span = _latest_event(name, a)
+            near = re.escape(alias)
+            year = re.search(rf"\b{near}(?:\s+(?:weekend|week|day|sales?))?,?\s+(?:in\s+|of\s+)?(20\d\d)\b|\b(20\d\d)\s+{near}", t)
+            span = _event(name, a, int(year.group(1) or year.group(2)) if year else None)
+            if year and not span:
+                return outside(year.group(0))
             if span:
                 s, e = span
                 if re.search(r"\bsince\b[^.?]*" + re.escape(alias), t):
@@ -140,22 +151,11 @@ def _resolve(text: str) -> DateMatch:
         end = cur.start - timedelta(days=1)
         return DateMatch(fiscal.make(f"FY{fiscal._row(end)['fiscal_year']}", R("ytd", end).start, end), "last year")
 
-    g = re.search(r"\b(?:fy|fiscal(?: year)?)\s*'?(20)?(\d{2})\b", t)
+    g = re.search(r"\b(?:(20\d\d)\s+)?q([1-4])\b(?:,?\s+(?:of\s+)?(20\d\d)\b)?", t)
     if g:
-        fy = 2000 + int(g.group(2))
-        row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year = ?", [fy]).iloc[0]
-        s, e = fiscal._d(row.s), min(fiscal._d(row.e), a)
-        if s <= a:
-            return DateMatch(fiscal.make(f"FY{fy}" + ("" if e == fiscal._d(row.e) else " YTD"), s, e), g.group(0))
-
-    def outside(phrase):
-        return DateMatch(default_period(), None, f"There is no data for {phrase}, so I used the latest complete fiscal week.")
-
-    g = re.search(r"\bq([1-4])\b(?:,?\s+(?:of\s+)?(20\d\d)\b)?", t)
-    if g:
-        qn = int(g.group(1))
+        qn, year = int(g.group(2)), g.group(1) or g.group(3)
         cur = fiscal._row(a)
-        fy = int(g.group(2)) if g.group(2) else cur["fiscal_year"] if qn <= cur["fiscal_quarter"] else cur["fiscal_year"] - 1
+        fy = int(year) if year else 2000 + int(fiscal_year.group(2)) if fiscal_year else cur["fiscal_year"] if qn <= cur["fiscal_quarter"] else cur["fiscal_year"] - 1
         if not _covered(fy, "fiscal_quarter", qn, a):
             return outside(g.group(0))
         row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year=? and fiscal_quarter=?", [fy, qn]).iloc[0]
@@ -170,7 +170,19 @@ def _resolve(text: str) -> DateMatch:
                 fy = int(year.group(1)) - (name == "january")
                 if not _covered(fy, "fiscal_month", i, a):
                     return outside(year.group(0))
+            elif fiscal_year:
+                fy = 2000 + int(fiscal_year.group(2))
+                if not _covered(fy, "fiscal_month", i, a):
+                    return outside(f"{name} {fiscal_year.group(0)}")
             row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year=? and fiscal_month=?", [fy, i]).iloc[0]
             return DateMatch(fiscal.make(f"Fiscal {name.title()} FY{fy}", row.s, min(fiscal._d(row.e), a)), name)
+
+    if fiscal_year:
+        fy = 2000 + int(fiscal_year.group(2))
+        row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year = ?", [fy]).iloc[0]
+        if row.s != row.s or row.s is None or fiscal._d(row.s) > a:
+            return outside(fiscal_year.group(0))
+        s, e = fiscal._d(row.s), min(fiscal._d(row.e), a)
+        return DateMatch(fiscal.make(f"FY{fy}" + ("" if e == fiscal._d(row.e) else " YTD"), s, e), fiscal_year.group(0))
 
     return DateMatch(default_period(), None, "No period given, so I used the latest complete fiscal week.")

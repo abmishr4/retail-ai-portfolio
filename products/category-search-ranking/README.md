@@ -4,7 +4,7 @@ Two website feeds rebuilt at demo scale: the order of category tiles on every br
 
 This is a public, simplified rebuild of a ranking and search-routing engine I built for production. The code is new, and the retailer and its data are synthetic.
 
-![A search term routed to a landing category](docs/search-routing.png)
+![The search page and the pages it suggests](docs/search-routing.png)
 
 ## Problem
 The browse taxonomy is a graph, not a tree: a category can sit under several parents, so naive roll-ups count it twice. Site search gets typos, plurals, model numbers and vague gift queries, and redirecting the vague ones to the wrong page is worse than not redirecting.

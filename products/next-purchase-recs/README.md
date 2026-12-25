@@ -4,7 +4,7 @@ A batch engine that gives every active loyalty member a ranked, deduplicated sla
 
 This is a public, simplified rebuild of a personalization engine I built for production. The code is new, and the retailer and its data are synthetic.
 
-![One member's purchase history and recommendations](docs/member-page.png)
+![Repeat sales that slip away, and the first shopper](docs/member-page.png)
 
 ## Problem
 "Popular items" ignores what a member already does. The useful answers differ by intent: restock what runs out, add what goes with a recent purchase, step up from an entry-level item, or try something new. Some statistically strong suggestions are still wrong to show.

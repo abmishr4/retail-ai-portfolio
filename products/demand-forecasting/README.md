@@ -2,6 +2,8 @@
 
 Forecasts daily sales for each merchandise division, then splits them down to classes to flag peak weeks and thin supply.
 
+![Categories that run out first](docs/division-forecast.png)
+
 This is a public, simplified rebuild of a family of sales forecasting models I built for production. The code is new, and the retailer and its data are synthetic. From the repository root run `python tools/run_pipelines.py demand_forecast`, then `python -m pytest products/demand-forecasting`. Open /demand-forecast/ in the hub.
 
 At the synthetic retailer, **$301,100 in forecast sales are at risk** if no deliveries arrive over eight weeks. Six of 46 categories exhaust stock. Wall Decor has 3.6 weeks of supply and runs out first, in the week ending December 26, 2026. Womens Boots has 4,937 units in the snapshot and stays covered.

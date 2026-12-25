@@ -2,6 +2,8 @@
 
 Forecasts units shipped per day at chain, region and store level, for staffing and transport planning.
 
+![Packing hours for the next 28 days](docs/chain-forecast.png)
+
 This is a public, simplified rebuild of a multi-level shipment forecasting engine I built for production. The code is new, and the retailer and its data are synthetic. Run the demand pipeline first, then `python tools/run_pipelines.py fulfillment_forecast` and `python -m pytest products/fulfillment-forecasting`. Include both product roots on PYTHONPATH. Open /fulfillment-forecast/.
 
 Stores at the synthetic retailer face **48.0% more packing work next week**. At 30 units per hour the forecast is 136.9 hours against a usual 92.5. The next 28 days peak on Monday, November 30, 2026 at 27.0 hours. All 58 stores exceed their usual pace over both planning periods, so the page hides the spare hours section.

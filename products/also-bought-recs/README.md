@@ -2,6 +2,8 @@
 
 The page lives at `/also-bought/`. A shopper considering a product can pick extras, change the total and explore alternatives. A merchant can inspect which candidates the rules rejected.
 
+![A product with its suggested basket](docs/product-page.png)
+
 ## What the baskets show
 
 At the synthetic retailer, baskets with at least one listed complement averaged **$158.32** versus **$150.30** without one, a difference of **$8.02**. A listed complement appeared in 29,445 of 472,024 product–order observations (6.24%).

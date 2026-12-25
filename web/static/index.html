@@ -34,24 +34,31 @@
   .lead .fig { font-size: 3.3rem; font-weight: 600; letter-spacing: -.05em; line-height: 1; color: var(--accent); }
   .lead h3 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; margin-bottom: 6px; transition: color .15s; } .lead p { margin: 0; color: var(--text-2); max-width: 54ch; }
   .lead .go { color: var(--accent); white-space: nowrap; }
-  .rest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; border-top: 1px solid var(--border); padding-top: 30px; }
-  .rest a { color: var(--text); } .rest a:hover { text-decoration: none; } .rest a:hover h3 { color: var(--accent); }
-  .rest .fig { font-size: 1.7rem; font-weight: 600; letter-spacing: -.035em; } .rest h3 { margin: 10px 0 4px; } .rest p { font-size: .92rem; color: var(--text-2); margin: 0; }
+  #map { width: 100%; display: block; margin-top: 40px; } #stack { display: none; }
+  #map .n { cursor: pointer; outline: none; } #map .n rect { fill: var(--surface); stroke: var(--border); transition: stroke .15s, fill .15s; }
+  #map text { font-size: 15px; fill: var(--text); pointer-events: none; } #map .v { font-weight: 600; fill: var(--accent); font-size: 17px; }
+  #map path { fill: none; stroke: var(--border); stroke-width: 1.4; transition: stroke .15s; } #map path.on { stroke: var(--accent); } #map path.x { stroke: var(--accent); stroke-width: 2.5; }
+  #map .n.on rect { stroke: var(--accent); fill: var(--accent-soft); } #map .n:focus-visible rect { stroke: var(--accent); stroke-width: 2.5; }
+  #node { margin: 22px 0 0; min-height: 3.2em; max-width: 80ch; } #node b { color: var(--text); }
 
-  .arch { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 48px; margin-top: 36px; align-items: start; }
-  .arch-scroll { overflow-x: auto; } #map { width: 100%; min-width: 700px; display: block; }
-  #map .n { cursor: pointer; } #map .n rect { fill: var(--surface); stroke: var(--border); transition: stroke .15s, fill .15s; } #map text { font-size: 14px; fill: var(--text); pointer-events: none; }
-  #map .col { fill: var(--text-3); font-size: 13px; } #map path { fill: none; stroke: var(--border); stroke-width: 1.4; transition: stroke .15s; }
-  #map path.x { stroke: var(--accent); stroke-width: 2; } #map .n.on rect { stroke: var(--accent); fill: var(--accent-soft); } #map path.on { stroke: var(--accent); }
-  #map .n:focus-visible { outline: none; } #map .n:focus-visible rect { stroke: var(--accent); stroke-width: 2.500; }
-  #node h3 { font-size: 1.2rem; font-weight: 600; }
+  .calls { list-style: none; margin: 44px 0 0; padding: 0; } .calls li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 5fr); gap: 40px; padding: 28px 0; border-top: 1px solid var(--border); }
+  .calls h3 { font-size: 1.35rem; font-weight: 600; letter-spacing: -.02em; margin: 0 0 6px; } .calls a { font-size: .92rem; } .calls p { margin: 0; color: var(--text-2); max-width: 40ch; }
+  .calls p b { display: block; } .calls .no b { font-weight: 500; font-size: .85rem; color: var(--text-3); margin: 6px 0 4px; } .calls .yes b { font-size: 1.7rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; color: var(--text); margin-bottom: 6px; }
+  .loss { border-top: 1px solid var(--border); padding-top: 28px; margin: 0; color: var(--text-2); max-width: none; } .loss b { color: var(--text); }
   .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; } .about p { color: var(--text-2); font-size: 1.05rem; }
   .contact { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
   @media (max-width: 940px) {
-    .hero .wrap, .arch, .about { grid-template-columns: minmax(0, 1fr); gap: 40px; } .hero { padding: 48px 0 60px; } section { padding: 56px 0; }
-    .lead { grid-template-columns: 1fr; gap: 12px; } .rest { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+    .hero .wrap, .about { grid-template-columns: minmax(0, 1fr); gap: 40px; } .hero { padding: 48px 0 60px; } section { padding: 56px 0; }
+    .lead { grid-template-columns: 1fr; gap: 12px; } .calls li { grid-template-columns: 1fr; gap: 14px; }
   }
-  @media (max-width: 620px) { .rest { grid-template-columns: 1fr; } .panel { padding: 20px 18px; } .stage .tabs button { padding: 13px 6px; font-size: .82rem; } }
+  @media (max-width: 720px) {
+    #map { display: none; } #stack { display: grid; margin-top: 32px; justify-items: center; } #stack > * { width: 100%; } #stack i { width: 1px; height: 18px; background: var(--border); }
+    #stack .box { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 11px 14px; text-align: center; color: var(--text); font: inherit; }
+    #stack .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #stack .seven { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    #stack .seven a { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; color: var(--text); } #stack .seven a + a { border-top: 1px solid var(--border); } #stack .seven b { color: var(--accent); font-weight: 600; }
+    #node { display: none; }
+  }
+  @media (max-width: 620px) { .panel { padding: 20px 18px; } .stage .tabs button { padding: 13px 6px; font-size: .82rem; } }
 </style>
 </head>
 <body>
@@ -61,7 +68,6 @@
   <div>
     <h1>Retail AI that shows where the money is.</h1>
     <p>I'm Abhishek Mishra. I build AI and ML systems. Here are seven you can try.</p>
-    <div class="row"><a class="btn" href="/next-purchase/">Try Next Purchase</a><a class="btn ghost" href="#work">See all the work</a></div>
   </div>
   <div class="stage">
     <div class="tabs" role="tablist" aria-label="Product previews">
@@ -71,6 +77,14 @@
   </div>
 </div></header>
 
+<section id="architecture"><div class="wrap">
+  <h2>Seven products, one system</h2>
+  <p class="muted" style="margin:14px 0 0;max-width:60ch">They share one set of definitions, and some feed others: Also Bought into Next Purchase, Demand Forecast into Fulfillment Forecast.</p>
+  <svg id="map" viewBox="0 0 1080 420" role="group" aria-label="System map"></svg>
+  <div id="stack"></div>
+  <p id="node" class="muted" aria-live="polite"></p>
+</div></section>
+
 <section id="work"><div class="wrap">
   <h2>What each one finds</h2>
   <p class="muted" style="margin:14px 0 0;max-width:56ch">Next Purchase is sized on a real UK online shop. Every other figure is from one invented retailer with about $30M in yearly sales.</p>
@@ -79,24 +93,34 @@
     <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales that could run out of stock in the next eight weeks. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
     <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated online sales missed in 90 days, because items on store shelves were missing from the website.</p></div><span class="go">See the items</span></a>
     <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to orders, promotions and email traffic, and shows its SQL.</p></div><span class="go">Ask a question</span></a>
-    <div class="rest">
-      <a href="/also-bought/"><span class="fig num">$8.02</span><h3>Also Bought</h3><p>More in orders that include a suggested extra. See what goes together, and what the rules hold back.</p></a>
-      <a href="/category-search/"><span class="fig num">80%</span><h3>Category and Search</h3><p>Of searches aren't a category's name. Typos, model numbers and vague needs still find a page.</p></a>
-      <a href="/fulfillment-forecast/"><span class="fig num">+48%</span><h3>Fulfillment Forecast</h3><p>Packing work in stores next week, against a usual week. It shows when the peak comes and where.</p></a>
-    </div>
+    <a class="lead" href="/also-bought/"><span class="fig num">$8.02</span><div><h3>Also Bought</h3><p>More spent in orders that include a suggested extra. It shows what goes together, and what the rules hold back.</p></div><span class="go">See what pairs</span></a>
+    <a class="lead" href="/category-search/"><span class="fig num">80%</span><div><h3>Category and Search</h3><p>Of searches aren't a category's name. Typos, model numbers and vague needs still find a page.</p></div><span class="go">Try a search</span></a>
+    <a class="lead" href="/fulfillment-forecast/"><span class="fig num">+48%</span><div><h3>Fulfillment Forecast</h3><p>Packing work in stores next week, against a usual week. It shows when the peak comes and where.</p></div><span class="go">Plan the week</span></a>
   </div>
 </div></section>
 
-<section id="architecture"><div class="wrap">
-  <h2>Seven products, one system</h2>
-  <p class="muted" style="margin:14px 0 0;max-width:56ch">Some products feed others, shown in blue. Select any part to see what it does.</p>
-  <div class="arch"><div class="arch-scroll"><svg id="map" viewBox="0 0 862 434" role="group" aria-label="System map"></svg></div><div id="node" aria-live="polite"></div></div>
+<section id="decisions"><div class="wrap">
+  <h2>The calls I made</h2>
+  <p class="muted" style="margin:14px 0 0;max-width:60ch">What I chose, what I turned down, and how it came out.</p>
+  <ol class="calls">
+    <li><div><h3>Shipped the simpler model</h3><a href="https://github.com/abmishr4/retail-ai-portfolio/blob/main/products/demand-forecasting/demand_forecast/models.py" target="_blank" rel="noopener" aria-label="Shipped the simpler model: see it in the repo">See it in the repo</a></div>
+      <p class="no"><b>Turned down</b>The stacked model I had already built.</p><p class="yes"><b class="num">4 of 4</b>A single model beat it in every division.</p></li>
+    <li><div><h3>Published the smaller number</h3><a href="https://github.com/abmishr4/retail-ai-portfolio/blob/main/products/next-purchase-recs/next_purchase/real_opportunity.py" target="_blank" rel="noopener" aria-label="Published the smaller number: see it in the repo">See it in the repo</a></div>
+      <p class="no"><b>Turned down</b>A £1.05M headline: every repeat purchase that didn't come on time.</p><p class="yes"><b class="num">£428K</b>What was left after taking out late, seasonal and too-recent ones.</p></li>
+    <li><div><h3>Kept AI away from the maths</h3><a href="https://github.com/abmishr4/retail-ai-portfolio/blob/main/products/retail-analyst-agent/README.md" target="_blank" rel="noopener" aria-label="Kept AI away from the maths: see it in the repo">See it in the repo</a></div>
+      <p class="no"><b>Turned down</b>Letting it write the SQL and the figures.</p><p class="yes"><b class="num">78%</b>Right on 20 questions it had never seen. It picks the look-ups, code does the sums, and rules take over if it fails.</p></li>
+    <li><div><h3>Left live AI out of search</h3><a href="https://github.com/abmishr4/retail-ai-portfolio/blob/main/products/category-search-ranking/README.md" target="_blank" rel="noopener" aria-label="Left live AI out of search: see it in the repo">See it in the repo</a></div>
+      <p class="no"><b>Turned down</b>Calling a model for every search.</p><p class="yes"><b class="num">No AI cost</b>Rules and saved answers handle typos and requests like “gift for dad”.</p></li>
+    <li><div><h3>Tested without peeking</h3><a href="https://github.com/abmishr4/retail-ai-portfolio/blob/main/products/next-purchase-recs/next_purchase/pairs.py" target="_blank" rel="noopener" aria-label="Tested without peeking: see it in the repo">See it in the repo</a></div>
+      <p class="no"><b>Turned down</b>Reusing product pairs that already include later orders.</p><p class="yes"><b class="num">41.5%</b>Of returning members bought something suggested. A bestseller list gets 37.6%.</p></li>
+  </ol>
+  <p class="loss"><b>Still losing:</b> Also Bought finds a later purchase 16.1% of the time. A plain bestseller list gets 17.1%. <a href="/also-bought/">See the comparison</a></p>
 </div></section>
 
 <section id="about"><div class="wrap about">
   <div><h2>Built before, rebuilt in public</h2></div>
-  <div><p>These are public, sanitized versions of work I did for a former employer. The code is new, the retailer is invented, and no employer data, code or business rules are included.</p>
-    <p>So every dollar figure here describes the demo: 60 stores, 60,000 customers and about $30M in yearly sales. The methods carry over to a real retailer. The numbers don't.</p>
+  <div><p>These are public, sanitized versions of work I did for a former employer. The code is new, and no employer data, code or business rules are included.</p>
+    <p>Dollar figures describe that invented retailer: 60 stores, 60,000 customers and about $30M in yearly sales. Pound figures come from a real UK online shop's public sales records.</p>
     <div class="contact"><a class="btn" href="https://www.linkedin.com/in/abmishr4/" target="_blank" rel="noopener">Talk on LinkedIn</a><a class="btn ghost" href="https://github.com/abmishr4/retail-ai-portfolio" target="_blank" rel="noopener">Read the code</a></div></div>
 </div></section>
 
@@ -161,33 +185,41 @@ tabs.forEach((t, i) => { t.addEventListener("click", () => view(i));
   t.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: 2 }[e.key]; if (d) { const j = (i + d) % 3; tabs[j].focus(); view(j); } }); });
 view(0);
 
-/* ---- system map ---- */
-const N = {
-  sim: [0, 175, "Synthetic retailer", "A seeded generator writes 19 tables: orders, stock, traffic, promotions. Known patterns are planted, so each product can be scored on whether it finds them."],
-  db: [220, 175, "DuckDB", "One database over parquet files. Shared code sets the fiscal calendar and metric definitions, so every product agrees on what a sale is."],
-  ab: [440, 0, "Also Bought", "Scores product pairs from baskets, then applies stock and price rules. Its pair graph also feeds Next Purchase.", "/also-bought/"],
-  np: [440, 62, "Next Purchase", "Combines repeat cycles, pairs from Also Bought, step-ups and discovery. A gate removes anything unsuitable before ranking.", "/next-purchase/"],
-  df: [440, 124, "Demand Forecast", "Picks the model that did best on earlier periods, then turns it into a reorder list. Its forecast is an input to Fulfillment.", "/demand-forecast/"],
-  ff: [440, 186, "Fulfillment Forecast", "Turns shipment forecasts into packing hours for each store, so managers see the peak coming.", "/fulfillment-forecast/"],
-  cs: [440, 248, "Category and Search", "Routes every search from past clicks and spelling. Saved answers cover vague needs such as gifts.", "/category-search/"],
-  an: [440, 310, "Retail Reports", "Four SQL reports, read for you: the page opens with the three problems worth fixing.", "/analytics/"],
-  aa: [440, 372, "Analyst Agent", "Turns a question into governed queries, then checks that the parts add up before it answers.", "/analyst/"],
-  api: [680, 175, "FastAPI", "One small container serves every page and API. Batch results are built in advance, so visitors never wait for a model to train."],
+/* ---- system map: product names and figures are read from the list below, so they are written once ---- */
+const row = (slug) => { const a = document.querySelector(`.lead[href="/${slug}/"]`); return [a.querySelector("h3").textContent, a.querySelector(".fig").textContent, `/${slug}/`]; };
+const N = {   // x, y, width, name, what it does, [figure, link]
+  sim: [0, 174, 190, "Invented retailer", "A seeded generator writes 19 tables: orders, stock, traffic, promotions. Known patterns are planted, so each product can be scored on whether it finds them."],
+  uk: [0, 58, 190, "Real UK shop", "Two years of public sales records from a real online gift shop. They size the missing repeat sales in Next Purchase."],
+  db: [270, 174, 170, "DuckDB", "One database over parquet files. Shared code sets the fiscal calendar and metric definitions, so every product agrees on what a sale is."],
+  api: [910, 174, 170, "FastAPI", "One small container serves every page and API. Batch results are built in advance, so visitors never wait for a model to train."],
 };
-const L = [["sim", "db"], ...["ab", "np", "df", "ff", "cs", "an", "aa"].flatMap((p) => [["db", p], [p, "api"]])], X = [["ab", "np"], ["df", "ff"]], BW = 180, BH = 46;
-const curve = (a, b) => { const x1 = N[a][0] + BW, y1 = N[a][1] + 12 + BH / 2, x2 = N[b][0], y2 = N[b][1] + 12 + BH / 2, m = (x1 + x2) / 2; return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`; };
+[["also-bought", "Scores product pairs from baskets, then applies stock and price rules. Its pairs also feed Next Purchase."],
+ ["next-purchase", "Combines repeat cycles, pairs from Also Bought, step-ups and discovery. A gate removes anything unsuitable before ranking."],
+ ["demand-forecast", "Picks the model that did best on earlier periods, then turns it into a reorder list. Its forecast also feeds Fulfillment Forecast."],
+ ["fulfillment-forecast", "Turns shipment forecasts into packing hours for each store, so managers see the peak coming."],
+ ["category-search", "Routes every search from past clicks and spelling. Saved answers cover vague needs such as gifts."],
+ ["analytics", "Four SQL reports, read for you. The page opens with the three problems worth fixing."],
+ ["analyst", "Turns a question into governed look-ups. Every number it states is checked against the results."],
+].forEach(([slug, text], i) => { const [name, fig, href] = row(slug); N[slug] = [520, i * 58, 310, name, text, fig, href]; });
+const P = Object.keys(N).filter((id) => N[id][6]), BH = 46;
+const L = [["sim", "db"], ["uk", "next-purchase"], ...P.flatMap((p) => [["db", p], [p, "api"]])], X = [["also-bought", "next-purchase"], ["demand-forecast", "fulfillment-forecast"]];
+const curve = (a, b) => { const x1 = N[a][0] + N[a][2], y1 = N[a][1] + 6 + BH / 2, x2 = N[b][0], y2 = N[b][1] + 6 + BH / 2, m = (x1 + x2) / 2; return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`; };
 $("map").innerHTML = L.map(([a, b]) => `<path data-a="${a}" data-b="${b}" d="${curve(a, b)}"/>`).join("") +
-  X.map(([a, b]) => `<path class="x" data-a="${a}" data-b="${b}" d="M${N[a][0] + 90} ${N[a][1] + 12 + BH}V${N[b][1] + 12}"/>`).join("") +
-  Object.entries(N).map(([id, [x, y, t]]) => `<g class="n" data-id="${id}" tabindex="0" role="button" aria-label="${t}"><rect x="${x + 1}" y="${y + 12}" width="${BW - 2}" height="${BH}" rx="8"/><text x="${x + BW / 2}" y="${y + 40}" text-anchor="middle">${t}</text></g>`).join("");
+  X.map(([a, b]) => `<path class="x" d="M${N[a][0] + 155} ${N[a][1] + 6 + BH}V${N[b][1] + 6}"/>`).join("") +
+  Object.entries(N).map(([id, [x, y, w, name, , fig, href]]) => {
+    const box = `<rect x="${x + 1}" y="${y + 6}" width="${w - 2}" height="${BH}" rx="8"/>`, ty = y + 34;
+    return href ? `<a class="n" data-id="${id}" href="${href}" aria-label="${esc(`${name}, ${fig}`)}">${box}<text x="${x + 18}" y="${ty}">${esc(name)}</text><text class="v num" x="${x + w - 18}" y="${ty}" text-anchor="end">${esc(fig)}</text></a>`
+      : `<g class="n" data-id="${id}" tabindex="0" role="button" aria-label="${esc(name)}">${box}<text x="${x + w / 2}" y="${ty}" text-anchor="middle">${esc(name)}</text></g>`;
+  }).join("");
 function pick(id) {
   document.querySelectorAll("#map .n").forEach((g) => g.classList.toggle("on", g.dataset.id === id));
   document.querySelectorAll("#map path:not(.x)").forEach((p) => p.classList.toggle("on", p.dataset.a === id || p.dataset.b === id));
-  const [, , t, text, href] = N[id]; $("node").innerHTML = `<h3>${t}</h3><p class="muted">${text}</p>${href ? `<a href="${href}">Open ${t}</a>` : ""}`;
+  $("node").innerHTML = `<b>${esc(N[id][3])}.</b> ${esc(N[id][4])}`;
 }
-$("map").addEventListener("click", (e) => { const g = e.target.closest(".n"); if (g) pick(g.dataset.id); });
-$("map").addEventListener("keydown", (e) => { const g = e.target.closest(".n"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(g.dataset.id); } });
-pick("np");
-const box = document.querySelector(".arch-scroll"); box.scrollLeft = (box.scrollWidth - box.clientWidth) * .72;
+for (const on of ["pointerover", "focusin", "click"]) $("map").addEventListener(on, (e) => { const g = e.target.closest(".n"); if (g) pick(g.dataset.id); });
+pick("next-purchase");
+$("stack").innerHTML = `<div class="two"><div class="box">${N.sim[3]}</div><div class="box">${N.uk[3]}</div></div><i></i><div class="box">DuckDB</div><i></i>
+  <div class="seven">${P.map((id) => `<a href="${N[id][6]}">${esc(N[id][3])}<b class="num">${esc(N[id][5])}</b></a>`).join("")}</div><i></i><div class="box">FastAPI</div>`;
 </script>
 </body>
 </html>

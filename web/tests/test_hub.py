@@ -47,3 +47,18 @@ def test_home_figures_match_the_products():
 def test_every_product_is_linked_without_javascript():
     html = client.get("/").text
     assert all(f'href="/{p["slug"]}/"' in html for p in client.get("/api/products").json())
+
+
+def test_the_calls_i_made_match_the_products():
+    html = client.get("/").text
+    real = client.get("/api/next-purchase/real").json()["retail"]
+    back = client.get("/api/next-purchase/metrics").json()["backtest"]
+    also = client.get("/api/also-bought/metrics").json()["holdout"]
+    for text in (f"£{(real['due_value'] - real['on_time']) / 1e6:.2f}M headline", f"{back['hit_rate_at_n']:.1%}<", f"list gets {back['popularity_baseline']:.1%}",
+                 f"{also['hit_rate_at_n']:.1%} of the time", f"list gets {also['bestseller_baseline']:.1%}"):
+        assert text in html, text
+    board = client.get("/api/demand-forecast/leaderboard").json()
+    error = {(r["division"], r["model"]): r["selection_wape"] for r in board}
+    single = {r["division"]: r["model"] for r in board if r["published"]}
+    wins = sum(m in ("boost", "forest") and error[d, m] < error[d, "stack"] for d, m in single.items())
+    assert f">{wins} of {len(single)}<" in html

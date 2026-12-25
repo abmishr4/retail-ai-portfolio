@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demand forecast</title><link rel="stylesheet" href="/static/css/theme.css">
+<style>.card{margin:1rem 0;overflow:auto}select,button{max-width:100%;padding:.6rem;border-radius:.6rem;font:inherit}nav.controls{display:flex;flex-wrap:wrap;gap:.5rem}.chart{min-width:0}h1{line-height:1.15}.table-wrap{overflow:auto}button[aria-pressed=true]{outline:2px solid #14b8a6}</style>
+<div id="suite-nav" data-active="demand-forecast"></div><main class="wrap"><h1>Demand forecast</h1>
+<p>Daily sales across stores and online · Stacked forecast</p><select id="division" aria-label="Division"></select>
+<section class="card"><h2>Sales outlook</h2><div class="chart" id="trend"></div>Shading uses the 90th percentile of absolute backtest errors.</section>
+<section class="card"><h2>Eight-week backtest</h2><div id="scores"></div></section>
+<section class="card"><h2>Top drivers · boosted model</h2><div class="chart" id="bars"></div></section>
+<section class="card"><h2>Four-week class outlook</h2><p>Peak weeks exceed the trailing eight-week average by more than 25%.</p><div id="classes"></div></section>
+<p id="error" role="alert"></p></main>
+<script src="/static/js/ui.js"></script><script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+UI.init()
+const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/demand-forecast/'+p)
+const table=(cols,rows)=>UI.table(cols.map(([key,label,fmt,html])=>({key,label,fmt,html,num:!!fmt})),rows,{maxHeight:440})
+function options(id,values){$(id).replaceChildren(...values.map(v=>new Option(v,v)))}
+window.onunhandledrejection=e=>$('error').textContent=e.reason.message
+function chart({actual,forecast},test=[]){
+ const line=(rows,key,name,extra={})=>({x:rows.map(r=>r.date),y:rows.map(r=>r[key]),name,mode:'lines',...extra})
+ const traces=[line(actual,'actual','Actual'),line(forecast,'lower','Lower',{line:{width:0},showlegend:false}),
+ line(forecast,'upper','Error band',{line:{width:0},fill:'tonexty',fillcolor:'rgba(20,184,166,.2)'}),
+ line(forecast,'forecast','Forecast',{line:{color:'#14b8a6'}})]
+ if(test.length)traces.push(line(test,'stack','Backtest',{line:{dash:'dot',color:'#e79439'}}))
+ UI.plot($('trend'),traces,{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
+}
+async function draw(){
+ const d=$('division').value,k=encodeURIComponent(d)
+ const [series,test,board,imp,rows]=await Promise.all(['forecast/'+k,'backtest/'+k,'leaderboard','importance','class-outlook'].map(get))
+ if(d!==$('division').value)return
+ chart(series,test)
+ $('scores').innerHTML=table([['model','Model'],...['wape','mape','bias'].map(k=>[k,k.toUpperCase(),v=>F.pct(v,2)])],board.filter(r=>r.division===d).sort((a,b)=>a.wape-b.wape))
+ const drivers=Object.entries(imp[d]).sort((a,b)=>a[1]-b[1]).slice(-8)
+ UI.plot($('bars'),[{type:'bar',orientation:'h',x:drivers.map(r=>r[1]),y:drivers.map(r=>r[0])}],{xaxis:{tickformat:'.0%'},yaxis:{automargin:true}})
+ $('classes').innerHTML=table([['week_end','Week ending',v=>v.slice(0,10)],['class_name','Class'],['peak','Signal',v=>v?'<span class="badge">Peak</span>':'',true],['forecast','Sales',v=>F.money(v)],['weeks_supply','Supply',v=>'<span class="badge">'+F.count(v)+' wk</span>',true],['planned','vs plan',(v,r)=>F.change(v?r.forecast/v-1:null)],['ly','vs LY',(v,r)=>F.change(r.forecast/v-1)]],rows.filter(r=>r.division===d))
+}
+get('divisions').then(ds=>{options('division',ds);$('division').onchange=draw;return draw()})
+</script></html>

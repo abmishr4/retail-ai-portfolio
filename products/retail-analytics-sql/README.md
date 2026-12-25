@@ -1,0 +1,36 @@
+# Retail analytics SQL
+
+Review fiscal performance, gaps in online availability and fulfillment exceptions. Run `python tools/run_pipelines.py analytics_sql` and `python -m pytest products/retail-analytics-sql`. Open /analytics/ to inspect each report and its SQL.
+
+```mermaid
+flowchart LR
+    Calendar --> DuckDB
+    Orders --> DuckDB
+    Inventory --> DuckDB
+    Catalog --> DuckDB
+    Shipments --> DuckDB
+    DuckDB --> Parquet --> API --> Dashboard
+    DuckDB --> Checks
+    SQL --> DuckDB
+    SQL --> Dashboard
+```
+
+## Reporting choices
+
+- Bind the simulator as-of date to each query. Yesterday ends one day earlier. Fiscal periods run through the as-of date. Each day maps to its fiscal LY date. Grouping sets separate enterprise totals, daily trends and department by source. Traffic joins only contribute to enterprise totals. Conversion and margin rate use sums.
+- Rank stocked, active offline SKUs by 90-day store revenue times the class online-to-store sales ratio. Vendor items and items with clearance activity have distinct review queues. This estimate ignores substitution and channel-specific pricing.
+- Compare eight fiscal order weeks for store nodes. Aggregate short units over allocated units before ranking. Inventory exceptions count inventory not found. The dashboard shows up to twenty items with short units per store.
+- Keep fourteen fiscal order weeks by hierarchy, status, fulfillment type and node in Parquet. The chart aggregates across statuses and nodes. Cancellations retain their allocations.
+
+## Evaluation through 2026-11-28
+
+|Check|Result|
+|---|---|
+|Eligible planted styles found|45 of 45, 100% recall|
+|Flagged styles planted|45 of 45, 100% precision across 209 SKU rows|
+|Hotspots among top five|4 of 5, store 124 had closed|
+|Enterprise sales|All ten period and vintage totals within zero cents|
+|Coverage and units|Matched TY and LY day counts, no negative units|
+
+The production systems scheduled daily refreshes into reporting tables for operations and executive dashboards. Here a manual run replaces local files. The current stock snapshot cannot reconstruct past assortment states. Store rankings have no minimum volume filter.
+

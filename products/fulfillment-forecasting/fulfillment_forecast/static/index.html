@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shipment planning</title><link rel="stylesheet" href="/static/css/theme.css">
+<style>.card{margin:1rem 0;overflow:auto}select,button{max-width:100%;padding:.6rem;border-radius:.6rem;font:inherit}nav.controls{display:flex;flex-wrap:wrap;gap:.5rem}.chart{min-width:0}h1{line-height:1.15}.table-wrap{overflow:auto}button[aria-pressed=true]{outline:2px solid #14b8a6}</style>
+<div id="suite-nav" data-active="fulfillment-forecast"></div><main class="wrap"><h1>Shipment planning</h1>
+<p>Fulfilled units by ship date · Eight-week outlook</p>
+<nav class="controls" id="tabs"></nav><section class="card"><select id="picker" aria-label="Series"></select><div class="chart" id="trend"></div><p>Shading reflects historical absolute forecast errors.</p></section>
+<section class="card"><h2>Backtest · WAPE</h2><div id="board"></div></section>
+<section class="card"><h2>Stores by region</h2><p>Next eight weeks vs previous eight weeks. Select a store to inspect shipments.</p><div id="grid"></div></section>
+<section class="card"><h2>New stores</h2>Stores under a year old use a regional profile adjusted for size and time since opening.<p id="new"></p></section>
+<p id="error" role="alert"></p></main>
+<script src="/static/js/ui.js"></script><script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+UI.init()
+const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/fulfillment-forecast/'+p)
+const table=(cols,rows)=>UI.table(cols.map(([key,label,fmt,html])=>({key,label,fmt,html,num:!!fmt})),rows,{maxHeight:440})
+function options(id,values){$(id).replaceChildren(...values.map(v=>new Option(v,v)))}
+window.onunhandledrejection=e=>$('error').textContent=e.reason.message
+function chart({actual,forecast},test=[]){
+ const line=(rows,key,name,extra={})=>({x:rows.map(r=>r.date),y:rows.map(r=>r[key]),name,mode:'lines',...extra})
+ const traces=[line(actual,'actual','Actual'),line(forecast,'lower','Lower',{line:{width:0},showlegend:false}),
+ line(forecast,'upper','Error band',{line:{width:0},fill:'tonexty',fillcolor:'rgba(20,184,166,.2)'}),
+ line(forecast,'forecast','Forecast',{line:{color:'#14b8a6'}})]
+ if(test.length)traces.push(line(test,'stack','Backtest',{line:{dash:'dot',color:'#e79439'}}))
+ UI.plot($('trend'),traces,{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
+}
+let level='chain'
+async function draw(){
+ const key=new URLSearchParams({level,series_id:$('picker').value})
+ const data=await get('forecast?'+key)
+ if(key.get('level')===level&&key.get('series_id')===$('picker').value)chart(data)
+}
+async function selectLevel(l,id){
+ level=l
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===l)
+ const series=await get('series?level='+l)
+ if(l!==level)return
+ options('picker',series)
+ if(id)$('picker').value=id
+ await draw()
+}
+$('picker').onchange=draw
+Promise.all(['levels','leaderboard','stores'].map(get)).then(([levels,board,stores])=>{
+ for(const l of levels){
+  const b=document.createElement('button');b.className='btn';b.textContent=l;b.onclick=()=>selectLevel(l);$('tabs').append(b)
+ }
+ $('board').innerHTML=table([['level','Level'],['naive','Seasonal',v=>F.pct(v,2)],['stack','Stack',v=>F.pct(v,2)]],board)
+ $('new').textContent=stores.filter(s=>s.method==='gated_profile').map(s=>s.series_id).join(', ')||'All active stores have a full year of history.'
+ for(const region of new Set(stores.map(s=>s.region))){
+  const title=document.createElement('h3');title.textContent=region;$('grid').append(title)
+  const group=document.createElement('div');group.style='display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.5rem';$('grid').append(group)
+  for(const s of stores.filter(s=>s.region===region)){
+   const b=document.createElement('button')
+   b.style='cursor:pointer;color:inherit;border:1px solid currentColor;background:'+(s.change>=0?'#14b8a62b':'#f59e0b30')
+   b.textContent=s.series_id+' · '+F.change(s.change)
+   b.onclick=()=>{selectLevel('store',s.series_id);$('tabs').scrollIntoView()}
+   group.append(b)
+  }
+ }
+ return selectLevel(level)
+})
+</script></html>

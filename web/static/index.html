@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail AI Portfolio · Abhishek Mishra</title>
+<meta name="description" content="Seven production retail AI systems, rebuilt at demo scale on a synthetic retailer: an analyst agent, recommenders, ranking, forecasting and analytics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/theme.css">
+<style>
+  .hero { padding: 64px 0 30px; }
+  .hero h1 { font-size: clamp(2rem, 4.4vw, 3.1rem); max-width: 860px; }
+  .hero h1 .grad { background: linear-gradient(90deg, var(--c1), var(--c5) 55%, var(--c4)); -webkit-background-clip: text;
+                   background-clip: text; color: transparent; }
+  .hero .lede { font-size: 1.12rem; color: var(--text-2); max-width: 760px; margin: 14px 0 22px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 28px; }
+  .kpi { border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 1.3rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: .78rem; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .product { display: flex; flex-direction: column; gap: 10px; transition: transform .15s, border-color .15s; scroll-margin-top: 80px; }
+  .product:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+  .product .top { display: flex; align-items: center; gap: 8px; }
+  .product ul { margin: 0; padding-left: 18px; color: var(--text-2); font-size: .88rem; }
+  .product ul li { margin: 3px 0; }
+  .product .prod { font-size: .82rem; color: var(--text-3); border-top: 1px dashed var(--border); padding-top: 10px; }
+  .product .stack { display: flex; gap: 6px; flex-wrap: wrap; }
+  .product .cta { margin-top: auto; }
+  .principles .card h3 { font-size: 1rem; }
+  .flow { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+  .flow .step { flex: 1 1 150px; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 12px; }
+  .flow .step b { display: block; font-size: .9rem; } .flow .step span { font-size: .8rem; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div id="suite-nav"></div>
+
+<header class="hero"><div class="wrap">
+  <span class="badge accent"><span class="dot"></span>Public, demo-scale rebuilds of production systems</span>
+  <h1 style="margin-top:14px">Seven retail AI products, <span class="grad">rebuilt so you can try them.</span></h1>
+  <p class="lede">I design and ship decision systems for omnichannel retail: a conversational analyst agent, recommendation and
+    ranking engines, demand and fulfillment forecasting, and the SQL reporting underneath. The originals run on proprietary data.
+    These rebuilds keep the architecture and the hard parts, and run on one synthetic retailer built for this portfolio.</p>
+  <div class="row">
+    <a class="btn" href="#products">Explore the products</a>
+    <a class="btn ghost" href="https://github.com/abmishr4/retail-ai-portfolio" target="_blank" rel="noopener">View the code</a>
+  </div>
+  <div class="kpis" id="kpis">
+    <div class="kpi"><span>Products</span><b>7</b></div>
+    <div class="kpi"><span>Stores</span><b class="skeleton">&nbsp;</b></div>
+    <div class="kpi"><span>Customers</span><b class="skeleton">&nbsp;</b></div>
+    <div class="kpi"><span>Order lines</span><b class="skeleton">&nbsp;</b></div>
+    <div class="kpi"><span>Data as of</span><b class="skeleton">&nbsp;</b></div>
+  </div>
+</div></header>
+
+<section id="products"><div class="wrap">
+  <div class="row" style="margin-bottom:14px"><h2 style="margin:0">The products</h2><div class="spacer"></div>
+    <span class="faint small">Each one is a rebuild of a system I built and ran in production.</span></div>
+  <div class="grid cols-3" id="product-grid"></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How they fit together</h2>
+  <p class="muted" style="max-width:780px">Like the production stack, batch pipelines feed a serving layer, and the products feed each other:
+    the also-bought graph powers next-purchase complements, and the demand forecast is an input to the fulfillment forecast.</p>
+  <div class="flow" style="margin-top:14px">
+    <div class="step"><b>Synthetic retailer</b><span>Seeded generator: 60 stores, 60K customers, 4 years, 19 tables</span></div>
+    <div class="step"><b>Batch pipelines</b><span>Forecast training, recommendation scoring, SQL reports</span></div>
+    <div class="step"><b>Artifacts</b><span>Versioned outputs with evaluation metrics</span></div>
+    <div class="step"><b>FastAPI serving</b><span>One container, one JSON API per product</span></div>
+    <div class="step"><b>Product UIs</b><span>Chat, dashboards, explainers. Same design system throughout</span></div>
+  </div>
+</div></section>
+
+<section class="principles"><div class="wrap">
+  <h2>What I care about, in code</h2>
+  <div class="grid cols-4" style="margin-top:12px">
+    <div class="card flat"><h3>Correct numbers first</h3><p class="muted small">Ratios are computed from sums, comparisons use the fiscal calendar, and a validator reconciles figures before they are shown.</p></div>
+    <div class="card flat"><h3>Statistics apart from business rules</h3><p class="muted small">Relevance comes from data; eligibility, inventory and merchandising rules sit in their own layer and can change independently.</p></div>
+    <div class="card flat"><h3>The LLM is optional</h3><p class="muted small">Every model call has a deterministic fallback. The demos run fully without an API key; the LLM only improves wording and parsing.</p></div>
+    <div class="card flat"><h3>Evaluated against known truth</h3><p class="muted small">The synthetic retailer has planted patterns. Each product is scored on whether it recovers them, so the claims are checkable.</p></div>
+  </div>
+  <div class="callout" style="margin-top:18px">All data here is synthetic and every name is fictional. No employer data, code, schemas or business rules
+    are included. Hosted on a free tier, so the first visit after a quiet spell can take up to a minute to wake.</div>
+</div></section>
+
+<footer class="site"><div class="wrap row">
+  <span>Abhishek Mishra · <a href="https://www.linkedin.com/in/abmishr4/" target="_blank" rel="noopener">LinkedIn</a> ·
+    <a href="https://github.com/abmishr4/retail-ai-portfolio" target="_blank" rel="noopener">GitHub</a></span>
+  <span class="spacer"></span><span id="asof"></span>
+</div></footer>
+
+<script src="/static/js/ui.js"></script>
+<script>
+UI.init();
+const KIND_BADGE = { Agent: "accent", Recommender: "pos", Ranking: "warn", Forecasting: "", Analytics: "" };
+
+(async () => {
+  const products = await UI.api("/api/products");
+  document.getElementById("product-grid").innerHTML = products.map((p) => `
+    <article class="card product fade-in" id="${p.slug}">
+      <div class="top"><span class="badge ${KIND_BADGE[p.kind] ?? ""}">${UI.esc(p.kind)}</span><span class="spacer"></span>
+        ${p.live ? '<span class="badge pos"><span class="dot"></span>Live</span>' : '<span class="badge">In build</span>'}</div>
+      <h3>${UI.esc(p.title)}</h3>
+      <p class="muted small" style="margin:0">${UI.esc(p.tagline)}</p>
+      <ul>${p.highlights.map((h) => `<li>${UI.esc(h)}</li>`).join("")}</ul>
+      <div class="stack">${p.stack.map((s) => `<span class="badge">${UI.esc(s)}</span>`).join("")}</div>
+      <div class="prod">${UI.esc(p.production)}</div>
+      <div class="cta">${p.live ? `<a class="btn" href="/${p.slug}/">Open demo →</a>` : `<button class="btn ghost" disabled>Coming soon</button>`}</div>
+    </article>`).join("");
+
+  try {
+    const m = await UI.api("/api/meta");
+    const vals = [7, UI.fmt.count(m.stats.stores), UI.fmt.count(m.stats.customers), UI.fmt.count(m.rows.fact_order_lines),
+      new Date(m.as_of_date + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })];
+    document.querySelectorAll("#kpis .kpi b").forEach((b, i) => { b.classList.remove("skeleton"); b.textContent = vals[i]; });
+    document.getElementById("asof").textContent = `Synthetic data as of ${m.as_of_date}`;
+  } catch (e) { console.warn(e); }
+})();
+</script>
+</body>
+</html>

@@ -5,20 +5,23 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .pytest_cache/
+.ruff_cache/
 
-# --- OS ---
+# --- OS / editors ---
 .DS_Store
+Thumbs.db
 
 # --- Secrets (NEVER commit) ---
 .env
+.env.*
 .streamlit/secrets.toml
 
-# --- Data ---
-# Raw source files are NOT committed (large, and reproducible from the public UCI page).
-projects/*/data/raw/
-projects/*/data/tmp/
-projects/*/artifacts/tmp/
+# --- Private leak denylist (employer-specific terms; local only) ---
+.leak-denylist
 
-# IMPORTANT: projects/*/data/processed/ is intentionally NOT ignored.
-# The small parquet artifacts there MUST be committed so the deployed
-# Streamlit Cloud app has data to read (it never sees the raw Excel).
+# --- Generated data and pipeline outputs (rebuilt deterministically) ---
+/data/
+/artifacts/
+
+# --- Archived Streamlit apps keep their committed parquet for history ---
+archive/*/data/raw/

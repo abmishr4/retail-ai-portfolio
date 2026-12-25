@@ -1,0 +1,33 @@
+[project]
+name = "retail-ai-portfolio"
+version = "2.0.0"
+description = "Public, scaled-down versions of production retail AI products, on a synthetic retailer."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = [
+    "packages/retail_sim",
+    "packages/retail_core",
+    "web",
+    "products/retail-analyst-agent",
+    "products/also-bought-recs",
+    "products/next-purchase-recs",
+    "products/category-search-ranking",
+    "products/demand-forecasting",
+    "products/fulfillment-forecasting",
+    "products/retail-analytics-sql",
+]
+testpaths = ["packages", "products", "web"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["archive"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["retail_sim", "retail_core", "app", "analyst_agent", "also_bought", "next_purchase", "catsearch_rank", "demand_forecast", "fulfillment_forecast", "analytics_sql"]

@@ -1,0 +1,70 @@
+"""Portfolio hub: one FastAPI app serving every product."""
+from __future__ import annotations
+
+import importlib
+import logging
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from retail_core import db
+
+from .registry import PRODUCTS
+
+log = logging.getLogger("hub")
+WEB = Path(__file__).resolve().parents[1]
+REPO = WEB.parent
+
+app = FastAPI(title="Retail AI Portfolio", version="2.0.0", docs_url="/api/docs", redoc_url=None)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
+
+
+def _mount_products() -> None:
+    for p in PRODUCTS:
+        try:
+            api = importlib.import_module(f"{p.package}.api")
+        except ModuleNotFoundError as e:
+            if p.package not in str(e):
+                log.exception("product %s failed to import", p.slug)
+            continue
+        app.include_router(api.router, prefix=f"/api/{p.slug}", tags=[p.title])
+        static = REPO / "products" / p.folder / p.package / "static"
+        if (static / "index.html").exists():
+            app.mount(f"/{p.slug}", StaticFiles(directory=static, html=True), name=p.slug)
+            p.live = True
+
+
+_mount_products()
+
+
+@app.get("/healthz")
+def healthz():
+    return {"ok": True, "as_of_date": db.as_of_date().isoformat(), "live": [p.slug for p in PRODUCTS if p.live]}
+
+
+@app.get("/api/products")
+def products():
+    return [p.as_dict() for p in PRODUCTS]
+
+
+@app.get("/api/meta")
+def meta():
+    m = db.manifest()
+    stats = db.query("""
+        select count(distinct style_id) styles, count(*) skus,
+               (select count(*) from dim_store) stores, (select count(*) from dim_customer) customers,
+               (select sum(sales) from fact_order_lines l join dim_calendar c on c.date = l.order_date
+                  where c.fiscal_year = (select max(fiscal_year) - 1 from dim_calendar
+                                         where date <= (select max(order_date) from fact_order_lines))) last_fy_sales
+        from dim_product""").iloc[0].to_dict()
+    return JSONResponse({"as_of_date": m["as_of_date"], "rows": m["rows"],
+                         "stats": {k: float(v) for k, v in stats.items()}})
+
+
+@app.get("/", response_class=HTMLResponse)
+def landing():
+    return FileResponse(WEB / "static" / "index.html")

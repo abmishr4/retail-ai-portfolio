@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main, portfolio-rebuild]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Leak scan (generic patterns; the private denylist lives only on the author's machine)
+        run: python tools/leak_scan.py
+      - name: Lint
+        run: ruff check .
+      - name: Generate data
+        run: make data
+      - name: Pipelines
+        run: make pipelines
+      - name: Tests
+        run: make test

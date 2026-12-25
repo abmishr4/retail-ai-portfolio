@@ -1,0 +1,40 @@
+{
+  "title": "Online Retail II",
+  "authors": [
+    "Daqing Chen"
+  ],
+  "url": "https://doi.org/10.24432/C5CG6D",
+  "download": "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "changes": [
+    "Subtract exact overlap with multiplicity. Keep five-digit product codes with optional letters.",
+    "Require positive price and signed integer quantities (negative only for C invoices).",
+    "Reverse latest strictly earlier purchases by customer and stock code at purchase price. Ignore unmatched units.",
+    "Use most frequent whitespace-normalized name per code. Convert timestamps to calendar dates.",
+    "Wholesale proxy: median net units per order across all dates >= 500. Guests are retail."
+  ],
+  "rows": {
+    "Year 2009-2010": 525461,
+    "Year 2010-2011": 541910,
+    "cross_sheet_duplicates_removed": 22523,
+    "deduplicated": 1044848,
+    "product_codes": 1038855,
+    "positive_price": 1032917,
+    "valid_quantity": 1032917,
+    "purchases": 1014944,
+    "cancellations": 17973,
+    "unmatched_or_partial_cancellations": 2041,
+    "net_lines": 1008859
+  },
+  "currency": "GBP",
+  "orders": 39237,
+  "gross_units": 11221669,
+  "cancelled_units": 469881,
+  "unmatched_units": 17992,
+  "matched_units": 451889,
+  "units": 10769780,
+  "gross_sales": 19699768.84,
+  "reversed_sales": 732999.57,
+  "sales": 18966769.27
+}

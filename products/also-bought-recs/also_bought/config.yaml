@@ -1,0 +1,26 @@
+# Every tunable of the also-bought batch. Scoring and business rules are separate on purpose:
+# merchants change `rules` without re-arguing about the model, and vice versa.
+mining:
+  history_years: 3
+  max_basket_styles: 30      # very large baskets are bulk orders; their pairs are noise
+  min_co_count: 3
+scoring:                     # weights of the per-anchor normalised signals
+  weight_lift: 0.15
+  weight_confidence: 0.45
+  weight_co_count: 0.40
+  weight_class_prior: 0.15
+  min_lift: 1.0              # at or below chance a pair is not "bought together"
+rules:
+  n_recs: 12
+  price_ceiling_ratio: 1.5   # recommendation list price <= ratio x anchor list price
+  max_same_class: 3          # recommendations from the anchor's own class
+  brand_penalty: 0.04        # MMR-style: score lost per already-chosen item of the same brand
+fallback:
+  min_class_lift: 1.2        # a class is "complementary" when its basket lift clears this
+  per_class_candidates: 10
+  filtered_log_size: 15      # blocked candidates kept per anchor for the UI
+evaluation:
+  holdout_days: 56
+reasons:
+  frequent_min_orders: 40
+  often_min_orders: 10

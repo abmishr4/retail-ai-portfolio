@@ -61,3 +61,9 @@ def test_visitor_address_cannot_be_forged_on_cloud_run(monkeypatch):
     assert llm.visitor(forged, "10.0.0.1") == "10.0.0.1"  # not behind Google's proxy: ignore the header
     monkeypatch.setenv("K_SERVICE", "site")
     assert llm.visitor(forged, "10.0.0.1") == "9.9.9.9"
+
+
+def test_one_ipv6_connection_counts_as_one_visitor(monkeypatch):
+    monkeypatch.setenv("K_SERVICE", "site")
+    seen = {llm.visitor({"x-forwarded-for": a}, None) for a in ("2001:db8:1:2::1", "2001:db8:1:2:ffff::9")}
+    assert len(seen) == 1 and llm.visitor({"x-forwarded-for": "2001:db8:1:3::1"}, None) not in seen

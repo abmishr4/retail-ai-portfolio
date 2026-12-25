@@ -188,6 +188,7 @@ async function ask(text) {
   const on = renderer(box);
   try {
     const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text, session_id: session }) });
+    if (r.status === 429) return on.error({ text: (await r.json()).detail });
     if (!r.ok) throw new Error(r.status);
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) {

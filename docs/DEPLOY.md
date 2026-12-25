@@ -41,11 +41,14 @@ Vertex AI needs a paid billing account in a supported region. If Google refuses 
 |---|---|---|
 | `GOOGLE_CLOUD_PROJECT` | not set | Turns Gemini on |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Which model answers |
-| `LLM_PER_IP_PER_HOUR` | 30 | Questions one visitor can ask in an hour |
+| `LLM_PER_IP_PER_DAY` | 10 | Questions one visitor can put to Gemini in a day |
 | `LLM_DAILY_CAP` | 800 | Model calls a day |
 | `LLM_DAILY_USD` | 0.15 | Estimated spend a day, after which rules take over |
 
 The limits live in memory, so they start again when the service restarts, and calls already running can take the day slightly over. Set a spend cap on **Vertex AI** in Billing as the real ceiling.
+
+## What protects it
+`web/app/guard.py` limits each visitor to 12 questions, 180 API calls and 900 requests a minute, refuses bodies over 16 KB, and sets the browser security headers. Visitors can only read: there is no sign-in, upload or admin route. This slows abuse from a few addresses. It doesn't stop a large distributed attack, which would reach the spend cap and pause the site.
 
 ## Check it
 Open `/health` on the service URL. It should list all seven products under `live`. Then open each product from the landing page and make one real request in each, because a page can load while its API fails.

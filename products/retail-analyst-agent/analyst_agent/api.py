@@ -56,7 +56,7 @@ def warm() -> None:
 
 @router.get("/suggestions")
 def suggestions():
-    limits = (f"Gemini answers up to {llm.BUDGET.per_ip} questions an hour for each visitor, within a daily budget for the site. After that, rules answer."
+    limits = (f"Gemini answers up to {llm.BUDGET.per_ip} questions a day for each visitor, within a daily budget for the site. After that, rules answer. Questions go to Google, so leave out anything private."
               if llm.available() else "Rules answer every question, with no limit.")
     return {"items": answer.STARTERS, "as_of_date": db.as_of_date().isoformat(), "llm": llm.available(), "limits": limits}
 

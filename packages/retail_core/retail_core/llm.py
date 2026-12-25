@@ -11,13 +11,14 @@ the caller decides what to do. The demos never depend on the LLM.
 from __future__ import annotations
 
 import datetime as dt
+import ipaddress
 import json
 import logging
 import os
 import subprocess
 import threading
 import time
-from collections import defaultdict, deque
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -45,15 +46,15 @@ class LLMResult:
 
 
 class _Budget:
-    """Per-visitor hourly limit, a daily number of questions and a daily spend limit.
+    """Per-visitor daily limit, a daily number of questions and a daily spend limit.
 
     Kept in memory: the site runs as a single instance, and a restart only resets the day's count.
     The Google Cloud spend cap is the hard stop.
     """
 
-    def __init__(self, per_ip_per_hour: int = 30, daily_cap: int = 800, daily_usd: float = 0.15):
-        self.per_ip, self.cap, self.usd = per_ip_per_hour, daily_cap, daily_usd
-        self.hits: dict[str, deque] = defaultdict(deque)
+    def __init__(self, per_ip_per_day: int = 10, daily_cap: int = 800, daily_usd: float = 0.15):
+        self.per_ip, self.cap, self.usd = per_ip_per_day, daily_cap, daily_usd
+        self.hits: Counter = Counter()
         self.day, self.today, self.spent = "", 0, 0.0
         self.lock = threading.Lock()
 
@@ -66,12 +67,9 @@ class _Budget:
     def allow(self, ip: str) -> bool:
         with self.lock:
             self._roll()
-            now, q = time.time(), self.hits[ip]
-            while q and now - q[0] > 3600:
-                q.popleft()
-            if len(q) >= self.per_ip or self.today >= self.cap or self.spent >= self.usd:
+            if self.hits[ip] >= self.per_ip or self.today >= self.cap or self.spent >= self.usd:
                 return False
-            q.append(now)
+            self.hits[ip] += 1
             self.today += 1
             return True
 
@@ -86,7 +84,7 @@ class _Budget:
             return self.spent < self.usd
 
 
-BUDGET = _Budget(int(os.getenv("LLM_PER_IP_PER_HOUR", "30")), int(os.getenv("LLM_DAILY_CAP", "800")),
+BUDGET = _Budget(int(os.getenv("LLM_PER_IP_PER_DAY", "10")), int(os.getenv("LLM_DAILY_CAP", "800")),
                  float(os.getenv("LLM_DAILY_USD", "0.15")))
 _client = None
 _client_lock = threading.Lock()
@@ -99,7 +97,13 @@ def available() -> bool:
 def visitor(headers: Any, peer: str | None) -> str:
     """The visitor's address. Cloud Run appends the real one last; anything before it can be forged."""
     chain = [p.strip() for p in (headers.get("x-forwarded-for") or "").split(",") if p.strip()]
-    return chain[-1] if chain and os.getenv("K_SERVICE") else (peer or "unknown")
+    address = chain[-1] if chain and os.getenv("K_SERVICE") else (peer or "unknown")
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    # One IPv6 connection owns a whole /64 block, so count the block. Otherwise each request could use a new address.
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else address
 
 
 def _developer_credentials(gcloud: str):

@@ -67,8 +67,9 @@
         `<a class="${slug === active ? "active" : ""}" href="/${slug}/">${name}<span>${line}</span></a>`).join("")}</div></details>
       <a class="link opt" href="/#architecture">Architecture</a><a class="link opt" href="/#decisions">Decisions</a><a class="link opt" href="/#about">About</a>
       <a class="link opt" href="https://github.com/abmishr4/retail-ai-portfolio" target="_blank" rel="noopener">GitHub</a>
-      <button class="icon-btn" title="Switch light or dark" aria-label="Switch light or dark" onclick="UI.toggleTheme()">
+      <button class="icon-btn" title="Switch light or dark" aria-label="Switch light or dark" data-theme-toggle>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>`;
+    el.querySelector("[data-theme-toggle]").addEventListener("click", UI.toggleTheme);
     const menu = el.querySelector(".menu");
     document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
@@ -108,6 +109,8 @@
   const loadPlotly = () => plotly ||= window.Plotly ? Promise.resolve() : new Promise((ok, fail) => {
     const s = document.createElement("script");
     s.src = "https://cdn.plot.ly/plotly-2.35.2.min.js"; s.onload = ok;
+    // The browser refuses the file if its contents ever differ from the version checked here.
+    s.integrity = "sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7"; s.crossOrigin = "anonymous";
     s.onerror = () => { plotly = null; fail(new Error("chart library")); };
     document.head.append(s);
   });

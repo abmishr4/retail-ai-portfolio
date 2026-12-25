@@ -540,3 +540,9 @@ def test_moving_a_product_to_another_class_retires_saved_answers(monkeypatch):
     moved = "(select * replace (case when sku_id = (select min(sku_id) from dim_product) then 'Socks' else class_name end as class_name) from dim_product)"
     monkeypatch.setattr(saved_answers.db, "query", lambda sql: query(sql.replace("from dim_product", f"from {moved}")))
     assert saved_answers.fingerprint() != now
+
+
+def test_large_rate_changes_read_in_points():
+    from analyst_agent.agent import points
+    assert points("rose 2778 bps, then 2,778 basis points") == "rose 27.8 points, then 27.8 points"
+    assert points("up 148 bps to 41.0%, 1,200 orders") == "up 148 bps to 41.0%, 1,200 orders"

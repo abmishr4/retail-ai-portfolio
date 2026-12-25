@@ -19,6 +19,10 @@ flowchart LR
     SQL --> Dashboard
 ```
 
+## What the page leads with
+
+Reports are read by busy people, so the page opens with three problems, sized in dollars from the same data: products that sell in stores but are missing online, the online category losing the most against last year, and the stores that can't find items they are asked to pick. Any store with fewer than 200 allocated units is left out, because its rate is mostly luck. The amounts cover different periods, so they are never added up.
+
 ## Reporting choices
 
 - Bind the simulator as-of date to each query. "Yesterday" is the as-of date itself, the latest complete day, as in the rest of the suite. Fiscal periods run through the as-of date. Each day maps to its fiscal LY date. Grouping sets separate enterprise totals, daily trends and department by source. Traffic joins only contribute to enterprise totals. Conversion and margin rate use sums.
@@ -36,5 +40,5 @@ flowchart LR
 |Enterprise sales|All ten period and vintage totals within zero cents|
 |Coverage and units|Matched TY and LY day counts, no negative units|
 
-The production systems scheduled daily refreshes into reporting tables for operations and executive dashboards. Here a manual run replaces local files. The current stock snapshot cannot reconstruct past assortment states. Store rankings have no minimum volume filter.
+The production systems scheduled daily refreshes into reporting tables for operations and executive dashboards. Here a manual run replaces local files. The current stock snapshot cannot reconstruct past assortment states. The full store ranking has no minimum volume filter; the takeaway does.
 

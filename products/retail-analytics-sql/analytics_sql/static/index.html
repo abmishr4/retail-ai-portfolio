@@ -1,32 +1,103 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retail Analytics Reports</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Reports · Abhishek Mishra</title>
+<meta name="description" content="A weekly retail briefing that starts with three things to fix, each sized in dollars, with the SQL behind every report.">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css">
-<style>.card{margin:1rem 0;overflow:auto}main.wrap{padding-top:30px;padding-bottom:56px}main h1{line-height:1.15}.card h2{font-size:1.12rem}.card p,.note{color:var(--text-2);font-size:.88rem}select{max-width:100%;padding:.55rem .7rem;border-radius:10px;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border)}.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:14px 0}.pill[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}.chart{min-width:0}</style>
-<div id="suite-nav" data-active="analytics"></div><main class="wrap"><h1>Retail Analytics Reports</h1>
-<p class="muted">Four scheduled SQL reports of the kind that sit behind executive and operations dashboards. Open any report's query to see how it works.</p>
-<div class="controls" id="tabs"></div><p class="note" id="description"></p>
-<details class="card" id="source"><summary style="cursor:pointer">View SQL</summary><pre style="overflow:auto;max-height:420px;background:#102238;color:#eef2ff;padding:1rem"><code id="sql"></code></pre></details>
-<div id="report" aria-live="polite"></div>
-<p id="error" role="alert"></p></main>
+<style>
+  main section { padding: 56px 0; border-top: 1px solid var(--border); }
+  main section:first-child { border: 0; padding-top: 52px; }
+  .big { font-size: clamp(2.1rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -.04em; max-width: 19ch; margin: 0; text-wrap: balance; }
+  .big b { font-weight: 600; color: var(--accent); }
+  .lede { color: var(--text-2); font-size: 1.08rem; max-width: 58ch; margin: 16px 0 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  .fix { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.25fr); gap: 40px; padding: 38px 0; border-top: 1px solid var(--border); align-items: start; }
+  .fixes { margin-top: 46px; } .fix:last-child { padding-bottom: 0; }
+  .fix .amt { font-size: 2.5rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; } .fix:first-child .amt { color: var(--accent); }
+  .fix .amt + span { color: var(--text-2); font-size: .9rem; }
+  .fix h2 { font-size: 1.32rem; margin-bottom: 8px; text-wrap: balance; } .fix p { color: var(--text-2); }
+  .fix button, .fix .go { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; } .fix button:hover { text-decoration: underline; }
+  .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .shelf strong { display: block; font-weight: 500; font-size: .84rem; line-height: 1.35; margin-top: 7px; } .shelf span { font-size: .84rem; color: var(--text-2); }
+  .weeks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; height: 150px; align-items: end; }
+  .weeks div { display: flex; gap: 3px; align-items: end; height: 100%; } .weeks i { flex: 1; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--text) 17%, var(--bg)); } .weeks i + i { background: var(--accent); }
+  .key { display: flex; gap: 20px; font-size: .84rem; color: var(--text-2); margin-top: 10px; } .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: color-mix(in srgb, var(--text) 17%, var(--bg)); } .key .us i { background: var(--accent); }
+  .bars { display: grid; gap: 8px; } .bars div { display: grid; grid-template-columns: 140px 1fr 48px; gap: 12px; align-items: center; font-size: .9rem; }
+  .bars i { display: block; height: 18px; border-radius: 3px; background: var(--accent); } .bars .rest { color: var(--text-2); } .bars .rest i { background: color-mix(in srgb, var(--text) 17%, var(--bg)); } .bars span:last-child { text-align: right; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 26px; border-bottom: 1px solid var(--border); margin: 20px 0 26px; }
+  .tabs button { border: 0; background: none; font: inherit; color: var(--text-2); padding: 10px 0 12px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button[aria-pressed=true] { color: var(--text); font-weight: 600; border-color: var(--accent); }
+  .block { margin-top: 34px; } .block h3 { font-size: 1.15rem; margin-bottom: 12px; }
+  main select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; color: var(--text); background: var(--surface); max-width: 100%; margin: 0 0 14px 6px; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 26px 20px; margin-top: 8px; }
+  #tiles .tile { border: 0; background: none; padding: 0; }
+  details.more { margin-top: 30px; } details.more > summary { cursor: pointer; color: var(--accent); width: fit-content; }
+  details.more pre { overflow: auto; max-height: 420px; background: var(--surface-2); padding: 18px; border-radius: 8px; font-size: .84rem; } details.more pre b { color: var(--accent); font-weight: 500; }
+  @media (max-width: 960px) { .fix { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 32px 0; } }
+  @media (max-width: 620px) { main section { padding: 40px 0; } .shelf { grid-template-columns: 1fr 1fr; } .bars div { grid-template-columns: 118px 1fr 44px; } }
+</style>
+</head>
+<body>
+<div id="suite-nav" data-active="analytics"></div>
+<main class="wrap">
+  <section>
+    <h1 class="big">Three things to fix this week.</h1>
+    <p class="lede" id="lede">Four reports run on the data. This page reads them first and leads with the money.</p>
+    <div class="fixes" id="fixes"><div class="skeleton" style="height:320px"></div></div>
+  </section>
+  <section id="reports">
+    <h2>The reports behind it</h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="report" aria-live="polite"></div>
+    <details class="more" id="source"><summary>See the SQL</summary><pre><code id="sql"></code></pre></details>
+    <p id="error" class="neg" role="alert"></p>
+    <p class="small faint" style="margin-top:30px">Synthetic data. The retailer, its stores and its products are invented.</p>
+  </section>
+</main>
 <script src="/static/js/ui.js"></script>
 <script>
 UI.init()
-const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/analytics/'+p)
-const table=(cols,rows)=>UI.table(cols.map(([key,label,fmt,html])=>({key,label,fmt,html,num:!!fmt&&key!=='week_end'})),rows,{maxHeight:440})
-function options(id,values){$(id).replaceChildren(...values.map(v=>new Option(v,v)))}
-window.onunhandledrejection=e=>$('error').textContent='This page could not load its data. Run the pipeline first, then reload.'
+const $=id=>document.getElementById(id), F=UI.fmt, esc=UI.esc, get=p=>UI.api('/api/analytics/'+p)
+const usd=x=>x>=1e4?`$${Math.round(x/1e3)}K`:`$${Math.round(x).toLocaleString()}`
+const plain=n=>n.replace(/ [A-Z]{2}\d+$/,'')
+window.onunhandledrejection=()=>$('error').textContent='This page could not load its data. Run the pipeline first, then reload.'
 
-const names={'scorecard':'Scorecard','assortment-gaps':'Assortment gaps','short-picks':'Short picks','allocation':'Allocation'}
+/* ---- three takeaways ---- */
+function fixes(t){
+ const g=t.missing_online,f=t.falling,s=t.short_picks,top=Math.max(...f.weekly.flatMap(w=>[w.ly,w.ty])),worst=s.stores[0].rate
+ const volume=Math.abs(f.units_change)>=Math.abs(f.price_change)
+ $('lede').textContent=`The first is worth about ${usd(g.value)}. Four reports run on this demo retailer's data, and this page leads with what they found on ${new Date(t.as_of+'T00:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'})}.`
+ const fix=(amt,when,title,text,visual,more)=>`<div class="fix"><div><div class="amt num">${amt}</div><span>${when}</span></div><div><h2>${title}</h2><p>${text}</p>${more}</div><div>${visual}</div></div>`
+ $('fixes').innerHTML=
+ fix(usd(g.value),`missed in ${g.days} days`,`Put ${g.products} products back on the website`,'They sell in stores and there is stock, but nobody can buy them online.',
+  `<div class="shelf">${g.top.map(p=>`<div>${UI.pic(p.class_name)}<strong>${esc(plain(p.style_name))}</strong><span class="num">${usd(p.missed_sales)}</span></div>`).join('')}</div>`,`<button data-open="assortment-gaps">See all ${g.products}</button>`)+
+ fix(usd(f.value),`lost in ${f.days/7} weeks`,`Find out why online ${esc(f.class_name.toLowerCase())} fell ${F.pct(-f.change,0)}`,
+  volume?`Mostly fewer sales, not lower prices: units are down ${F.pct(-f.units_change,0)} and the average price ${F.pct(Math.abs(f.price_change),0)}.`:`Mostly price: the average is down ${F.pct(-f.price_change,0)} and units ${F.pct(Math.abs(f.units_change),0)}.`,
+  `<div class="weeks" role="img" aria-label="Weekly online sales, last year and this year">${f.weekly.map(w=>`<div title="${usd(w.ly)} last year, ${usd(w.ty)} this year"><i style="height:${100*w.ly/top}%"></i><i style="height:${100*w.ty/top}%"></i></div>`).join('')}</div>
+  <div class="key"><span><i></i>Last year</span><span class="us"><i></i>This year</span></div>`,`<a class="go" href="/analyst/">Ask the Analyst Agent why</a>`)+
+ fix(usd(s.value),`not found in ${s.weeks} weeks`,`Check the shelves in ${s.stores.length} stores`,`Staff there can't find ${F.pct(s.rate,0)} of the online items they're asked to pick. Everywhere else it is ${F.pct(s.rest_rate,0)}.`,
+  `<div class="bars">${s.stores.map(r=>[r.store_name,r.rate,'']).concat([['Everywhere else',s.rest_rate,'rest']]).map(([n,v,c])=>`<div class="${c}"><span>${esc(n)}</span><i style="width:${100*v/worst}%"></i><span class="num">${F.pct(v,0)}</span></div>`).join('')}</div>`,`<button data-open="short-picks">See every store</button>`)
+}
+get('takeaways').then(fixes)
+
+/* ---- reports ---- */
+const table=(cols,rows)=>UI.table(cols.map(([key,label,fmt,html])=>({key,label,fmt,html,num:!!fmt&&key!=='week_end'})),rows,{maxHeight:440})
+const names={'scorecard':'The numbers','assortment-gaps':'Missing online','short-picks':'Short picks','allocation':'Fulfillment mix'}
 const money=v=>F.money(v),count=v=>F.count(v),pct=v=>F.pct(v,2)
-const card=(heading,body)=>'<section class="card"><h2>'+heading+'</h2>'+body+'</section>'
+const card=(heading,body)=>'<div class="block"><h3>'+heading+'</h3>'+body+'</div>'
 const plot='<div class="chart" id="plot"></div>'
 const units=[['allocated','Allocated',count],['fulfilled','Fulfilled',count],['short_units','Short',count]]
 const put=html=>$('report').innerHTML=html
 
+const PERIOD={Yesterday:'Latest day',WTD:'Week to date',MTD:'Month to date',QTD:'Quarter to date',YTD:'Year to date'}
 const CH={STORE:'Stores',ONLINE:'Online'},FT={SHIP_TO_HOME:'Ship to home',BOPIS:'Store pickup',SHIP_FROM_STORE:'Ship from store',DROP_SHIP:'Drop ship'}
 function scorecard(d){
- put('<label>Period <select id="period"></select></label><div style="margin-top:1rem"><div id="tiles"></div></div>'+card('Enterprise sales · fiscal year to date',plot)+card('Department demand by source','<div id="departments"></div>'))
- options('period',['Yesterday','WTD','MTD','QTD','YTD'])
+ put('<label>Period <select id="period"></select></label><div id="tiles"></div>'+card('Daily sales, fiscal year to date',plot)+card('Departments by channel','<div id="departments"></div>'))
+ $('period').replaceChildren(...Object.entries(PERIOD).map(([v,l])=>new Option(l,v)))
  function refresh(){
   const p=$('period').value
   const find=v=>d.totals.find(r=>r.period===p&&r.vintage===v)
@@ -42,26 +113,26 @@ function scorecard(d){
  $('period').onchange=refresh;refresh()
  UI.plot($('plot'),['TY','LY'].map(name=>{
   const rows=d.trend.filter(r=>r.vintage===name)
-  return {name:name==='TY'?'This year':'Last year',x:rows.map(r=>r.trend_date),y:rows.map(r=>r.enterprise),mode:'lines',line:name==='TY'?{color:UI.cssVar('--c1'),width:2}:{color:UI.cssVar('--c7'),width:1.3,dash:'dot'}}
+  return {name:name==='TY'?'This year':'Last year',x:rows.map(r=>r.trend_date),y:rows.map(r=>r.enterprise),mode:'lines',line:name==='TY'?{color:UI.cssVar('--accent'),width:2}:{color:UI.cssVar('--c7'),width:1.3,dash:'dot'}}
  }))
 }
 function gaps(d){
- put(card('Estimated missed online sales · last 90 days',table([['class_name','Class'],['skus','SKUs',count],['missed_sales','Opportunity',money]],d.summary))+
- card('Prioritized worklist','<p>Store sales × class online-to-store sales ratio. Review vendor and clearance items separately.</p>'+table([['priority','Rank',count],['queue','Queue'],['sku_id','SKU'],['style_name','Style'],['stock','On hand',count],['store_sales','Store sales',money],['missed_sales','Estimate',money]],d.items)))
+ put(card('Missed online sales by class, last 90 days',table([['class_name','Class'],['skus','SKUs',count],['missed_sales','Opportunity',money]],d.summary))+
+ card('Worklist, biggest first','<p>Store sales × class online-to-store sales ratio. Review vendor and clearance items separately.</p>'+table([['priority','Rank',count],['queue','Queue'],['sku_id','SKU'],['style_name','Style'],['stock','On hand',count],['store_sales','Store sales',money],['missed_sales','Estimate',money]],d.items)))
 }
 function picks(d){
- put(card('Store short-pick rate · eight weeks',plot+table([['store_name','Store'],...units,['inventory_short','Inventory missing',count],['rate','Rate',pct],['ly_rate','LY rate',pct]],d.stores))+
+ put(card('Share of units not found, by store, last eight weeks',plot+table([['store_name','Store'],...units,['inventory_short','Inventory missing',count],['rate','Rate',pct],['ly_rate','LY rate',pct]],d.stores))+
  card('Top items by short units','<label>Store <select id="store"></select></label><div id="items"></div>'))
  $('store').replaceChildren(...d.stores.map(r=>new Option(r.store_name,r.store_id)))
  function refresh(){
   $('items').innerHTML=table([['sku_id','SKU'],...units,['inventory_short','Inventory missing',count],['ly_short_units','LY short',count]],d.items.filter(r=>String(r.store_id)===$('store').value))
  }
  $('store').onchange=refresh;refresh()
- UI.plot($('plot'),[{type:'bar',x:d.stores.map(r=>r.store_name),y:d.stores.map(r=>r.rate)}],{yaxis:{tickformat:'.0%'},xaxis:{type:'category',automargin:true}}).then(el=>el.on?.('plotly_click',e=>{$('store').selectedIndex=e.points[0].pointNumber;refresh()}))
+ UI.plot($('plot'),[{type:'bar',marker:{color:UI.cssVar('--accent')},x:d.stores.map(r=>r.store_name),y:d.stores.map(r=>r.rate)}],{yaxis:{tickformat:'.0%'},xaxis:{type:'category',automargin:true}}).then(el=>el.on?.('plotly_click',e=>{$('store').selectedIndex=e.points[0].pointNumber;refresh()}))
 }
 function allocation(d){
  d=d.map(r=>({...r,fulfillment_type:FT[r.fulfillment_type]||r.fulfillment_type,week_end:r.week_end.slice(0,10)}))
- put(card('Allocated units by fiscal week',plot)+card('Fulfillment detail',table([['week_end','Week ending',v=>v.slice(0,10)],['fulfillment_type','Type'],...units],d)))
+ put(card('Units sent to each fulfillment type, by week',plot)+card('Detail',table([['week_end','Week ending',v=>v.slice(0,10)],['fulfillment_type','Type'],...units],d)))
  UI.plot($('plot'),Array.from(new Set(d.map(r=>r.fulfillment_type)),name=>{
   const rows=d.filter(r=>r.fulfillment_type===name)
   return {type:'bar',name,x:rows.map(r=>r.week_end),y:rows.map(r=>r.allocated)}
@@ -72,19 +143,19 @@ get('reports').then(catalog=>{
  async function openTab(key){
   current=key
   $('source').open=false
-  $('description').textContent=catalog[key]
-  $('sql').textContent=''
-  put('Loading…')
-  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===names[key])
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.key===key)
   const [data,sql]=await Promise.all([get(key+(key==='assortment-gaps'?'?limit=1000':'')),fetch('/api/analytics/sql/'+key).then(r=>r.text())])
   if(current!==key)return
-  $('sql').innerHTML=UI.esc(sql).replace(/\b(select|from|as|where|group|by|order|having|join|on|using|case|when|then|end|with|union|all|between|and|sum|count|over|distinct|left)\b/gi,'<b style="color:#5eead4">$&</b>')
+  $('sql').innerHTML=esc(sql).replace(/\b(select|from|as|where|group|by|order|having|join|on|using|case|when|then|end|with|union|all|between|and|sum|count|over|distinct|left)\b/gi,'<b>$&</b>')
   const render={scorecard,'assortment-gaps':gaps,'short-picks':picks,allocation}
   render[key](data)
  }
  for(const [key,name] of Object.entries(names)){
-  const b=document.createElement('button');b.className='pill';b.textContent=name;b.onclick=()=>openTab(key);$('tabs').append(b)
+  const b=document.createElement('button');b.dataset.key=key;b.title=catalog[key];b.textContent=name;b.onclick=()=>openTab(key);$('tabs').append(b)
  }
+ $('fixes').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){openTab(b.dataset.open);$('reports').scrollIntoView({behavior:'smooth'})}})
  return openTab('scorecard')
 })
-</script></html>
+</script>
+</body>
+</html>

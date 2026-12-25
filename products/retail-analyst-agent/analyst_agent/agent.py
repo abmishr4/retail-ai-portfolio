@@ -211,6 +211,11 @@ def tidy(text: str) -> str:
     return re.sub(rf"\b({DOWN}(?: by)?) -(?=[$\d])", r"\1 ", text, flags=re.I)
 
 
+def points(text: str) -> str:
+    """Large changes in a rate read better in points: "2,778 bps" becomes "27.8 points". Used after the checks."""
+    return re.sub(r"\b(\d,?\d{3})(?: ?bps| basis points)\b", lambda m: f"{int(m[1].replace(',', '')) / 100:.1f} points", text)
+
+
 def _close(question: str, c, r: _Run) -> tuple[str | None, list[dict]]:
     """Check a finish or decline. Returns (problem, []) or (None, final events)."""
     args = c.args or {}
@@ -247,6 +252,8 @@ def _close(question: str, c, r: _Run) -> tuple[str | None, list[dict]]:
     if CAUSE.search(words):
         return "margin does not drive sales; sales are orders times order value. Report margin as a separate result", []
 
+    headline, steps = points(headline), [points(s) for s in steps]
+    findings = [{**x, "title": points(x["title"]), "text": points(x["text"])} for x in findings]
     ids = list(dict.fromkeys(_texts(args.get("show"))))
     if not ids or any(i not in r.results for i in ids):  # guessing could put an unrelated chart under the headline
         return f"show must name one or two of these results: {', '.join(r.results)}", []

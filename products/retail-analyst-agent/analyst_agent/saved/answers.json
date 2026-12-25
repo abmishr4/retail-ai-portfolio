@@ -1,49 +1,49 @@
 {
- "fingerprint": "f50c9dfc6fcbd835a31bf86a78e956f85fb35846b3ed6e6fadab764871082d91",
+ "fingerprint": "85d0de841c735ccbbd215f5dfb5604fb3f792d5148c51f1db93b39b7628831a2",
  "answers": {
   "why is online small appliances down over the last 6 weeks": [
    {
     "type": "trace",
     "step": "Looked for what drove the sales change",
     "detail": "Online \u00b7 Small Appliances, 2026-10-18 to 2026-11-28",
-    "ms": 4219
+    "ms": 5750
    },
    {
     "type": "trace",
-    "step": "Checked sales",
-    "detail": "Online \u00b7 Small Appliances, 2026-10-18 to 2026-11-28",
-    "ms": 5282
+    "step": "Corrected a look-up",
+    "detail": "start is missing. Give both start and end. Data runs to 2026-11-28.",
+    "ms": 6813
    },
    {
     "type": "trace",
     "step": "Checked the answer",
-    "detail": "4 of 4 checks passed",
-    "ms": 7032
+    "detail": "3 of 3 checks passed",
+    "ms": 9328
    },
    {
     "type": "narrative",
-    "headline": "Online Small Appliances sales fell 26.2% over the last 6 weeks, driven by fewer orders and steep drops across key brands like Kettle & Crumb and Hearthfield.",
+    "headline": "Online Small Appliances sales were down 26.2% to $36.7K over the last 6 weeks, driven by fewer orders and lower regular-price sales.",
     "wording": "gemini",
     "findings": [
      {
       "title": "Sales down 26.2%",
-      "text": "Online Small Appliances sales were down 26.2% (-$13K) to $36.7K over the last 6 weeks, driven largely by a 22.8% drop in orders.",
+      "text": "Online Small Appliances sales fell 26.2% to $36.7K over the last 6 weeks, driven mainly by a 22.8% drop in orders.",
       "tone": "neg"
      },
      {
-      "title": "Brand declines",
-      "text": "Major brands saw sharp declines, including Kettle & Crumb down 49.5%, Hearthfield down 43.2%, and House Basics down 32.3%.",
-      "tone": "neg"
+      "title": "Shift to promotion",
+      "text": "Regular-price sales fell sharply by 50.1%, while promotional sales rose 117.7% and promo share increased by 27.8 points.",
+      "tone": "neutral"
      },
      {
       "title": "Traffic channel drops",
-      "text": "Organic Search sales fell by $4,153 (-27.7%) and Paid Search by $3,908 (-27.8%), alongside a 49.0% drop in Email channel sales.",
+      "text": "Organic Search and Paid Search led the channel declines, with Organic Search sales down $4,153 (-27.7%).",
       "tone": "neg"
      }
     ],
     "next": [
-     "Check traffic and conversion trends specifically for Small Appliances on the website.",
-     "Review promotional strategy, as promo share increased significantly while margin rate declined."
+     "Check site traffic and conversion trends for Small Appliances.",
+     "Examine specific brand performance within House Basics and Hearthfield."
     ],
     "notes": []
    },
@@ -88,7 +88,7 @@
      {
       "label": "Promo share",
       "value": "42.0%",
-      "delta": "+2778 bps vs LY",
+      "delta": "+27.8 points vs LY",
       "deltaClass": "",
       "sub": "LY 14.2%"
      }
@@ -123,7 +123,7 @@
      "House Basics",
      "Hearthfield",
      "Kettle & Crumb",
-     "Brightnest",
+     "Brindlecot",
      "Linenwood"
     ],
     "values": [
@@ -190,7 +190,7 @@
       "amount": "-$3,441"
      },
      {
-      "member": "Brightnest",
+      "member": "Brindlecot",
       "ty": "$6,555",
       "ly": "$8,426",
       "chg": "-22.2%",
@@ -219,10 +219,6 @@
       "ok": true
      },
      {
-      "label": "Orders, units per order and price effects add up to the sales change",
-      "ok": true
-     },
-     {
       "label": "Every number in the answer is in the results",
       "ok": true
      }
@@ -230,31 +226,27 @@
     "sql": [
      {
       "name": "Totals",
-      "sql": "select case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales, sum(units) as units, count(distinct order_id) as orders, sum(sales) / nullif(count(distinct order_id), 0) as aov, sum(sales) / nullif(sum(units), 0) as aur, sum(units) / nullif(count(distinct order_id), 0) as upt, sum(sales - cost) as gm, sum(sales - cost) / nullif(sum(sales), 0) as gm_pct, sum(case when price_type = 'PROMO' then sales else 0 end) / nullif(sum(sales), 0) as promo_share, sum(case when price_type = 'CLEARANCE' then sales else 0 end) / nullif(sum(sales), 0) as clearance_share\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and class = ? and channel = ?\ngroup by all"
+      "sql": "select case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales, sum(units) as units, count(distinct order_id) as orders, sum(sales) / nullif(count(distinct order_id), 0) as aov, sum(sales) / nullif(sum(units), 0) as aur, sum(units) / nullif(count(distinct order_id), 0) as upt, sum(sales - cost) as gm, sum(sales - cost) / nullif(sum(sales), 0) as gm_pct, sum(case when price_type = 'PROMO' then sales else 0 end) / nullif(sum(sales), 0) as promo_share, sum(case when price_type = 'CLEARANCE' then sales else 0 end) / nullif(sum(sales), 0) as clearance_share\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and channel = ? and class = ?\ngroup by all"
      },
      {
       "name": "Sales by brand",
-      "sql": "select brand as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and class = ? and channel = ?\ngroup by all"
+      "sql": "select brand as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and channel = ? and class = ?\ngroup by all"
      },
      {
       "name": "Sales by region",
-      "sql": "select region as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and class = ? and channel = ?\ngroup by all"
+      "sql": "select region as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and channel = ? and class = ?\ngroup by all"
      },
      {
       "name": "Sales by price type",
-      "sql": "select price_type as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and class = ? and channel = ?\ngroup by all"
+      "sql": "select price_type as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and channel = ? and class = ?\ngroup by all"
      },
      {
       "name": "Sales by marketing channel",
-      "sql": "select marketing_channel as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and class = ? and channel = ?\ngroup by all"
+      "sql": "select marketing_channel as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and channel = ? and class = ?\ngroup by all"
      },
      {
       "name": "Site traffic by marketing channel",
       "sql": "select marketing_channel as member, case when date between ? and ? then 'TY' else 'LY' end as yr, sum(visits) as visits, sum(orders) / nullif(sum(visits), 0) as conversion, sum(demand_sales) / nullif(sum(visits), 0) as rpv\nfrom traffic\nwhere (date between ? and ? or date between ? and ?) and true\ngroup by all"
-     },
-     {
-      "name": "Sales by day",
-      "sql": "with c as (select date, date_ly, week_start from dim_calendar where date between ? and ?),\nty as (select c.date as d, sum(sales) as v from lines t join c on t.order_date = c.date where class = ? and channel = ? group by 1),\nly as (select c.date as d, sum(sales) as v from lines t join c on t.order_date = c.date_ly where class = ? and channel = ? group by 1)\nselect b.d, coalesce(ty.v, 0) as ty, coalesce(ly.v, 0) as ly\nfrom (select distinct c.date as d from c) b left join ty using (d) left join ly using (d) order by 1"
      }
     ],
     "metric": "sales"
@@ -269,11 +261,11 @@
    },
    {
     "type": "done",
-    "ms": 7047,
+    "ms": 9328,
     "intent": null,
     "engine": "gemini",
     "model": "gemini-3.5-flash-lite",
-    "cost_usd": 0.004291,
+    "cost_usd": 0.004224,
     "turns": 3,
     "analyses": [
      {
@@ -281,8 +273,8 @@
       "metric": "sales",
       "dimension": null,
       "filters": {
-       "class": "Small Appliances",
-       "channel": "ONLINE"
+       "channel": "ONLINE",
+       "class": "Small Appliances"
       },
       "searched": [
        "brand",
@@ -301,25 +293,6 @@
       ],
       "start": "2026-10-18",
       "end": "2026-11-28"
-     },
-     {
-      "tool": "get_totals",
-      "metric": "sales",
-      "dimension": null,
-      "filters": {
-       "class": "Small Appliances",
-       "channel": "ONLINE"
-      },
-      "searched": [],
-      "beside": [
-       "orders",
-       "aov",
-       "aur",
-       "gm_pct",
-       "promo_share"
-      ],
-      "start": "2026-10-18",
-      "end": "2026-11-28"
      }
     ]
    }
@@ -329,27 +302,27 @@
     "type": "trace",
     "step": "Checked sales",
     "detail": "Total company, 2026-11-22 to 2026-11-28",
-    "ms": 922
+    "ms": 953
    },
    {
     "type": "trace",
     "step": "Checked the answer",
     "detail": "2 of 2 checks passed",
-    "ms": 2235
+    "ms": 2625
    },
    {
     "type": "narrative",
-    "headline": "Total sales reached $803.1K last week, up 4.5% compared to last year, as orders grew 4.7%.",
+    "headline": "Sales reached $803.1K last week, up 4.5% compared to last year.",
     "wording": "gemini",
     "findings": [
      {
       "title": "Sales Growth",
-      "text": "Sales reached $803.1K in Week 43, up 4.5% compared to the same week last year.",
+      "text": "Total sales reached $803.1K last week, representing a 4.5% increase compared to last year.",
       "tone": "pos"
      },
      {
       "title": "Order Volume",
-      "text": "Orders grew 4.7% to 8,537, driving the positive sales performance.",
+      "text": "Order volume rose 4.7% to 8,537 orders, driving the sales increase.",
       "tone": "pos"
      },
      {
@@ -358,7 +331,9 @@
       "tone": "pos"
      }
     ],
-    "next": [],
+    "next": [
+     "Check performance by channel or department to see what drove the growth."
+    ],
     "notes": []
    },
    {
@@ -476,11 +451,11 @@
    },
    {
     "type": "done",
-    "ms": 2235,
+    "ms": 2641,
     "intent": null,
     "engine": "gemini",
     "model": "gemini-3.5-flash-lite",
-    "cost_usd": 0.002445,
+    "cost_usd": 0.002457,
     "turns": 2,
     "analyses": [
      {
@@ -507,31 +482,45 @@
     "type": "trace",
     "step": "Checked sales by class",
     "detail": "Total company, 2026-11-01 to 2026-11-28",
-    "ms": 843
+    "ms": 1203
+   },
+   {
+    "type": "trace",
+    "step": "Checked sales by class",
+    "detail": "Total company, 2026-11-01 to 2026-11-28",
+    "ms": 2328
    },
    {
     "type": "trace",
     "step": "Checked the answer",
-    "detail": "2 of 2 checks passed",
-    "ms": 2046
+    "detail": "3 of 3 checks passed",
+    "ms": 3875
    },
    {
     "type": "narrative",
-    "headline": "Jackets grew the most in sales over the last 4 weeks, up 28.9% (+$34.4K) to $153.4K.",
+    "headline": "Jackets grew the most in the last 4 weeks, up 28.9% to $153.4K.",
     "wording": "gemini",
     "findings": [
      {
-      "title": "Jackets lead growth",
-      "text": "Jackets grew the most in dollar terms, up $34.4K (+28.9%) to $153.4K over the last 4 fiscal weeks.",
+      "title": "Top Growing Class by Percentage",
+      "text": "Jackets grew the most by percentage at +28.9% (+$34.4K to $153.4K) and dollar growth over the last 4 weeks.",
       "tone": "pos"
      },
      {
-      "title": "Boots and Bottoms grow",
-      "text": "Mens Boots followed with +$20.3K (+14.5%) to $160.2K, and Mens Bottoms grew $17.0K (+21.8%) to $94.7K.",
+      "title": "Strong Growth in Mens Bottoms",
+      "text": "Mens Bottoms followed with +21.8% sales growth (+$17K to $94.7K).",
+      "tone": "pos"
+     },
+     {
+      "title": "Mens Boots Expansion",
+      "text": "Mens Boots grew 14.5% to $160.2K, adding $20.3K in sales compared to last year.",
       "tone": "pos"
      }
     ],
-    "next": [],
+    "next": [
+     "Check online vs store sales for Jackets",
+     "Review promotional share for Jackets and Mens Bottoms"
+    ],
     "notes": []
    },
    {
@@ -720,6 +709,10 @@
       "ok": true
      },
      {
+      "label": "All class rows add up to the total",
+      "ok": true
+     },
+     {
       "label": "Every number in the answer is in the results",
       "ok": true
      }
@@ -742,13 +735,23 @@
    },
    {
     "type": "done",
-    "ms": 2046,
+    "ms": 3891,
     "intent": null,
     "engine": "gemini",
     "model": "gemini-3.5-flash-lite",
-    "cost_usd": 0.002625,
-    "turns": 2,
+    "cost_usd": 0.00413,
+    "turns": 3,
     "analyses": [
+     {
+      "tool": "break_down",
+      "metric": "sales",
+      "dimension": "class",
+      "filters": {},
+      "searched": [],
+      "beside": [],
+      "start": "2026-11-01",
+      "end": "2026-11-28"
+     },
      {
       "tool": "break_down",
       "metric": "sales",
@@ -766,52 +769,37 @@
    {
     "type": "trace",
     "step": "Followed visits week by week",
-    "detail": "Total company, 2026-10-18 to 2026-11-28",
-    "ms": 844
-   },
-   {
-    "type": "trace",
-    "step": "Checked website traffic",
     "detail": "Email, 2026-10-18 to 2026-11-28",
-    "ms": 860
-   },
-   {
-    "type": "trace",
-    "step": "Followed visits week by week",
-    "detail": "Email, 2026-10-18 to 2026-11-28",
-    "ms": 2000
+    "ms": 1015
    },
    {
     "type": "trace",
     "step": "Checked the answer",
     "detail": "1 of 1 checks passed",
-    "ms": 3891
+    "ms": 2531
    },
    {
     "type": "narrative",
-    "headline": "Email traffic reached 39.1K visits over the last 6 weeks, down 33.9% from last year, though weekly visits accelerated toward a peak during the Thanksgiving week.",
+    "headline": "Email traffic rose 62.3% from 5,495 visits a week to 8,920 a week over the last 6 weeks, though total visits of 39.1K were down 33.9% from last year.",
     "wording": "gemini",
     "findings": [
      {
-      "title": "Email Traffic Down Versus Last Year",
-      "text": "Email visits totaled 39.1K over the last 6 weeks, which is down 33.9% compared to last year.",
+      "title": "Weekly traffic growth",
+      "text": "Visits from Email went from 5,495 a week to 8,920 a week over the last 6 fiscal weeks, up 62.3%, and the rise is speeding up.",
+      "tone": "pos"
+     },
+     {
+      "title": "Total visits down year-over-year",
+      "text": "The whole 6-week period had 39.1K visits, down 33.9% from last year.",
       "tone": "neg"
      },
      {
-      "title": "Upward Weekly Trend",
-      "text": "Weekly visits grew from 5,495 in the first week to 8,920 in the final week, driven by a surge during the Thanksgiving and Black Friday week.",
-      "tone": "pos"
-     },
-     {
-      "title": "Gap Narrows Over Time",
-      "text": "The gap against last year is narrowing, improving from down 40.2% in the first week to down 31.3% in the final week.",
+      "title": "Narrowing year-over-year gap",
+      "text": "The first full week was down 40.2% from last year and the last was down 31.3%, so the gap is narrowing.",
       "tone": "pos"
      }
     ],
-    "next": [
-     "Check email conversion rates and revenue per visit to see performance impact.",
-     "Review email campaign frequency and subscriber list size."
-    ],
+    "next": [],
     "notes": []
    },
    {
@@ -976,18 +964,6 @@
     "sql": [
      {
       "name": "Visits by day",
-      "sql": "with c as (select date, date_ly, week_start from dim_calendar where date between ? and ?),\nty as (select c.date as d, sum(visits) as v from traffic t join c on t.date = c.date where true group by 1),\nly as (select c.date as d, sum(visits) as v from traffic t join c on t.date = c.date_ly where true group by 1)\nselect b.d, coalesce(ty.v, 0) as ty, coalesce(ly.v, 0) as ly\nfrom (select distinct c.date as d from c) b left join ty using (d) left join ly using (d) order by 1"
-     },
-     {
-      "name": "Visits by week",
-      "sql": "with c as (select date, date_ly, week_start from dim_calendar where date between ? and ?),\nty as (select c.week_start as d, sum(visits) as v from traffic t join c on t.date = c.date where true group by 1),\nly as (select c.week_start as d, sum(visits) as v from traffic t join c on t.date = c.date_ly where true group by 1)\nselect b.d, coalesce(ty.v, 0) as ty, coalesce(ly.v, 0) as ly\nfrom (select distinct c.week_start as d from c) b left join ty using (d) left join ly using (d) order by 1"
-     },
-     {
-      "name": "Traffic by marketing channel",
-      "sql": "select marketing_channel as member, case when date between ? and ? then 'TY' else 'LY' end as yr, sum(visits) as visits, sum(orders) / nullif(sum(visits), 0) as conversion, sum(demand_sales) / nullif(sum(visits), 0) as rpv\nfrom traffic\nwhere (date between ? and ? or date between ? and ?) and marketing_channel = ?\ngroup by all"
-     },
-     {
-      "name": "Visits by day",
       "sql": "with c as (select date, date_ly, week_start from dim_calendar where date between ? and ?),\nty as (select c.date as d, sum(visits) as v from traffic t join c on t.date = c.date where marketing_channel = ? group by 1),\nly as (select c.date as d, sum(visits) as v from traffic t join c on t.date = c.date_ly where marketing_channel = ? group by 1)\nselect b.d, coalesce(ty.v, 0) as ty, coalesce(ly.v, 0) as ly\nfrom (select distinct c.date as d from c) b left join ty using (d) left join ly using (d) order by 1"
      },
      {
@@ -1006,38 +982,13 @@
    },
    {
     "type": "done",
-    "ms": 3907,
+    "ms": 2546,
     "intent": null,
     "engine": "gemini",
     "model": "gemini-3.5-flash-lite",
-    "cost_usd": 0.004259,
-    "turns": 3,
+    "cost_usd": 0.002732,
+    "turns": 2,
     "analyses": [
-     {
-      "tool": "get_trend",
-      "metric": "visits",
-      "dimension": null,
-      "filters": {},
-      "searched": [],
-      "beside": [],
-      "start": "2026-10-18",
-      "end": "2026-11-28"
-     },
-     {
-      "tool": "site_traffic",
-      "metric": "visits",
-      "dimension": null,
-      "filters": {
-       "marketing_channel": "Email"
-      },
-      "searched": [],
-      "beside": [
-       "conversion",
-       "rpv"
-      ],
-      "start": "2026-10-18",
-      "end": "2026-11-28"
-     },
      {
       "tool": "get_trend",
       "metric": "visits",
@@ -1058,37 +1009,38 @@
     "type": "trace",
     "step": "Checked how online orders were fulfilled",
     "detail": "Total company, 2026-10-04 to 2026-11-28",
-    "ms": 1218
+    "ms": 1844
    },
    {
     "type": "trace",
     "step": "Checked the answer",
     "detail": "2 of 2 checks passed",
-    "ms": 2797
+    "ms": 4016
    },
    {
     "type": "narrative",
-    "headline": "Over the last 8 weeks, short-pick rates varied by store, led by Columbus Square at 13.0% and Sacramento Park at 9.5%.",
+    "headline": "Over the last 8 weeks, Columbus Square recorded the highest short-pick rate at 13.0%, followed by Sacramento Park at 9.5%.",
     "wording": "gemini",
     "findings": [
      {
-      "title": "Highest Short-pick Rate at Columbus Square",
-      "text": "Columbus Square had the highest short-pick rate at 13.0%, with 63 short units out of 484 allocated units.",
+      "title": "Columbus Square leads short-pick rate",
+      "text": "Columbus Square has the highest short-pick rate at 13.0% (63 short units out of 484 allocated units).",
       "tone": "neg"
      },
      {
-      "title": "Sacramento Park High Rate",
-      "text": "Sacramento Park followed with a 9.5% short-pick rate (19 short units out of 201 allocated units).",
+      "title": "Sacramento Park has 9.5% rate",
+      "text": "Sacramento Park follows at 9.5% (19 short units out of 201 allocated units).",
       "tone": "neg"
      },
      {
-      "title": "Denver Locations Elevated Rates",
-      "text": "Denver Village and Denver Crossing recorded short-pick rates of 8.4% and 8.1% respectively.",
+      "title": "Denver locations see elevated rates",
+      "text": "Denver Village and Denver Crossing show rates of 8.4% and 8.1% respectively.",
       "tone": "neg"
      }
     ],
     "next": [
-     "Investigate inventory accuracy and fulfillment processes at Columbus Square and Sacramento Park."
+     "Investigate inventory accuracy at Columbus Square and Sacramento Park",
+     "Review fulfillment processes across the Denver stores"
     ],
     "notes": []
    },
@@ -1296,11 +1248,11 @@
    },
    {
     "type": "done",
-    "ms": 2812,
+    "ms": 4016,
     "intent": null,
     "engine": "gemini",
     "model": "gemini-3.5-flash-lite",
-    "cost_usd": 0.002613,
+    "cost_usd": 0.00262,
     "turns": 2,
     "analyses": [
      {
@@ -1323,44 +1275,61 @@
     "type": "trace",
     "step": "Looked for what drove the sales change",
     "detail": "Outerwear \u00b7 Midwest, 2026-11-01 to 2026-11-28",
-    "ms": 906
+    "ms": 1734
    },
    {
     "type": "trace",
-    "step": "Checked the calendar",
-    "detail": "Total company, 2026-11-01 to 2026-11-28",
-    "ms": 1922
+    "step": "Checked sales by class",
+    "detail": "Outerwear \u00b7 Midwest, 2026-11-01 to 2026-11-28",
+    "ms": 1750
+   },
+   {
+    "type": "trace",
+    "step": "Checked sales by channel",
+    "detail": "Outerwear \u00b7 Midwest, 2026-11-01 to 2026-11-28",
+    "ms": 1766
+   },
+   {
+    "type": "trace",
+    "step": "Checked sales by store",
+    "detail": "Stores \u00b7 Outerwear \u00b7 Midwest, 2026-11-01 to 2026-11-28",
+    "ms": 1781
    },
    {
     "type": "trace",
     "step": "Checked the answer",
-    "detail": "3 of 3 checks passed",
-    "ms": 3594
+    "detail": "6 of 6 checks passed",
+    "ms": 3609
    },
    {
     "type": "narrative",
-    "headline": "Outerwear sales in the Midwest rose 27.5% over the last 4 weeks, led by strong demand for Jackets and Fleece during an early cold snap.",
+    "headline": "Outerwear sales in the Midwest were up 27.5% over the last 4 weeks, driven by higher order volume and an early cold snap boosting Jackets and Fleece.",
     "wording": "gemini",
     "findings": [
      {
-      "title": "Outerwear Up 27.5% in Midwest",
+      "title": "Sales up 27.5%",
       "text": "Outerwear sales in the Midwest reached $101.1K over the last 4 weeks, up 27.5% from last year.",
       "tone": "pos"
      },
      {
-      "title": "Driven by Orders and Higher AUR",
-      "text": "Growth was driven by higher order volume (up 21.3%) and a 7.0% increase in average unit price (AUR).",
+      "title": "Driven by orders and AUR",
+      "text": "Orders drove the increase, moving up 21.3% alongside a 7.0% rise in average unit price.",
       "tone": "pos"
      },
      {
-      "title": "Cold Snap Boosts Jackets and Fleece",
-      "text": "Jackets (+$15K) and Fleece (+$6,794) led the classes, supported by an Early Cold Snap in the Midwest and Northeast.",
+      "title": "Jackets and Fleece lead growth",
+      "text": "Jackets led product growth, up 40.1% (+$15K), alongside a 20.9% increase in Fleece.",
       "tone": "pos"
+     },
+     {
+      "title": "Early Cold Snap in window",
+      "text": "An Early Cold Snap fell in this year's window only, coinciding with gains in Fleece and Jackets.",
+      "tone": "neutral"
      }
     ],
     "next": [
-     "Check inventory levels for Jackets and Fleece in Midwest stores and online fulfillment.",
-     "Review regional marketing performance for outerwear categories."
+     "Check customer acquisition for Outerwear in the Midwest",
+     "Review inventory levels for Jackets and Fleece across Midwest stores"
     ],
     "notes": []
    },
@@ -1448,6 +1417,55 @@
     ]
    },
    {
+    "type": "chart",
+    "kind": "bars",
+    "title": "Sales by store",
+    "subtitle": "Stores \u00b7 Outerwear \u00b7 Midwest, Last 4 fiscal weeks, highest first",
+    "x": [
+     "Columbus Commons",
+     "Minneapolis Park",
+     "Columbus Village",
+     "Chicago Square",
+     "Columbus Plaza",
+     "Chicago Market",
+     "Columbus Market",
+     "Columbus Square",
+     "Minneapolis Square",
+     "Detroit Market",
+     "Chicago Park",
+     "Chicago Station"
+    ],
+    "ty": [
+     4722.019999999994,
+     4529.359999999994,
+     4460.279999999994,
+     4202.419999999995,
+     3751.1899999999964,
+     3693.7299999999955,
+     3529.6999999999975,
+     3222.699999999996,
+     3135.1799999999976,
+     3077.0599999999977,
+     3070.749999999997,
+     3018.729999999997
+    ],
+    "ly": [
+     3293.519999999997,
+     4242.229999999994,
+     2464.8899999999985,
+     3970.6499999999965,
+     3732.909999999997,
+     3482.8599999999965,
+     2282.04,
+     3103.7899999999972,
+     2925.3299999999986,
+     2109.1400000000003,
+     2092.2400000000002,
+     2976.039999999998
+    ],
+    "unit": "money"
+   },
+   {
     "type": "table",
     "title": "Sales by class",
     "columns": [
@@ -1505,6 +1523,135 @@
     ]
    },
    {
+    "type": "table",
+    "title": "Sales by store",
+    "columns": [
+     {
+      "key": "member",
+      "label": "Store"
+     },
+     {
+      "key": "ty",
+      "label": "This year",
+      "num": true
+     },
+     {
+      "key": "ly",
+      "label": "Last year",
+      "num": true
+     },
+     {
+      "key": "chg",
+      "label": "Change",
+      "num": true,
+      "signed": true
+     },
+     {
+      "key": "share",
+      "label": "Share",
+      "num": true
+     }
+    ],
+    "rows": [
+     {
+      "member": "Columbus Commons",
+      "ty": "$4,722",
+      "ly": "$3,294",
+      "chg": "+43.4%",
+      "share": "7.8%",
+      "amount": "+$1,428"
+     },
+     {
+      "member": "Minneapolis Park",
+      "ty": "$4,529",
+      "ly": "$4,242",
+      "chg": "+6.8%",
+      "share": "7.4%",
+      "amount": "+$287"
+     },
+     {
+      "member": "Columbus Village",
+      "ty": "$4,460",
+      "ly": "$2,465",
+      "chg": "+81.0%",
+      "share": "7.3%",
+      "amount": "+$1,995"
+     },
+     {
+      "member": "Chicago Square",
+      "ty": "$4,202",
+      "ly": "$3,971",
+      "chg": "+5.8%",
+      "share": "6.9%",
+      "amount": "+$232"
+     },
+     {
+      "member": "Columbus Plaza",
+      "ty": "$3,751",
+      "ly": "$3,733",
+      "chg": "+0.5%",
+      "share": "6.2%",
+      "amount": "+$18"
+     },
+     {
+      "member": "Chicago Market",
+      "ty": "$3,694",
+      "ly": "$3,483",
+      "chg": "+6.1%",
+      "share": "6.1%",
+      "amount": "+$211"
+     },
+     {
+      "member": "Columbus Market",
+      "ty": "$3,530",
+      "ly": "$2,282",
+      "chg": "+54.7%",
+      "share": "5.8%",
+      "amount": "+$1,248"
+     },
+     {
+      "member": "Columbus Square",
+      "ty": "$3,223",
+      "ly": "$3,104",
+      "chg": "+3.8%",
+      "share": "5.3%",
+      "amount": "+$119"
+     },
+     {
+      "member": "Minneapolis Square",
+      "ty": "$3,135",
+      "ly": "$2,925",
+      "chg": "+7.2%",
+      "share": "5.1%",
+      "amount": "+$210"
+     },
+     {
+      "member": "Detroit Market",
+      "ty": "$3,077",
+      "ly": "$2,109",
+      "chg": "+45.9%",
+      "share": "5.1%",
+      "amount": "+$968"
+     },
+     {
+      "member": "Chicago Park",
+      "ty": "$3,071",
+      "ly": "$2,092",
+      "chg": "+46.8%",
+      "share": "5.0%",
+      "amount": "+$979"
+     },
+     {
+      "member": "Chicago Station",
+      "ty": "$3,019",
+      "ly": "$2,976",
+      "chg": "+1.4%",
+      "share": "5.0%",
+      "amount": "+$43"
+     }
+    ]
+   },
+   {
     "type": "evidence",
     "checks": [
      {
@@ -1513,6 +1660,18 @@
      },
      {
       "label": "Class changes add up to the total change",
+      "ok": true
+     },
+     {
+      "label": "All class rows add up to the total",
+      "ok": true
+     },
+     {
+      "label": "All channel rows add up to the total",
+      "ok": true
+     },
+     {
+      "label": "All store rows add up to the total",
       "ok": true
      },
      {
@@ -1544,6 +1703,18 @@
      {
       "name": "Site traffic by marketing channel",
       "sql": "select marketing_channel as member, case when date between ? and ? then 'TY' else 'LY' end as yr, sum(visits) as visits, sum(orders) / nullif(sum(visits), 0) as conversion, sum(demand_sales) / nullif(sum(visits), 0) as rpv\nfrom traffic\nwhere (date between ? and ? or date between ? and ?) and true\ngroup by all"
+     },
+     {
+      "name": "Sales by class",
+      "sql": "select class as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and department = ? and region = ?\ngroup by all"
+     },
+     {
+      "name": "Sales by channel",
+      "sql": "select channel as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and department = ? and region = ?\ngroup by all"
+     },
+     {
+      "name": "Sales by store",
+      "sql": "select store_name as member, case when order_date between ? and ? then 'TY' else 'LY' end as yr, sum(sales) as sales\nfrom lines\nwhere (order_date between ? and ? or order_date between ? and ?) and region = ? and department = ? and channel = ?\ngroup by all"
      }
     ],
     "metric": "sales"
@@ -1551,19 +1722,19 @@
    {
     "type": "suggestions",
     "items": [
+     "Why did sales change?",
      "Show the trend",
-     "Break it down by class",
      "What about online?"
     ]
    },
    {
     "type": "done",
-    "ms": 3610,
+    "ms": 3625,
     "intent": null,
     "engine": "gemini",
     "model": "gemini-3.5-flash-lite",
-    "cost_usd": 0.004201,
-    "turns": 3,
+    "cost_usd": 0.003604,
+    "turns": 2,
     "analyses": [
      {
       "tool": "explain_change",
@@ -1592,10 +1763,40 @@
       "end": "2026-11-28"
      },
      {
-      "tool": "events",
-      "metric": "events",
-      "dimension": null,
-      "filters": {},
+      "tool": "break_down",
+      "metric": "sales",
+      "dimension": "class",
+      "filters": {
+       "department": "Outerwear",
+       "region": "Midwest"
+      },
+      "searched": [],
+      "beside": [],
+      "start": "2026-11-01",
+      "end": "2026-11-28"
+     },
+     {
+      "tool": "break_down",
+      "metric": "sales",
+      "dimension": "channel",
+      "filters": {
+       "department": "Outerwear",
+       "region": "Midwest"
+      },
+      "searched": [],
+      "beside": [],
+      "start": "2026-11-01",
+      "end": "2026-11-28"
+     },
+     {
+      "tool": "break_down",
+      "metric": "sales",
+      "dimension": "store",
+      "filters": {
+       "region": "Midwest",
+       "department": "Outerwear",
+       "channel": "STORE"
+      },
       "searched": [],
       "beside": [],
       "start": "2026-11-01",

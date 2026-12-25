@@ -58,7 +58,7 @@ app = FastAPI(title="Retail AI Portfolio", version="2.0.0", docs_url=None if PUB
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(FreshFiles)
 # Added last, so it runs first. The pages are read once: restart the server after editing a page's script.
-app.add_middleware(Guard, pages=[WEB / "static" / "index.html", *(REPO / "products" / p.folder / p.package / "static" / "index.html" for p in PRODUCTS)])
+app.add_middleware(Guard, pages=[WEB / "static" / "about-data.html", WEB / "static" / "index.html", *(REPO / "products" / p.folder / p.package / "static" / "index.html" for p in PRODUCTS)])
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 
 
@@ -114,6 +114,11 @@ def meta():
         from dim_product""").iloc[0].to_dict()
     return JSONResponse({"as_of_date": m["as_of_date"], "rows": m["rows"],
                          "stats": {k: float(v) for k, v in stats.items()}})
+
+
+@app.get("/about-data/", response_class=HTMLResponse)
+def about_data():
+    return FileResponse(WEB / "static" / "about-data.html")
 
 
 @app.head("/", include_in_schema=False)   # link previews and uptime checks ask for this

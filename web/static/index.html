@@ -71,9 +71,9 @@
   </div>
   <div class="stage">
     <div class="tabs" role="tablist" aria-label="Product previews">
-      <button role="tab" id="t0" aria-controls="panel" aria-selected="true">Lost repeat sales</button><button role="tab" id="t1" aria-controls="panel" aria-selected="false">Why sales fell</button><button role="tab" id="t2" aria-controls="panel" aria-selected="false">What's coming</button>
+      <button role="tab" id="t0" aria-controls="panel" aria-selected="true">Stock at risk</button><button role="tab" id="t1" aria-controls="panel" aria-selected="false">Why sales fell</button><button role="tab" id="t2" aria-controls="panel" aria-selected="false">What's coming</button>
     </div>
-    <div class="panel" id="panel" role="tabpanel" aria-live="polite" aria-labelledby="t0"><p class="ask">At a real UK online shop, who was due to buy again and didn't?</p><p class="say">£428K went missing in a year.</p><a href="/next-purchase/">Open Next Purchase</a></div>
+    <div class="panel" id="panel" role="tabpanel" aria-live="polite" aria-labelledby="t0"><p class="ask">What if no new stock arrives for eight weeks?</p><p class="say">$301K in sales at risk.</p><a href="/demand-forecast/">Open Demand Forecast</a></div>
   </div>
 </div></header>
 
@@ -87,13 +87,12 @@
 
 <section id="work"><div class="wrap">
   <h2>What each one finds</h2>
-  <p class="muted" style="margin:14px 0 0;max-width:56ch">Next Purchase is sized on a real UK online shop. Every other figure is from one invented retailer with about $30M in yearly sales.</p>
   <div class="work">
-    <a class="lead" href="/next-purchase/"><span class="fig num">£428K</span><div><h3>Next Purchase</h3><p>Repeat sales that went missing in a year at a real shop. It spots which members are due, what to offer and when to ask.</p></div><span class="go">Meet the shoppers</span></a>
-    <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales that could run out of stock in the next eight weeks. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
+    <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales at risk over eight weeks if no new stock arrives. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
     <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated online sales missed in 90 days, because items on store shelves were missing from the website.</p></div><span class="go">See the items</span></a>
+    <a class="lead" href="/next-purchase/"><span class="fig num">$33K</span><div><h3>Next Purchase</h3><p>Repeat sales that went missing in a year. It spots which members are due, what to offer and when to ask.</p></div><span class="go">Meet the shoppers</span></a>
     <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to orders, promotions and email traffic, and shows its SQL.</p></div><span class="go">Ask a question</span></a>
-    <a class="lead" href="/also-bought/"><span class="fig num">$7.95</span><div><h3>Also Bought</h3><p>More spent in orders that include a suggested extra. It shows what goes together, and what the rules hold back.</p></div><span class="go">See what pairs</span></a>
+    <a class="lead" href="/also-bought/"><span class="fig num">$7.95</span><div><h3>Also Bought</h3><p>Higher average spending in baskets containing a suggested pair. It shows what goes together, and what the rules hold back.</p></div><span class="go">See what pairs</span></a>
     <a class="lead" href="/category-search/"><span class="fig num">80%</span><div><h3>Category and Search</h3><p>Of searches aren't a category's name. Typos, model numbers and vague needs still find a page.</p></div><span class="go">Try a search</span></a>
     <a class="lead" href="/fulfillment-forecast/"><span class="fig num">+48%</span><div><h3>Fulfillment Forecast</h3><p>Packing work in stores next week, against a usual week. It shows when the peak comes and where.</p></div><span class="go">Plan the week</span></a>
   </div>
@@ -105,8 +104,6 @@
   <ol class="calls">
     <li><div><h3>Shipped the simpler model</h3><a href="/demand-forecast/" aria-label="Shipped the simpler model: see the scores">See the scores</a></div>
       <p class="no"><b>Turned down</b>The stacked model I had already built.</p><p class="yes"><b class="num">4 of 4</b>A single model beat it in every division.</p></li>
-    <li><div><h3>Published the smaller number</h3><a href="/next-purchase/" aria-label="Published the smaller number: see the breakdown">See the breakdown</a></div>
-      <p class="no"><b>Turned down</b>A £1.05M headline: every repeat purchase that didn't come on time.</p><p class="yes"><b class="num">£428K</b>What was left after taking out late, seasonal and too-recent ones.</p></li>
     <li><div><h3>Kept AI away from the math</h3><a href="/analyst/" aria-label="Kept AI away from the math: ask it something">Ask it something</a></div>
       <p class="no"><b>Turned down</b>Letting it write the SQL and the figures.</p><p class="yes"><b class="num">78%</b>Right on 20 questions it had never seen. It picks the look-ups, code does the sums, and rules take over if it fails.</p></li>
     <li><div><h3>Left live AI out of search</h3><a href="/category-search/" aria-label="Left live AI out of search: try a search">Try a search</a></div>
@@ -120,7 +117,7 @@
 <section id="about"><div class="wrap about">
   <div><h2>Built before, rebuilt in public</h2></div>
   <div><p>These are public, sanitized versions of work I did for a former employer. The code is new, and no employer data, code or business rules are included.</p>
-    <p>Dollar figures describe an invented retailer: 60 stores, 60,000 customers and about $30M in yearly sales. Pound figures come from a real UK online shop's public sales records. Product pictures are AI-generated.</p>
+    <p>See <a href="/about-data/">how the retailer was generated</a> and what these results can tell you.</p>
     <div class="contact"><a class="btn" href="https://www.linkedin.com/in/abmishr4/" target="_blank" rel="noopener">Talk on LinkedIn</a></div></div>
 </div></section>
 
@@ -159,9 +156,12 @@ function forecast(d) {
     <text x="${x(o - 1)}" y="193" text-anchor="middle" font-size="13" fill="var(--text-2)">Today</text><text x="0" y="193" font-size="13" fill="var(--text-2)">Six months ago</text><text x="${W}" y="193" text-anchor="end" font-size="13" fill="var(--accent)">Forecast</text></svg>`;
 }
 const VIEWS = [
-  async () => { const d = await UI.api("/api/next-purchase/real"), r = d.retail, gbp = (x) => k(x).replace("$", "£");
-    return { ask: "At a real UK online shop, who was due to buy again and didn't?", say: `${gbp(r.still_missing)} went missing in a year.`, href: "/next-purchase/", go: "Open Next Purchase",
-      art: steps([["Due", r.due_value, "total"], ["On time", r.on_time, "down"], ["Late", r.late, "down"], ["Season", r.faded, "down"], ["Too soon", r.too_recent, "down"], ["Missing", r.still_missing, "win"]], gbp) }; },
+  async () => {
+    const r = await UI.api("/api/demand-forecast/reorder");
+    const top = r.classes.filter(c => c.risk).sort((a, b) => b.risk - a.risk).slice(0, 3);
+    const art = top.map(c => `<div style="margin:12px 0">${esc(c.class_name)} <b style="float:right">${k(c.risk)}</b>
+      <div style="margin-top:5px;height:9px;border-radius:4px;background:var(--accent);width:${100 * c.risk / top[0].risk}%"></div></div>`).join("");
+    return { ask: `What if no new stock arrives for ${r.weeks} weeks?`, say: `${r.highlight} in sales at risk.`, href: "/demand-forecast/", go: "Open Demand Forecast", art }; },
   async () => { const q = "Why is online Small Appliances down over the last 6 weeks?";
     const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
     if (!r.ok) throw new Error(r.status);
@@ -189,7 +189,6 @@ view(0);
 const row = (slug) => { const a = document.querySelector(`.lead[href="/${slug}/"]`); return [a.querySelector("h3").textContent, a.querySelector(".fig").textContent, `/${slug}/`]; };
 const N = {   // x, y, width, name, what it does, [figure, link]
   sim: [0, 174, 190, "Invented retailer", "A seeded generator writes 19 tables: orders, stock, traffic, promotions. Known patterns are planted, so each product can be scored on whether it finds them."],
-  uk: [0, 58, 190, "Real UK shop", "Two years of public sales records from a real online gift shop. They size the missing repeat sales in Next Purchase."],
   db: [270, 174, 170, "DuckDB", "One database over parquet files. Shared code sets the fiscal calendar and metric definitions, so every product agrees on what a sale is."],
   api: [910, 174, 170, "FastAPI", "One small container serves every page and API. Batch results are built in advance, so visitors never wait for a model to train."],
 };
@@ -202,7 +201,7 @@ const N = {   // x, y, width, name, what it does, [figure, link]
  ["analyst", "Turns a question into governed look-ups. Every number it states is checked against the results."],
 ].forEach(([slug, text], i) => { const [name, fig, href] = row(slug); N[slug] = [520, i * 58, 310, name, text, fig, href]; });
 const P = Object.keys(N).filter((id) => N[id][6]), BH = 46;
-const L = [["sim", "db"], ["uk", "next-purchase"], ...P.flatMap((p) => [["db", p], [p, "api"]])], X = [["also-bought", "next-purchase"], ["demand-forecast", "fulfillment-forecast"]];
+const L = [["sim", "db"], ...P.flatMap((p) => [["db", p], [p, "api"]])], X = [["also-bought", "next-purchase"], ["demand-forecast", "fulfillment-forecast"]];
 const curve = (a, b) => { const x1 = N[a][0] + N[a][2], y1 = N[a][1] + 6 + BH / 2, x2 = N[b][0], y2 = N[b][1] + 6 + BH / 2, m = (x1 + x2) / 2; return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`; };
 $("map").innerHTML = L.map(([a, b]) => `<path data-a="${a}" data-b="${b}" d="${curve(a, b)}"/>`).join("") +
   X.map(([a, b]) => `<path class="x" d="M${N[a][0] + 155} ${N[a][1] + 6 + BH}V${N[b][1] + 6}"/>`).join("") +
@@ -217,8 +216,8 @@ function pick(id) {
   $("node").innerHTML = `<b>${esc(N[id][3])}.</b> ${esc(N[id][4])}`;
 }
 for (const on of ["pointerover", "focusin", "click"]) $("map").addEventListener(on, (e) => { const g = e.target.closest(".n"); if (g) pick(g.dataset.id); });
-pick("next-purchase");
-$("stack").innerHTML = `<div class="two"><div class="box">${N.sim[3]}</div><div class="box">${N.uk[3]}</div></div><i></i><div class="box">DuckDB</div><i></i>
+pick("demand-forecast");
+$("stack").innerHTML = `<div class="box">${N.sim[3]}</div><i></i><div class="box">DuckDB</div><i></i>
   <div class="seven">${P.map((id) => `<a href="${N[id][6]}">${esc(N[id][3])}<b class="num">${esc(N[id][5])}</b></a>`).join("")}</div><i></i><div class="box">FastAPI</div>`;
 </script>
 </body>

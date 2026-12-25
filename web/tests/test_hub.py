@@ -33,14 +33,14 @@ def test_products_and_landing():
 def test_home_figures_match_the_products():
     """The home page shows figures as plain text, so they must agree with the published results."""
     html = client.get("/").text
-    missing = client.get("/api/next-purchase/real").json()["retail"]["still_missing"]
+    missing = client.get("/api/next-purchase/opportunity").json()["outcomes"]["lost"]
     gaps = sum(r["missed_sales"] for r in client.get("/api/analytics/assortment-gaps").json()["summary"])
     basket = client.get("/api/also-bought/metrics").json()["basket"]["difference"]
     after = client.get("/api/category-search/metrics").json()["after_search"]
     at_risk = client.get("/api/demand-forecast/reorder").json()["risk"]
     week = client.get("/api/fulfillment-forecast/staffing").json()["periods"][0]
     more = week["hours"] / week["usual"] - 1
-    for text in (f"£{missing / 1e3:.0f}K", f"${gaps / 1e3:.0f}K", f"${basket:.2f}", f"{after['unnamed_searches'] / after['searches']:.0%}", f"${at_risk / 1e3:.0f}K", f"+{more:.0%}"):
+    for text in (f"${missing / 1e3:.0f}K", f"${gaps / 1e3:.0f}K", f"${basket:.2f}", f"{after['unnamed_searches'] / after['searches']:.0%}", f"${at_risk / 1e3:.0f}K", f"+{more:.0%}"):
         assert f">{text}<" in html or f"{text}." in html, text
 
 
@@ -51,10 +51,9 @@ def test_every_product_is_linked_without_javascript():
 
 def test_the_calls_i_made_match_the_products():
     html = client.get("/").text
-    real = client.get("/api/next-purchase/real").json()["retail"]
     back = client.get("/api/next-purchase/metrics").json()["backtest"]
     also = client.get("/api/also-bought/metrics").json()["holdout"]
-    for text in (f"£{(real['due_value'] - real['on_time']) / 1e6:.2f}M headline", f"{back['hit_rate_at_n']:.1%}<", f"list gets {back['popularity_baseline']:.1%}",
+    for text in (f"{back['hit_rate_at_n']:.1%}<", f"list gets {back['popularity_baseline']:.1%}",
                  f"{also['hit_rate_at_n']:.1%} of the time", f"list gets {also['bestseller_baseline']:.1%}"):
         assert text in html, text
     board = client.get("/api/demand-forecast/leaderboard").json()
@@ -84,6 +83,17 @@ def test_an_update_never_mixes_old_styles_with_new_scripts():
 
 def test_the_site_does_not_link_to_the_code():
     """The resume and GitHub point here. This site, on its own, doesn't point back."""
-    pages = ["/", "/static/js/ui.js", "/static/css/theme.css", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]
+    pages = ["/", "/about-data/", "/static/js/ui.js", "/static/css/theme.css", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]
     for page in pages:
         assert "github" not in client.get(page).text.lower(), page
+
+
+def test_sample_data_disclosure():
+    script = client.get("/static/js/ui.js").text
+    assert "Sample data: the retailer, brands and shoppers are invented. The models and code are real." in script
+    assert 'href="/about-data/"' in script
+    for path in ["/", "/about-data/", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]:
+        page = client.get(path)
+        assert page.status_code == 200
+        assert 'id="suite-nav"' in page.text
+        assert "£" not in page.text and "/real" not in page.text

@@ -1,0 +1,66 @@
+"""One full run on the shared dataset: routing accuracy, roll-up totals, QA and the API."""
+import json
+import os
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from catsearch_rank import pipeline, planted
+from catsearch_rank.signals import build
+from catsearch_rank.taxonomy import Taxonomy
+from retail_core import db
+
+
+@pytest.fixture(scope="module")
+def run_dir(tmp_path_factory):
+    db.ensure_data()
+    previous = os.environ.get("RETAIL_ARTIFACTS_DIR")
+    os.environ["RETAIL_ARTIFACTS_DIR"] = str(tmp_path_factory.mktemp("artifacts"))
+    pipeline.run()
+    yield pipeline.out_dir()
+    if previous is None:
+        del os.environ["RETAIL_ARTIFACTS_DIR"]
+    else:
+        os.environ["RETAIL_ARTIFACTS_DIR"] = previous
+
+
+def _load(run_dir, name):
+    return json.loads((run_dir / name).read_text(encoding="utf-8"))
+
+
+def test_routing_accuracy_and_ambiguous_terms(run_dir):
+    truth = json.loads((db.data_dir() / "ground_truth.json").read_text(encoding="utf-8"))["search_terms"]
+    result = planted.evaluate(_load(run_dir, "search_destinations.json")["terms"], truth, *planted.context())
+    assert result["top1_accuracy"] >= 0.85, result
+    assert len(result["ambiguous_labels"]) == 3
+    assert "redirect" not in result["ambiguous_labels"].values(), result
+
+
+def test_root_sales_equal_the_sum_of_unique_leaves():
+    tax = Taxonomy.load()
+    signals = build(tax, db.as_of_date(), 13)
+    for node in [*tax.roots, *tax.children[tax.roots[0]]]:
+        assert signals.loc[node, "sales"] == pytest.approx(signals.loc[list(tax.leaves(node)), "sales"].sum())
+
+
+def test_published_feed_passes_qa(run_dir):
+    metrics = _load(run_dir, "metrics.json")
+    assert all(metrics["qa"].values()), metrics["qa"]
+    assert metrics["audit"]["method"] in {"rules", "llm"}
+    assert metrics["multi_parent_categories"] > 0
+
+
+def test_api_and_live_routing(run_dir):
+    from catsearch_rank.api import router
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    tree = client.get("/tree").json()
+    root = tree["roots"][0]
+    assert client.get(f"/tiles/{root}").json()["tiles"][0]["rank"] == 1
+    typo = client.get("/search", params={"q": "blendr"}).json()
+    assert typo["destination"]["title"] == "Small Appliances" and typo["method"] == "spelling match"
+    assert client.get("/search", params={"q": "zzqx"}).json()["label"] == "no_action"
+    assert client.get("/search/examples").json()
+    assert client.get("/tiles/99999").status_code == 404

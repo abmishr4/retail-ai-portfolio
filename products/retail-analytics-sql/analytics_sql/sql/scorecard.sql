@@ -1,10 +1,11 @@
 -- One row per period, vintage and scope. Daily rows support trend charts.
 -- Match each trading day to fiscal LY before aggregating. Count distinct
 -- orders within scope and keep traffic separate from department detail.
+-- 'Yesterday' is the as-of date itself: the latest day with complete data.
 WITH anchor AS (
     SELECT * FROM dim_calendar WHERE date = $as_of
 ), periods AS (
-    SELECT 'Yesterday' AS period, date - 1 AS first_day, date - 1 AS last_day FROM anchor
+    SELECT 'Yesterday' AS period, date AS first_day, date AS last_day FROM anchor
     UNION ALL SELECT 'WTD', week_start, date FROM anchor
     UNION ALL SELECT 'MTD', MIN(c.date), $as_of FROM dim_calendar c
         JOIN anchor a ON c.fiscal_month_id = a.fiscal_month_id

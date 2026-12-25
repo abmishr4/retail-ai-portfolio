@@ -1,6 +1,8 @@
-# Shipment planning
+# Fulfillment Forecasting
 
-Estimate fulfilled units by ship date for staffing and transport. Run the demand pipeline first, then `python tools/run_pipelines.py fulfillment_forecast` and `python -m pytest products/fulfillment-forecasting`. Include both product roots on PYTHONPATH. Open /fulfillment-forecast/.
+Forecasts units shipped per day at chain, region and store level, for staffing and transport planning.
+
+This is a public, simplified rebuild of a multi-level shipment forecasting engine I built for production. The code is new, and the retailer and its data are synthetic. Run the demand pipeline first, then `python tools/run_pipelines.py fulfillment_forecast` and `python -m pytest products/fulfillment-forecasting`. Include both product roots on PYTHONPATH. Open /fulfillment-forecast/.
 
 ```mermaid
 flowchart LR

@@ -1,6 +1,8 @@
-# Retail analytics SQL
+# Retail Analytics Reports
 
-Review fiscal performance, gaps in online availability and fulfillment exceptions. Run `python tools/run_pipelines.py analytics_sql` and `python -m pytest products/retail-analytics-sql`. Open /analytics/ to inspect each report and its SQL.
+Four SQL reports: a fiscal scorecard, items missing from the online store, short picks, and fulfillment allocation.
+
+This is a public, simplified rebuild of scheduled reports I built for production. The code is new, and the retailer and its data are synthetic. Run `python tools/run_pipelines.py analytics_sql` and `python -m pytest products/retail-analytics-sql`. Open /analytics/ to inspect each report and its SQL.
 
 ```mermaid
 flowchart LR
@@ -17,7 +19,7 @@ flowchart LR
 
 ## Reporting choices
 
-- Bind the simulator as-of date to each query. Yesterday ends one day earlier. Fiscal periods run through the as-of date. Each day maps to its fiscal LY date. Grouping sets separate enterprise totals, daily trends and department by source. Traffic joins only contribute to enterprise totals. Conversion and margin rate use sums.
+- Bind the simulator as-of date to each query. "Yesterday" is the as-of date itself, the latest complete day, as in the rest of the suite. Fiscal periods run through the as-of date. Each day maps to its fiscal LY date. Grouping sets separate enterprise totals, daily trends and department by source. Traffic joins only contribute to enterprise totals. Conversion and margin rate use sums.
 - Rank stocked, active offline SKUs by 90-day store revenue times the class online-to-store sales ratio. Vendor items and items with clearance activity have distinct review queues. This estimate ignores substitution and channel-specific pricing.
 - Compare eight fiscal order weeks for store nodes. Aggregate short units over allocated units before ranking. Inventory exceptions count inventory not found. The dashboard shows up to twenty items with short units per store.
 - Keep fourteen fiscal order weeks by hierarchy, status, fulfillment type and node in Parquet. The chart aggregates across statuses and nodes. Cancellations retain their allocations.

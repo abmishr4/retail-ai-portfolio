@@ -14,7 +14,7 @@ DAY = pd.Timedelta(days=1)
 
 
 def inputs():
-    stores = db.query("select store_id,region,size_tier,open_date,close_date from dim_store").set_index("store_id")
+    stores = db.query("select store_id,store_name,region,size_tier,open_date,close_date from dim_store").set_index("store_id")
     stores.index = stores.index.astype(str)
     for field in ["open_date", "close_date"]:
         stores[field] = pd.to_datetime(stores[field])

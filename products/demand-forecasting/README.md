@@ -1,6 +1,8 @@
-# Demand forecast
+# Demand Forecasting
 
-Plan daily division revenue and identify class peaks for inventory review. From the repository root run `python tools/run_pipelines.py demand_forecast`, then `python -m pytest products/demand-forecasting`. Open /demand-forecast/ in the hub.
+Forecasts daily sales for each merchandise division, then splits them down to classes to flag peak weeks and thin supply.
+
+This is a public, simplified rebuild of a family of sales forecasting models I built for production. The code is new, and the retailer and its data are synthetic. From the repository root run `python tools/run_pipelines.py demand_forecast`, then `python -m pytest products/demand-forecasting`. Open /demand-forecast/ in the hub.
 
 ```mermaid
 flowchart LR
@@ -24,6 +26,8 @@ Weekly class weights combine eight-week sales share with LY target-week sales re
 ## Evaluation
 
 WAPE over 56 days ending 2026-11-28, absolute error divided by actual sales. The first two-tree stack won twice. Adding the seasonal input after inspecting this result makes this a development backtest. An independent future window is needed. The published forecast uses the stack consistently even where another learner wins.
+
+**The stack beats the seasonal baseline in all four divisions, but XGBoost alone beats the stack in all four.** On this data the extra layer does not pay for itself.
 
 |Division|Seasonal|Boost|Forest|Stack|
 |---|---:|---:|---:|---:|

@@ -4,6 +4,8 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 
+from retail_core import db
+
 from .pipeline import OUT, REPORTS, sql
 
 router = APIRouter()
@@ -56,7 +58,8 @@ def picks():
         by["rate"] = by.short_units / by.allocated
         return by.xs("TY", level="vintage").join(by.xs("LY", level="vintage").add_prefix("ly_")).reset_index()
 
-    stores = summarize(["store_id"]).sort_values("rate", ascending=False)
+    names = db.query("select store_id, store_name from dim_store")
+    stores = summarize(["store_id"]).merge(names, on="store_id").sort_values("rate", ascending=False)
     items = summarize(["store_id", "sku_id"]).sort_values(["short_units", "allocated"], ascending=False)
     return dict(stores=records(stores), items=records(items[items.short_units > 0].groupby("store_id").head(20)))
 

@@ -3,6 +3,7 @@
 1. Reconciliation: parts add up to the whole.
 2. Number tracing: a model-written sentence may only use numbers found in the
    tool results. Rounding is fine; dates and spans such as "6 weeks" are not figures.
+   It must also describe the same metric: "sales rose 5%" fails when only orders rose 5%.
    A direction counts as part of the number: "down 12.4%" needs -12.4% in the
    results. A bare "12.4%" may match either sign.
 """
@@ -54,11 +55,22 @@ LABEL = re.compile(rf"\s*(?:\([^)\n]*\)|yoy|(?:vs\.?|versus|from|on) (?:last|the
                    rf"|rate|was|is|\s)*[:=|–—-]\s*\$?(?:{HEDGE}\s*)*", re.I)
 
 
+# How a sentence names each metric. Longer names come first, so "revenue per visit" is not read as "revenue".
+NAMES = re.compile("|".join(f"(?P<{k}>{v})" for k, v in {
+    "short_pick_rate": r"short[- ]?picks?(?:[- ]rate)?", "rpv": r"(?:revenue|sales) per visit",
+    "upt": r"units per (?:order|transaction)|items per order|\bUPT\b", "aov": r"average order(?: value)?|\bAOV\b|basket (?:size|value)",
+    "aur": r"average (?:unit |selling )?price|price per unit|\bAUR\b", "gm_pct": r"(?:gross )?margin rate|\bGM ?%",
+    "gm": r"gross margin|\bmargin dollars", "promo_share": r"promo(?:tion(?:al)?)? share", "clearance_share": r"clearance share",
+    "conversion": r"conversion(?: rate)?", "visits": r"\bvisits?\b|\btraffic\b", "orders": r"\borders?\b|\btransactions?\b",
+    "units": r"\bunits\b", "sales": r"\bsales\b|\brevenue\b"}.items()), re.I)
+
+
 class Figure(NamedTuple):
     token: str
     unit: str
     value: float       # always positive
     half: float        # half of its last digit
+    at: int            # where it starts, once dates are masked
     signs: frozenset   # every direction stated for it: empty, {1}, {-1}, or both when the text contradicts itself
 
 
@@ -105,7 +117,7 @@ def _figures(text: str) -> list[Figure]:
         signs = {-1 if minus else 1} if mark else set()
         gap = text[prev:max(prev, first - len(mark.group()) + re.search(r"[-+−–$]", mark.group()).start() if mark else start)]
         signs |= _before(gap, unit, mark is not None) | _side((AFTER if unit else AFTER_COUNT).match(text, m.end()))
-        out.append(Figure(("-" if minus else "+" if mark else "") + t, unit, value, half, frozenset(signs if value else ())))
+        out.append(Figure(("-" if minus else "+" if mark else "") + t, unit, value, half, first, frozenset(signs if value else ())))
         prev = m.end()
     return out
 
@@ -120,6 +132,36 @@ def untraced(text: str, facts: str) -> set[str]:
             out.add(x.token)
         elif x.signs and not any(x.signs == k.signs for k in near):
             out.add(f"{x.token} (the results do not show it moving in that direction)")
+    return out
+
+
+def _subjects(text: str, at: int) -> frozenset:
+    """The metrics a figure could belong to: the last one named before it in the sentence, and the next one in its clause."""
+    start = max((m.end() for m in re.finditer(r"[.!?]\s|[\n;]", text[:at])), default=0)
+    before = [m.lastgroup for m in NAMES.finditer(text, start, at)]
+    rest = re.split(r"[.!?]\s|[\n;,]", text[at:], maxsplit=1)[0]
+    after = NAMES.search(rest)
+    return frozenset(before[-1:] + ([after.lastgroup] if after else []))
+
+
+def misattributed(text: str, facts: list[tuple[str, str | None]]) -> set[str]:
+    """Figures that appear in the results only for a different metric from the one the sentence names.
+
+    `facts` pairs a piece of a result with the metric it measures, or None to read that from its own wording.
+    Anything unclear on either side is let through: this looks for clear swaps, not for grammar.
+    """
+    known = []
+    for piece, metric in facts:
+        masked = NOT_FIGURES.sub(" # ", piece)
+        known += [(k, frozenset([metric]) if metric else _subjects(masked, k.at)) for k in _figures(piece)]
+    out, masked = set(), NOT_FIGURES.sub(" # ", text)
+    for x in _figures(text):
+        said = _subjects(masked, x.at)
+        near = [m for k, m in known if x.unit == k.unit and k.half <= x.half and abs(x.value - k.value) <= min(x.half, 0.1 * k.value) + 1e-9
+                and (not x.signs or x.signs == k.signs)]
+        if said and near and all(m and not m & said for m in near):
+            belongs = sorted({n for m in near for n in m})
+            out.add(f"{x.token} (in the results it belongs to {' or '.join(belongs)}, not {' or '.join(sorted(said))})")
     return out
 
 

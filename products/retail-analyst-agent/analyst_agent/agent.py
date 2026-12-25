@@ -17,7 +17,7 @@ from . import answer, tools
 from .answer import STARTERS
 from .dataset import Dataset, retailer
 from .router import Intent, parse
-from .validator import untraced
+from .validator import misattributed, untraced
 
 log = logging.getLogger("analyst.agent")
 MAX_TURNS = 4            # turns that may look things up; one more may only finish or decline
@@ -221,6 +221,9 @@ def _close(question: str, c, r: _Run) -> tuple[str | None, list[dict]]:
     bad = untraced(words, r.facts())
     if bad:
         return f"untraced numbers: {', '.join(sorted(bad))}", []
+    swapped = misattributed(words, [p for x in r.results.values() for p in tools.labelled(x.answer)])
+    if swapped:
+        return f"numbers attached to the wrong metric: {', '.join(sorted(swapped))}", []
 
     ids = list(dict.fromkeys(_texts(args.get("show"))))
     if not 1 <= len(ids) <= 2 or any(i not in r.results for i in ids):  # guessing could put an unrelated chart under the headline

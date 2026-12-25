@@ -7,6 +7,7 @@ Results are short, already formatted, and carry a record of what was looked at.
 from __future__ import annotations
 
 import difflib
+import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -19,7 +20,7 @@ from .answer import Answer, delta_text, f, record, sentence_noun
 from .data import events_in
 from .dataset import Dataset
 from .router import Intent, _tidy
-from .semantic import DIM_LABELS
+from .semantic import DIM_LABELS, METRICS
 
 MAX_ROWS = 12
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -192,6 +193,25 @@ def compact(a: Answer) -> dict:
         out["largest dollar changes in each dimension"] = a.movers
     if a.i.notes:
         out["notes"] = a.i.notes
+    return out
+
+
+def labelled(a: Answer) -> list[tuple[str, str | None]]:
+    """Each piece of a result with the metric it measures, or None where its own wording says so."""
+    by_label = {m.label: k for k, m in METRICS.items()}
+    main = a.i.metric if a.i.metric in METRICS else None
+    out = [(a.headline, None), *((f"{x['title']}: {x['text']}", None) for x in a.findings), *((str(n), None) for n in a.i.notes)]
+    out += [(" | ".join(str(t[k]) for k in ("value", "delta", "sub") if t.get(k)), by_label.get(t["label"]) or "other") for t in a.tiles]
+    out += [(f"{f(main, w['ty'])} | {f(main, w['ly'])} | {delta_text(main, w)}", main) for w in a.weeks or []]
+    for t in a.tables:
+        for row in t["rows"]:
+            for c in t["columns"]:
+                name = c["label"].removesuffix(" vs LY")
+                metric = by_label.get(name) or (main if name in ("This year", "Last year", "Change") else None)
+                out.append((str(row[c["key"]]), metric))
+            if "amount" in row:
+                out.append((str(row["amount"]), main))
+    out += [(json.dumps(a.movers, ensure_ascii=False), "sales")] if a.movers else []
     return out
 
 

@@ -316,6 +316,31 @@ def test_moving_sales_between_weeks_retires_saved_answers(monkeypatch):
     assert saved_answers.fingerprint() != now
 
 
+def test_a_figure_moved_to_another_metric_is_sent_back(play):
+    q = "Why is online Small Appliances down over the last 6 weeks?"
+    look = ("explain_change", {"filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "last 6 weeks"})
+    for wrong in ("Online Small Appliances sales fell 22.8%.", "Orders fell 26.2%.", "Sales came to $36.7K as orders fell 26.2%.", "Conversion was 42.0%."):
+        model, evs = play([look], [finish(wrong)], [finish("Sales fell 26.2%.")], question=q)
+        assert "wrong metric" in model.replies(2)[0]["error"], wrong
+        assert one(evs, "narrative")["headline"] == "Sales fell 26.2%."
+    for right in ("Sales fell 26.2% as orders dropped 22.8%.", "Sales fell 26.2%, with a 22.8% drop in orders.", "Orders fell 22.8%; sales fell 26.2% to $36.7K.",
+                  "It fell 26.2%.", "Promo share rose to 42.0% and the average unit price slipped 4.4%."):
+        model, evs = play([look], [finish(right)], question=q)
+        assert evs[-1]["engine"] == "gemini" and one(evs, "narrative")["headline"] == right
+
+
+def test_the_rules_never_swap_metrics():
+    """Every sentence the rules write must pass the check the model is held to."""
+    for c in json.loads(run_eval.QUESTIONS.read_text(encoding="utf-8")):
+        i = run_eval.parse(c["q"])
+        if i.kind in ("refuse", "help"):
+            continue
+        a = agent.answer.Answer(i)
+        getattr(a, i.kind)()
+        said = "\n".join([a.headline, *(f"{x['title']}\n{x['text']}" for x in a.findings)])
+        assert not agent.misattributed(said, tools.labelled(a)), c["q"]
+
+
 def test_naming_three_results_to_show_is_sent_back(play):
     three = {"show": ["r1", "r2", "r3"]}
     model, evs = play([LOOK, LOOK, LOOK], [finish(**three)], [finish()])

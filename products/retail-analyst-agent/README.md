@@ -87,7 +87,7 @@ The agent loop is tested with a scripted model: invalid arguments, an invented n
 
 - The driver findings are associations. The agent says where a change sits and what moved with it, not what caused it.
 - Site traffic has no product detail, so an email decline is reported for the whole site.
-- Number tracing checks that a figure exists in the results. It does not read numbers written as words, and can't tell whether the figure is attached to the right noun. Direction is read from a list of common words close to the number, so an unusual phrasing counts as no direction.
+- Number tracing checks that a figure exists in the results. It does not read numbers written as words, and checks that a figure belongs to the metric named beside it, but not that it belongs to the right product, place or week. Direction is read from a list of common words close to the number, so an unusual phrasing counts as no direction.
 - Trend shapes are not adjusted for season. A rise into Thanksgiving reads as a rise, which is why the comparison with last year sits beside it.
 - When the rules take over, their reading of an unusual question can be narrower than the model's, or a refusal.
 - Sessions and spending limits live in memory, so a restart clears them.

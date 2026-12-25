@@ -4,7 +4,9 @@ Forecasts units shipped per day at chain, region and store level, for staffing a
 
 This is a public, simplified rebuild of a multi-level shipment forecasting engine I built for production. The code is new, and the retailer and its data are synthetic. Run the demand pipeline first, then `python tools/run_pipelines.py fulfillment_forecast` and `python -m pytest products/fulfillment-forecasting`. Include both product roots on PYTHONPATH. Open /fulfillment-forecast/.
 
-![Shipment forecast and store grid](docs/chain-forecast.png)
+At the synthetic retailer, all 58 active stores need more packing time at their recent pace. At 30 units per hour the increase is **44.4 hours over 7 days** and **126.6 hours over 28 days**. Neither period has a store with spare hours.
+
+`GET /api/fulfillment-forecast/staffing?units_per_hour=30` divides each store's reconciled units by throughput. Compare with the same number of days at that store's mean daily fulfilled units over the last 28 calendar days, including zero days, at the same rate. Sum positive differences before rounding. Negative differences identify possible help within a region. Region is a proxy for proximity. Actual schedules, travel, breaks and task mix are unknown.
 
 ```mermaid
 flowchart LR
@@ -16,7 +18,8 @@ flowchart LR
   Profile --> Reconciliation
   PooledStores --> Reconciliation
   AggregateModels --> Reconciliation
-  Reconciliation --> Dashboard
+  Reconciliation --> Staffing --> Dashboard
+  Shipments --> Staffing
 ```
 
 ## Forecast design
@@ -31,9 +34,9 @@ A pooled tree stack learns from every fifth mature store-day on a rotating sched
 
 |Level|Seasonal|Stack|
 |---|---:|---:|
-|Chain|7.96%|6.94%|
-|Region|13.87%|12.26%|
-|Store|66.19%|49.53%|
+|Chain|7.96%|6.89%|
+|Region|13.87%|12.18%|
+|Store|66.19%|49.46%|
 
 The initial stack lost at chain level (9.89%). That motivated adding the seasonal input, so these are development results. Individual stores remain noisy. All 58 active stores were mature. Tests exercise the age boundary separately.
 

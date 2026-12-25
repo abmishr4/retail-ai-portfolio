@@ -1,41 +1,103 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demand Forecasting</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css">
-<style>.card{margin:1rem 0;overflow:auto}main.wrap{padding-top:30px;padding-bottom:56px}main h1{line-height:1.15}.card h2{font-size:1.12rem}.card p,.note{color:var(--text-2);font-size:.88rem}select{max-width:100%;padding:.55rem .7rem;border-radius:10px;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border)}.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:14px 0}.pill[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}.chart{min-width:0}</style>
-<div id="suite-nav" data-active="demand-forecast"></div><main class="wrap"><h1>Demand Forecasting</h1>
-<p class="muted">Daily sales by division for the next 120 days, stores and online together, then split down to merchandise classes for the next four weeks.</p><select id="division" aria-label="Division"></select>
-<section class="card"><h2>Sales outlook</h2><div class="chart" id="trend"></div><p>The shaded band is the 90th percentile of absolute backtest errors. It describes past error and does not guarantee coverage.</p></section>
-<section class="card"><h2>Eight-week backtest</h2><p>Trained on data up to eight weeks ago, then scored on the eight weeks after. WAPE is total absolute error divided by total sales. The published forecast is the stacked ensemble; the simpler tree models did better in this window.</p><div id="scores"></div></section>
-<section class="card"><h2>What the XGBoost model relies on</h2><div class="chart" id="bars"></div></section>
-<section class="card"><h2>Four-week class outlook</h2><p>Peak weeks exceed the trailing eight-week average by more than 25%.</p><div id="classes"></div></section>
+<style>
+main.wrap{max-width:980px;padding-bottom:60px}
+section{padding:42px 0;border-bottom:1px solid var(--border)}
+h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.06;letter-spacing:-.04em;max-width:23ch;text-wrap:balance}
+h1 b,output{color:var(--accent)}
+p,small{color:var(--text-2)}
+select,input{font:inherit;color:inherit;background:var(--surface);accent-color:var(--accent);max-width:100%;vertical-align:middle}
+select{padding:8px;border:1px solid var(--border);border-radius:6px}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:600}
+.row{display:grid;grid-template-columns:52px 1fr 2fr 110px;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.store{grid-template-columns:1fr 1.5fr 110px}
+.row strong{text-align:right}
+small{display:block}
+.track{height:10px;background:var(--surface-2);margin:6px 0}
+.track i{display:block;height:100%;background:var(--accent);border-radius:2px}
+@media(max-width:600px){
+.row{grid-template-columns:40px 1fr auto;gap:8px;font-size:.9rem}
+.store{grid-template-columns:1fr auto}
+.measure{grid-column:2/-1;grid-row:2}
+.store .measure{grid-column:1/-1}
+}
+</style>
+<div id="suite-nav" data-active="demand-forecast"></div><main class="wrap"><section>
+<h1 id="headline" aria-live="polite">Checking stock...</h1>
+<p id="summary"></p>
+<h2>Shortest supply first</h2>
+<div id="rank"></div>
+</section>
+<section><h2>Daily sales at the synthetic retailer</h2>
+<select id="division" aria-label="Division"></select>
+<div class="chart" id="trend"></div></section>
+<section><h2>How good is it?</h2>
+<p id="result"></p><div id="scores"></div>
+<p>Lower is better. WAPE divides total absolute error by actual sales.</p>
+<details id="method"><summary>Method and feature importance</summary>
+<p id="selection"></p>
+<p>Scheduled promotions, calendar events and predicted sales feed daily forecasts. The band shows past absolute errors at the ninetieth percentile.</p>
+<p>Recent class shares adjust for last year's seasonality. Stock is pooled across locations. We use recent sales per unit and spread demand evenly within each week.</p>
+<h3>What drives XGBoost</h3><div class="chart" id="bars"></div>
+<h3>Class outlook</h3><div id="classes"></div></details></section>
 <p id="error" role="alert"></p></main>
 <script src="/static/js/ui.js"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/demand-forecast/'+p)
 const table=(cols,rows)=>UI.table(cols.map(([key,label,fmt,html])=>({key,label,fmt,html,num:!!fmt&&key!=='week_end'})),rows,{maxHeight:440})
-const MODEL={naive:'Seasonal baseline',boost:'XGBoost',forest:'Random forest',stack:'Stacked ensemble (published)'}
+const MODEL={naive:'Seasonal baseline',boost:'XGBoost',forest:'Random forest',stack:'Stacked ensemble'}
 const DRIVER={trend:'Trend',promo:'Promotion depth',fiscal_week:'Fiscal week',fiscal_day_of_week:'Day of week',sin:'Season (sine)',cos:'Season (cosine)'}
 const driver=k=>DRIVER[k]||k.replace(/^lag364$/,'Same weekday last year').replace(/^lag(\d+)$/,'Sales $1 days ago').replace(/^mean(\d+)$/,'Average of last $1 days')
 function options(id,values){$(id).replaceChildren(...values.map(v=>new Option(v,v)))}
 window.onunhandledrejection=e=>$('error').textContent='This page could not load its data. Run the pipeline first, then reload.'
+
+const esc=UI.esc
+function bar(fraction,label){
+ return '<div class="measure"><div class="track"><i style="width:'+esc(Math.min(100,100*fraction))+'%"></i></div>'+esc(label)+'</div>'
+}
+function rank(rows){
+ const expanded=$('rank').querySelector('details[open]')
+ $('rank').innerHTML=rows.slice(0,6).join('')+(rows.length>6?'<details><summary>Show remaining results</summary>'+rows.slice(6).join('')+'</details>':'')
+ if(expanded&&rows.length>6)$('rank').querySelector('details').open=true
+}
 function chart({actual,forecast},test=[]){
  const line=(rows,key,name,extra={})=>({x:rows.map(r=>r.date),y:rows.map(r=>r[key]),name,mode:'lines',...extra})
  const traces=[line(actual,'actual','Actual'),line(forecast,'lower','Lower',{line:{width:0},showlegend:false}),
  line(forecast,'upper','Error band',{line:{width:0},fill:'tonexty',fillcolor:'rgba(20,184,166,.2)'}),
- line(forecast,'forecast','Forecast',{line:{color:UI.cssVar('--c2')}})]
- if(test.length)traces.push(line(test,'stack','Backtest',{line:{dash:'dot',color:'#e79439'}}))
- UI.plot($('trend'),traces,{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
+ line(forecast,'forecast','Forecast',{line:{color:'#12a594'}})]
+ if(test.length)traces.push(line(test,'published','Backtest',{line:{dash:'dot',color:'#e79439'}}))
+ return UI.plot($('trend'),traces,{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
 }
+
+get('reorder').then(r=>{
+ $('headline').innerHTML=r.risk?'<b>'+esc(F.money(r.risk))+'</b> in sales at risk over '+esc(r.weeks)+' weeks':'Stock covers the next '+esc(r.weeks)+' weeks'
+ $('summary').textContent='Synthetic retailer. No incoming orders are known. '+(r.risk?'Review replenishment before the week ending on each date.':'Showing the tightest classes at average forecast demand.')
+ rank(r.classes.map(c=>'<div class="row">'+UI.pic(c.class_name)+'<b>'+esc(c.class_name)+'</b>'+
+   bar(c.weeks_supply/r.weeks,c.weeks_supply.toFixed(1)+' weeks of supply')+
+   '<strong>'+esc(F.money(c.risk))+'<small>'+esc(c.week_end||'Beyond horizon')+'</small></strong></div>'))
+})
 async function draw(){
  const d=$('division').value,k=encodeURIComponent(d)
  const [series,test,board,imp,rows]=await Promise.all(['forecast/'+k,'backtest/'+k,'leaderboard','importance','class-outlook'].map(get))
  if(d!==$('division').value)return
- chart(series,test)
- $('scores').innerHTML=table([['model','Model'],...['wape','mape','bias'].map(k=>[k,k.toUpperCase(),v=>F.pct(v,2)])],board.filter(r=>r.division===d).sort((a,b)=>a.wape-b.wape).map(r=>({...r,model:MODEL[r.model]})))
+
+ const race=board.filter(r=>r.division===d).sort((a,b)=>a.wape-b.wape)
+ const pick=race.find(r=>r.published)
+ $('result').textContent=MODEL[pick.model]+' was selected earlier. Its latest '+pick.days+'-day WAPE was '+F.pct(pick.wape,2)+
+   (pick===race[0]?', the lowest error.':'. '+MODEL[race[0].model]+' did better at '+F.pct(race[0].wape,2)+'.')
+ $('selection').textContent='Lowest pooled WAPE across '+pick.folds+' earlier '+pick.days+'-day windows wins. The latest window is scored separately.'
+ $('scores').innerHTML=table([['model','Model'],['selection_wape','Earlier',v=>F.pct(v,2)],['wape','Latest',v=>F.pct(v,2)],['bias','Bias',v=>F.pct(v,2)]],
+   race.map(r=>({...r,model:MODEL[r.model]+(r.published?' (published)':'')})))
  const drivers=Object.entries(imp[d]).sort((a,b)=>a[1]-b[1]).slice(-8)
- UI.plot($('bars'),[{type:'bar',orientation:'h',x:drivers.map(r=>r[1]),y:drivers.map(r=>driver(r[0]))}],{xaxis:{tickformat:'.0%'},yaxis:{automargin:true}})
- $('classes').innerHTML=table([['week_end','Week ending',v=>v.slice(0,10)],['class_name','Class'],['peak','Signal',v=>v?'<span class="badge">Peak</span>':'',true],['forecast','Sales',v=>F.money(v)],['weeks_supply','Supply',v=>'<span class="badge">'+F.count(v)+' wk</span>',true],['planned','vs plan',(v,r)=>F.change(v?r.forecast/v-1:null)],['ly','vs LY',(v,r)=>F.change(r.forecast/v-1)]],rows.filter(r=>r.division===d))
+ $('method').ontoggle=()=>{
+   if($('method').open)return UI.plot($('bars'),[{type:'bar',orientation:'h',x:drivers.map(r=>r[1]),y:drivers.map(r=>esc(driver(r[0])))}],{xaxis:{tickformat:'.0%'},yaxis:{automargin:true}})
+ }
+ $('method').ontoggle()
+ $('classes').innerHTML=table([['week_end','Week ending',v=>v.slice(0,10)],['class_name','Class'],['peak','Signal',v=>v?'Peak':''],['forecast','Sales',v=>F.money(v)],['planned','vs plan',(v,r)=>F.change(v?r.forecast/v-1:null)],['ly','vs LY',(v,r)=>F.change(r.forecast/v-1)]],rows.filter(r=>r.division===d))
+ await chart(series,test)
 }
 get('divisions').then(ds=>{options('division',ds);$('division').onchange=draw;return draw()})
 </script></html>

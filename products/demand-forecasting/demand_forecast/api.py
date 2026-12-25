@@ -4,8 +4,10 @@ import pandas as pd
 from fastapi import APIRouter
 
 from .pipeline import OUT
+from .reorder import reorder
 
 router = APIRouter()
+router.get("/reorder")(reorder)
 
 
 def records(df):

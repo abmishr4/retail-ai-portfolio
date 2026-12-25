@@ -9,10 +9,10 @@ def split(daily):
     select class_id,sum(sales) recent,sum(sales)/sum(units) aur
     from fact_order_lines where order_date between $d-55 and $d group by class_id),
     weeks as (select distinct week_end,fiscal_year,fiscal_week from dim_calendar
-    where date between $d+1 and $d+28),
+    where date between $d+1 and $d+56),
     prior as (select class_id,week_end+364 week_end,sum(sales) ly
     from fact_order_lines join dim_calendar on order_date=date
-    where order_date between $d-419 and $d-336 group by class_id,week_end),
+    where order_date between $d-419 and $d-308 group by class_id,week_end),
     inventory as (select class_id,on_hand_units from fact_inventory_weekly
     where week_end=(select max(week_end) from fact_inventory_weekly where week_end<=$d))
     select division_name division,class_name,week_end,recent,aur,ly,

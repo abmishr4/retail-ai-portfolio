@@ -1,64 +1,136 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fulfillment Forecasting</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css">
-<style>.card{margin:1rem 0;overflow:auto}main.wrap{padding-top:30px;padding-bottom:56px}main h1{line-height:1.15}.card h2{font-size:1.12rem}.card p,.note{color:var(--text-2);font-size:.88rem}select{max-width:100%;padding:.55rem .7rem;border-radius:10px;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border)}.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:14px 0}.pill[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}.chart{min-width:0}</style>
-<div id="suite-nav" data-active="fulfillment-forecast"></div><main class="wrap"><h1>Fulfillment Forecasting</h1>
-<p class="muted">Units shipped per day for the next eight weeks, at chain, region and store level, for staffing and transport planning.</p>
-<div class="controls" id="tabs"></div><section class="card"><select id="picker" aria-label="Series"></select><div class="chart" id="trend"></div><p>The shaded band is the 90th percentile of absolute backtest errors. It describes past error and does not guarantee coverage.</p></section>
-<section class="card"><h2>Eight-week backtest</h2><p>WAPE: total absolute error divided by total units. Single stores ship few units a day, so their errors are large.</p><div id="board"></div></section>
-<section class="card"><h2>Stores by region</h2><p>Next eight weeks vs previous eight weeks. Select a store to inspect shipments.</p><div id="grid"></div></section>
-<section class="card"><h2>New stores</h2><p>Stores under a year old use a regional profile adjusted for size and time since opening.</p><p id="new"></p></section>
+<style>
+main.wrap{max-width:980px;padding-bottom:60px}
+section{padding:42px 0;border-bottom:1px solid var(--border)}
+h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.06;letter-spacing:-.04em;max-width:23ch;text-wrap:balance}
+h1 b,output{color:var(--accent)}
+p,small{color:var(--text-2)}
+select,input{font:inherit;color:inherit;background:var(--surface);accent-color:var(--accent);max-width:100%;vertical-align:middle}
+select{padding:8px;border:1px solid var(--border);border-radius:6px}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:600}
+.row{display:grid;grid-template-columns:52px 1fr 2fr 110px;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.store{grid-template-columns:1fr 1.5fr 110px}
+.row strong{text-align:right}
+small{display:block}
+.track{height:10px;background:var(--surface-2);margin:6px 0}
+.track i{display:block;height:100%;background:var(--accent);border-radius:2px}
+@media(max-width:600px){
+.row{grid-template-columns:40px 1fr auto;gap:8px;font-size:.9rem}
+.store{grid-template-columns:1fr auto}
+.measure{grid-column:2/-1;grid-row:2}
+.store .measure{grid-column:1/-1}
+}
+</style>
+<div id="suite-nav" data-active="fulfillment-forecast"></div><main class="wrap"><section>
+<h1 id="headline" aria-live="polite">Checking packing hours...</h1>
+<label>Units per hour <input type="range" id="rate" min="10" max="60" disabled> <output for="rate" id="speed"></output></label>
+<p id="comparison"></p>
+<select id="period" aria-label="Planning horizon"></select>
+<div id="rank"></div>
+<h3>Spare hours in the same region</h3><div id="spare"></div>
+</section>
+<section><h2>Daily units shipped</h2>
+<select id="level" aria-label="Level"></select>
+<select id="picker" aria-label="Series"></select><div class="chart" id="trend"></div></section>
+<section><h2>How good is it?</h2>
+<p>Forecast error against the same weekdays last year. Individual stores are the least predictable.</p>
+<div id="board"></div>
+<details><summary>Method and new stores</summary>
+<p>WAPE divides total absolute error by shipped units. The shaded band uses the ninetieth percentile of past absolute errors.</p>
+<p>Shipment models use sales forecasts and past shipping patterns. Store estimates add up to regional forecasts. Stores under a year old use a regional profile adjusted for size and age.</p>
+<p id="new"></p>
+<p>Recent workload stands in for staff availability. Check schedules and travel distances before moving staff.</p></details></section>
 <p id="error" role="alert"></p></main>
 <script src="/static/js/ui.js"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/fulfillment-forecast/'+p)
 const table=(cols,rows)=>UI.table(cols.map(([key,label,fmt,html])=>({key,label,fmt,html,num:!!fmt&&key!=='week_end'})),rows,{maxHeight:440})
-function options(id,values){$(id).replaceChildren(...values.map(v=>new Option(v,v)))}
+
 window.onunhandledrejection=e=>$('error').textContent='This page could not load its data. Run the pipeline first, then reload.'
-function chart({actual,forecast},test=[]){
+
+const esc=UI.esc
+function bar(fraction,label){
+ return '<div class="measure"><div class="track"><i style="width:'+esc(Math.min(100,100*fraction))+'%"></i></div>'+esc(label)+'</div>'
+}
+function rank(rows){
+ const expanded=$('rank').querySelector('details[open]')
+ $('rank').innerHTML=rows.slice(0,6).join('')+(rows.length>6?'<details><summary>Show remaining results</summary>'+rows.slice(6).join('')+'</details>':'')
+ if(expanded&&rows.length>6)$('rank').querySelector('details').open=true
+}
+function chart({actual,forecast}){
  const line=(rows,key,name,extra={})=>({x:rows.map(r=>r.date),y:rows.map(r=>r[key]),name,mode:'lines',...extra})
  const traces=[line(actual,'actual','Actual'),line(forecast,'lower','Lower',{line:{width:0},showlegend:false}),
  line(forecast,'upper','Error band',{line:{width:0},fill:'tonexty',fillcolor:'rgba(20,184,166,.2)'}),
- line(forecast,'forecast','Forecast',{line:{color:UI.cssVar('--c2')}})]
- if(test.length)traces.push(line(test,'stack','Backtest',{line:{dash:'dot',color:'#e79439'}}))
- UI.plot($('trend'),traces,{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
+ line(forecast,'forecast','Forecast',{line:{color:'#12a594'}})]
+ return UI.plot($('trend'),traces,{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
 }
+
+let plans
+const hours=n=>n.toFixed(2)+' h'
+function render(){
+ const p=plans.periods[$('period').selectedIndex]
+ $('speed').value=plans.units_per_hour
+ $('headline').innerHTML=esc(F.count(p.count))+' stores need <b>'+esc(p.extra.toFixed(1))+' extra packing hours</b> over the next '+esc(p.days)+' days'
+ $('comparison').textContent='Synthetic retailer. Expected hours vs. each store’s pace over the last '+plans.periods.at(-1).days+' days.'
+ const needs=p.stores.filter(s=>s.extra>0)
+ rank(needs.map(s=>'<div class="row store"><b>'+esc(s.store_name)+'<small>'+esc(s.region)+'</small></b>'+
+   bar(s.extra/needs[0].extra,hours(s.hours)+' vs. '+hours(s.usual))+'<strong>+'+esc(hours(s.extra))+'</strong></div>'))
+ $('spare').innerHTML=Array.from(new Set(needs.map(s=>s.region))).map(region=>{
+   const donors=p.stores.filter(s=>s.region===region&&s.extra<0).reverse()
+   return donors.length?'<p><b>'+esc(region)+'</b> '+donors.map(s=>esc(s.store_name+' ('+hours(-s.extra)+')')).join(', ')+'</p>':''
+ }).join('')||'No stores in these regions have spare hours at their recent pace.'
+}
+let request=0
+async function update(){
+ const id=++request
+ const result=await get('staffing?units_per_hour='+$('rate').value)
+ if(id!==request)return
+ plans=result
+ render()
+}
+get('staffing').then(data=>{
+ plans=data
+ $('period').replaceChildren(...plans.periods.map(p=>new Option('Next '+p.days+' days')))
+ $('period').onchange=render
+ $('rate').value=data.units_per_hour
+ $('rate').disabled=false
+ let pending
+ $('rate').oninput=()=>{
+   clearTimeout(pending)
+   request++
+   $('speed').value=$('rate').value
+   pending=setTimeout(update,100)
+ }
+ render()
+})
 let level='chain',names={}
 const LEVEL={chain:'Chain',region:'Region',store:'Store'}
 async function draw(){
  const key=new URLSearchParams({level,series_id:$('picker').value})
  const data=await get('forecast?'+key)
- if(key.get('level')===level&&key.get('series_id')===$('picker').value)chart(data)
+ if(key.get('level')===level&&key.get('series_id')===$('picker').value)await chart(data)
 }
-async function selectLevel(l,id){
+async function selectLevel(l){
  level=l
- for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.level===l)
+
  const series=await get('series?level='+l)
  if(l!==level)return
  $('picker').replaceChildren(...series.map(v=>new Option(names[v]||v,v)))
- if(id)$('picker').value=id
+
  await draw()
 }
 $('picker').onchange=draw
 Promise.all(['levels','leaderboard','stores'].map(get)).then(([levels,board,stores])=>{
  names=Object.fromEntries(stores.map(s=>[s.series_id,s.store_name]))
- for(const l of levels){
-  const b=document.createElement('button');b.className='pill';b.dataset.level=l;b.textContent=LEVEL[l]||l;b.onclick=()=>selectLevel(l);$('tabs').append(b)
- }
- $('board').innerHTML=table([['level','Level'],['naive','Seasonal',v=>F.pct(v,2)],['stack','Stack',v=>F.pct(v,2)]],board.map(r=>({...r,level:LEVEL[r.level]})))
+
+ $('level').replaceChildren(...levels.map(l=>new Option(LEVEL[l],l)))
+ $('level').onchange=()=>selectLevel($('level').value)
+ $('board').innerHTML=table([['level','Level'],['naive','Last year',v=>F.pct(v,2)],['stack','Forecast',v=>F.pct(v,2)]],board.map(r=>({...r,level:LEVEL[r.level]})))
  $('new').textContent=stores.filter(s=>s.method==='gated_profile').map(s=>s.store_name).join(', ')||'All active stores have a full year of history.'
- for(const region of new Set(stores.map(s=>s.region))){
-  const title=document.createElement('h3');title.textContent=region;$('grid').append(title)
-  const group=document.createElement('div');group.style='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem;margin:6px 0 16px';$('grid').append(group)
-  for(const s of stores.filter(s=>s.region===region)){
-   const b=document.createElement('button')
-   b.style='cursor:pointer;text-align:left;font:inherit;font-size:.84rem;padding:9px 11px;border-radius:9px;color:var(--text);border:1px solid var(--border);background:'+(s.change>=0?'#14b8a62b':'#f59e0b30')
-   b.innerHTML=UI.esc(s.store_name)+'<br><b>'+F.change(s.change)+'</b>'
-   b.onclick=()=>{selectLevel('store',s.series_id);$('tabs').scrollIntoView()}
-   group.append(b)
-  }
- }
  return selectLevel(level)
 })
 </script></html>

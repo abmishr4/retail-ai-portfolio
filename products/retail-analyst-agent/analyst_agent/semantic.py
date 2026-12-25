@@ -17,6 +17,7 @@ class Metric:
     sql: str            # aggregate expression over `lines`
     kind: str           # money | count | ratio_money | ratio | pct
     source: str = "lines"
+    decimals: int = 1   # shown for percentages
 
     def format(self, v) -> str:
         if self.kind == "money" or self.kind == "ratio_money":
@@ -24,7 +25,7 @@ class Metric:
         if self.kind == "count":
             return fmt.count(v)
         if self.kind == "pct":
-            return fmt.pct(v)
+            return fmt.pct(v, self.decimals)
         return "n/a" if v is None else f"{v:.2f}"
 
 
@@ -41,7 +42,7 @@ METRICS: dict[str, Metric] = {m.key: m for m in [
     Metric("clearance_share", "Clearance share",
            "sum(case when price_type = 'CLEARANCE' then sales else 0 end) / nullif(sum(sales), 0)", "pct"),
     Metric("visits", "Visits", "sum(visits)", "count", "traffic"),
-    Metric("conversion", "Conversion", "sum(orders) / nullif(sum(visits), 0)", "pct", "traffic"),
+    Metric("conversion", "Conversion", "sum(orders) / nullif(sum(visits), 0)", "pct", "traffic", 2),
     Metric("rpv", "Revenue per visit", "sum(demand_sales) / nullif(sum(visits), 0)", "ratio_money", "traffic"),
     Metric("short_pick_rate", "Short-pick rate", "sum(short_units) / nullif(sum(allocated_units), 0)", "pct", "shipments"),
 ]}

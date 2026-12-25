@@ -1,9 +1,8 @@
-"""Turn a question into a validated Intent.
+"""Turn a question into a validated Intent, by rules alone.
 
-The deterministic parser handles nearly everything. Only when it finds no
-signal at all is the optional LLM asked, and its JSON is checked against the
-same allowlists. A question outside the governed scope is refused with a
-reason rather than answered with a guess.
+This is the path used when the model agent is off, over its limits or fails.
+A question outside the governed scope is refused with a reason rather than
+answered with a guess.
 """
 from __future__ import annotations
 
@@ -11,19 +10,16 @@ import difflib
 import re
 from dataclasses import asdict, dataclass, field, replace
 
-from retail_core import llm
 from retail_core.fiscal import Period
 
 from . import dates
 from .data import catalog, hierarchy
-from .semantic import DIMENSIONS, HIERARCHY, METRICS
-
-INTENTS = ["kpi", "driver", "breakdown", "trend", "funnel", "fulfillment", "customer", "refuse", "help"]
+from .semantic import HIERARCHY, METRICS
 
 
 @dataclass
 class Intent:
-    kind: str
+    kind: str                     # kpi, driver, breakdown, trend, funnel, fulfillment, customer, refuse or help
     period: Period | None = None
     metric: str = "sales"
     filters: dict[str, str] = field(default_factory=dict)
@@ -35,7 +31,6 @@ class Intent:
     period_given: bool = False
     notes: list[str] = field(default_factory=list)
     refusal: str | None = None
-    parsed_by: str = "rules"
 
     def as_dict(self) -> dict:
         d = asdict(self)
@@ -59,6 +54,7 @@ METRIC_WORDS = [  # first match wins, so specific phrases come first
     ("units", r"\bunits?\b|\bquantit\w+|\bvolume\b"),
     ("sales", r"\bsales?\b|\brevenue\b|\bdemand\b|\bsell(?:ing|ers?)?\b|\bsold\b|\bperform\w*|\bbusiness\b"),
 ]
+TRAFFIC = [k for k, m in METRICS.items() if m.source == "traffic"]
 DIM_WORDS = {
     "marketing_channel": r"marketing channels?|traffic sources?|marketing source",
     "fulfillment_type": r"fulfil?lment (?:types?|methods?|mix)",
@@ -172,7 +168,7 @@ def _dimension(rest: str) -> str | None:
     return None
 
 
-def parse(prompt: str, last: Intent | None = None, ip: str = "local") -> Intent:
+def parse(prompt: str, last: Intent | None = None) -> Intent:
     raw = prompt.strip()[:500]
     low = dates.fix_typos(raw)
     if not raw or re.fullmatch(r"\W*(?:hi|hello|hey|help|thanks?|thank you|what can you do)\W*", low):
@@ -217,13 +213,14 @@ def parse(prompt: str, last: Intent | None = None, ip: str = "local") -> Intent:
             ents, dim = {**ents, "channel": "STORE"}, None  # "what about stores?" switches channel
 
     if not signal:
-        guess = _llm_parse(raw, ip)
-        return guess or Intent("refuse", refusal="I could not match that to a metric, product, place or date I know. "
-                                                 "Try asking about sales, traffic, margin, promotions, fulfillment or customers.")
+        return Intent("refuse", refusal="I could not match that to a metric, product, place or date I know. "
+                                        "Try asking about sales, traffic, margin, promotions, fulfillment or customers.")
 
     if why_q:
         kind = "driver"
-    elif metric in ("visits", "conversion", "rpv") or funnel or dim == "marketing_channel" or "marketing_channel" in ents:
+    elif trend and not dim and not funnel and (metric in TRAFFIC or (metric is None and "marketing_channel" in ents)):
+        kind, metric = "trend", metric or "visits"
+    elif metric in TRAFFIC or funnel or dim == "marketing_channel" or "marketing_channel" in ents:
         kind = "funnel"
     elif metric == "short_pick_rate" or dim == "fulfillment_type" or fulfil:
         kind = "fulfillment"
@@ -256,27 +253,7 @@ def parse(prompt: str, last: Intent | None = None, ip: str = "local") -> Intent:
             metric=metric or last.metric, notes=[n for n in intent.notes if dm.phrase],
             kind=last.kind if inherited else kind,
             dimension=last.dimension if inherited else dim)
-    if intent.kind == "breakdown" and intent.metric not in METRICS:
+    if intent.kind == "breakdown" and intent.metric in TRAFFIC:  # "break it down by class" after a traffic answer
         intent.metric = "sales"
+        intent.notes.append("Site traffic has no product or place detail, so this shows sales.")
     return intent
-
-
-def _llm_parse(prompt: str, ip: str) -> Intent | None:
-    """LLM fallback for unusual wording. Everything it returns is validated; anything unknown is dropped."""
-    allowed = {k: v for k, v in catalog().items() if k not in ("store", "brand")}
-    res = llm.generate(
-        f"Question: {prompt}\nReturn JSON with keys kind (one of {INTENTS}), metric (one of {list(METRICS)}), "
-        f"dimension (one of {list(DIMENSIONS)} or null), filters (object of dimension to exact value), "
-        f"period_phrase (short phrase such as 'last week' or null).\nAllowed filter values: {allowed}",
-        fallback=lambda: None, as_json=True, ip=ip,
-        system="You parse retail analytics questions. If the question is not about this retailer's performance use kind 'refuse'.")
-    g = res.value
-    if not isinstance(g, dict) or g.get("kind") not in INTENTS or g["kind"] in ("refuse", "help"):
-        return None
-    raw_f = g.get("filters") if isinstance(g.get("filters"), dict) else {}
-    f = {k: v for k, v in raw_f.items() if v in catalog().get(k, [])}
-    dm = dates.resolve(str(g.get("period_phrase") or ""))
-    dim = g.get("dimension") if g.get("dimension") in DIMENSIONS else None
-    kind = "kpi" if g["kind"] == "breakdown" and not dim else g["kind"]
-    return Intent(kind, dm.period, g["metric"] if g.get("metric") in METRICS else "sales", _tidy(f), dim,
-                  period_given=dm.phrase is not None, parsed_by="llm")

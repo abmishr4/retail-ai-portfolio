@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from analyst_agent import dates, router
+from analyst_agent import dates
 from analyst_agent.analysis import has_ly
 from analyst_agent.router import parse
 
@@ -35,11 +35,7 @@ def test_long_periods_are_clamped_and_not_compared_with_themselves():
     assert has_ly(dates.resolve("last 52 weeks").period)
 
 
-def test_llm_output_is_checked_against_allowlists(monkeypatch):
-    class R:
-        value = {"kind": "kpi", "metric": "secret_metric", "dimension": "ssn", "period_phrase": "last week",
-                 "filters": {"region": "West'; drop table lines --", "class": "Jackets", "nope": "x"}}
-
-    monkeypatch.setattr(router.llm, "generate", lambda *a, **k: R())
-    i = parse("zzz qqq")
-    assert (i.metric, i.dimension, i.filters, i.parsed_by) == ("sales", None, {"class": "Jackets"}, "llm")
+def test_product_breakdown_after_a_traffic_answer_switches_to_sales():
+    last = parse("How is email traffic trending over the last 6 weeks?")
+    i = parse("Break it down by class", last)
+    assert (i.kind, i.metric, i.dimension) == ("breakdown", "sales", "class") and "no product" in i.notes[0]

@@ -6,7 +6,7 @@ dicts plus the SQL it ran, so the UI can show its work.
 from __future__ import annotations
 
 import math
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 
@@ -93,11 +93,11 @@ def breakdown(metric: str, dim: str, filters: dict, p: Period) -> dict:
             "total_ly": float(t_ly) if additive and has_ly(p) else None}
 
 
-def daily(metric: str, filters: dict, p: Period) -> dict:
+def daily(metric: str, filters: dict, p: Period, weekly: bool | None = None) -> dict:
     """Daily (or weekly for long periods) series with last year aligned by weekday."""
     table, dcol = _table(metric)
     cond, params = where(filters)
-    weekly = p.days > 70
+    weekly = p.days > 70 if weekly is None else weekly
     bucket = "c.week_start" if weekly else "c.date"
     expr = METRICS[metric].sql
     sql = (f"with c as (select date, date_ly, week_start from dim_calendar where date between ? and ?),\n"
@@ -107,6 +107,37 @@ def daily(metric: str, filters: dict, p: Period) -> dict:
     df = q(sql, [p.start, p.end, *params, *params])
     return {"dates": [str(x)[:10] for x in df["d"]], "ty": [_num(x) for x in df["ty"]],
             "ly": [_num(x) for x in df["ly"]] if has_ly(p) else [], "weekly": weekly, "sql": sql}
+
+
+def shape(metric: str, filters: dict, p: Period) -> dict | None:
+    """How a metric moved across the full fiscal weeks of a period. None with fewer than two of them.
+
+    `pace` compares the average weekly step in the first and second half: a fall whose later
+    steps are smaller is easing, and one whose later steps point up is reversing.
+    """
+    d = daily(metric, filters, p, weekly=True)
+    ly = d["ly"] or [None] * len(d["dates"])
+    weeks = [{"week": w, "ty": a, "ly": b, "yoy": _yoy(a, b), "diff": None if a is None or b is None else a - b}
+             for w, a, b in zip(d["dates"], d["ty"], ly, strict=True)
+             if a and p.start <= date.fromisoformat(w) and date.fromisoformat(w) + timedelta(days=6) <= p.end]
+    if len(weeks) < 2:
+        return None
+    first, last = weeks[0], weeks[-1]
+    pairs = list(zip(weeks, weeks[1:], strict=False))
+    change = last["ty"] / first["ty"] - 1
+    direction = "flat" if abs(change) < 0.02 else "up" if change > 0 else "down"
+    pace = None
+    if direction != "flat" and len(pairs) >= 3:
+        toward = 1 if change > 0 else -1
+        steps = [toward * (b["ty"] - a["ty"]) / first["ty"] for a, b in pairs]
+        half = len(steps) // 2
+        early, late = sum(steps[:half]) / half, sum(steps[-half:]) / half
+        pace = "reversing" if late < -0.005 else "speeding up" if late > early + 0.01 else "easing" if late < early - 0.01 else "steady"
+        if (pace in ("easing", "reversing") and steps[-1] > early) or (pace == "speeding up" and steps[-1] < early):
+            pace = None  # the latest week disagrees, so make no claim
+    a, b = max(pairs, key=lambda x: abs(x[1]["ty"] / x[0]["ty"] - 1))
+    return {"weeks": weeks, "first": first, "last": last, "change": change, "direction": direction, "pace": pace,
+            "biggest": {"week": b["week"], "from": a["ty"], "to": b["ty"], "change": b["ty"] / a["ty"] - 1}, "sql": d["sql"]}
 
 
 def comp_tree(t: dict) -> list[dict]:

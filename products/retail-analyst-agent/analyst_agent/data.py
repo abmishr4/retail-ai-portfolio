@@ -84,6 +84,7 @@ def catalog() -> dict[str, list[str]]:
     vals["price_type"] = ["REGULAR", "PROMO", "CLEARANCE"]
     vals["fulfillment_type"] = ["IN_STORE", "SHIP_TO_HOME", "BOPIS", "SHIP_FROM_STORE", "DROP_SHIP"]
     vals["loyalty_tier"] = ["Member", "Plus"]
+    vals["tier"] = ["good", "better", "best"]
     return vals
 
 

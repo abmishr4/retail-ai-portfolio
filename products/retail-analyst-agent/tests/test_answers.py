@@ -1,13 +1,16 @@
 """Answers are checked against independent SQL on the raw tables and against the planted truth."""
 import json
+import re
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from analyst_agent import agent, answer, dates, saved_answers
 from analyst_agent import analysis as A
-from analyst_agent import answer
 from analyst_agent.router import parse
+from analyst_agent.semantic import METRICS
 from analyst_agent.validator import reconcile, untraced
 from app.main import app
 from retail_core import db
@@ -84,17 +87,51 @@ def test_validator_catches_bad_numbers():
     assert untraced("Down 27%, to $36.7K.", facts) == {"27%"}
 
 
-def test_llm_wording_with_an_invented_number_is_rejected(monkeypatch):
-    class R:
-        used_llm, value = True, "Sales fell 99.9% because of Email."
+def test_number_tracing_allows_rounding_dates_and_spans_only():
+    facts = "Sales were $36,712, down 26.2%. Orders were 1,204 from 2026-10-18 to 2026-11-28."
+    assert not untraced("Over 6 weeks to Nov 28, 2026 sales were $36.7K or $37K, down 26%, on 1,204 orders in FY2026.", facts)
+    assert untraced("Sales were $36.9K", facts) == {"$36.9K"}
+    assert untraced("Down 1,204%", facts) == {"1204%"}      # right digits, wrong unit
+    assert untraced("Down 26.24%", facts) == {"26.24%"}     # more precise than the evidence
+    assert untraced("18 stores", facts) == {"18"}           # the day of a date is not a figure
+    for text in ("a decline 30%", "margin 45%", "it may 5% fall", "$12 may be lost", "the last week 31% lower", "top 7%", "in 2025 million",
+                 "Nov 28.4%", "5 million orders", "1,500 days"):
+        assert untraced(text, facts), text                  # date wording cannot hide a figure
 
-    monkeypatch.setattr(answer.llm, "available", lambda: True)
-    monkeypatch.setattr(answer.llm, "generate", lambda *a, **k: R())
-    n = one(events(DRIVER_Q), "narrative")
-    assert n["wording"] == "rules" and "99.9" not in n["headline"]
+
+def test_trend_answer_describes_the_weeks_before_the_year():
+    q = "How is email traffic trending over the last 6 weeks?"
+    n = one(events(q), "narrative")
+    raw = db.query("""select sum(visits) v from fact_web_traffic where marketing_channel = 'Email'
+                      and date between date '2026-10-18' and date '2026-11-28'
+                      group by date_diff('day', date '2026-10-18', date) // 7 order by any_value(date)""").v.tolist()
+    assert len(raw) == 6
+    text = n["headline"]
+    first, last = (METRICS["visits"].format(raw[k]) for k in (0, -1))
+    assert f"from {first} a week to {last} a week" in text or f"{first} a week in the first full week" in text
+    assert text.index("a week") < text.index("last year")
+    assert text.endswith("and the gap is narrowing.")  # -40.2% in the first week, -31.3% in the last
 
 
-def test_api_streams_and_remembers_the_session():
+@pytest.mark.parametrize(("values", "direction", "pace"), [
+    ([100, 90, 70, 40], "down", "speeding up"), ([100, 70, 60, 58], "down", "easing"), ([100, 90, 80, 70], "down", "steady"),
+    ([100, 60, 50, 70], "down", "reversing"), ([100, 80, 60, 65, 40], "down", None), ([100, 101, 99, 100], "flat", None), ([100, 105, 115, 140], "up", "speeding up")])
+def test_trend_shape(monkeypatch, values, direction, pace):
+    p = dates.resolve(f"last {len(values)} weeks").period
+    weeks = [str(p.start + timedelta(days=7 * k)) for k in range(len(values))]
+    monkeypatch.setattr(A, "daily", lambda *a, **k: {"dates": weeks, "ty": values, "ly": [], "sql": ""})
+    s = A.shape("sales", {}, p)
+    assert (s["direction"], s["pace"]) == (direction, pace)
+
+
+def test_conversion_shows_two_decimals():
+    t = one(events("conversion by marketing channel mtd"), "table")
+    assert all(re.fullmatch(r"\d+\.\d\d%", r["conversion"]) for r in t["rows"])
+
+
+def test_api_streams_and_remembers_the_session(monkeypatch):
+    monkeypatch.setattr(agent.llm, "available", lambda: False)
+    monkeypatch.setattr(saved_answers, "_load", dict)
     c = TestClient(app)
     r = c.post("/api/analyst/ask", json={"question": DRIVER_Q})
     evs = [json.loads(x) for x in r.text.splitlines()]

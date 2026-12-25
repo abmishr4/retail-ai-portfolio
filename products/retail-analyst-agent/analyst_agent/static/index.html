@@ -72,7 +72,8 @@
 <script>
 UI.init();
 const $ = (id) => document.getElementById(id), esc = UI.esc;
-let session = null, busy = false;
+let session = null, busy = false, about = "Synthetic data. ";
+const foot = (text) => { $("foot").textContent = about + text; };
 
 const axis = (unit) => unit === "pct" ? { tickformat: ".1%" } : (unit === "money" || unit === "ratio_money") ? { tickformat: unit === "money" ? "$~s" : "$,.2f" } : { tickformat: "~s" };
 const short = (s) => s.length > 17 ? s.slice(0, 16) + "…" : s;
@@ -124,7 +125,7 @@ async function ask(text) {
   let charts = null;
 
   const on = {
-    trace(e) { steps.push(e); if (status()) status().textContent = `${e.step}…`; },
+    trace(e) { steps.push(e); if (status()) status().innerHTML = steps.map((s, i) => `<div>${esc(s.step)}${i === steps.length - 1 ? "…" : ""}</div>`).join(""); },
     narrative(e) {
       status()?.remove();
       add(`<p class="headline">${esc(e.headline)}</p>${e.notes.map((n) => `<p class="faint small" style="margin:8px 0 0">${esc(n)}</p>`).join("")}`);
@@ -159,7 +160,10 @@ async function ask(text) {
     message(e) { status()?.remove(); add(`<p class="headline">${esc(e.text)}</p>`); add(chips(e.suggestions)); },
     suggestions(e) { add(chips(e.items)); },
     error(e) { status()?.remove(); add(`<div class="callout warn">${esc(e.text)}</div>`); },
-    done(e) { session = e.session_id || session; },
+    done(e) {
+      session = e.session_id || session;
+      foot(e.engine === "gemini" ? `${e.saved ? "This saved answer was" : "This answer was"} written by Gemini (${e.model}). Its numbers come from the data.` : "This answer was written by rules, without an LLM.");
+    },
   };
 
   try {
@@ -184,7 +188,8 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-as
 UI.api("/api/analyst/suggestions").then((s) => {
   $("starters").innerHTML = s.items.map((t) => `<button class="starter" data-ask="${esc(t)}">${esc(t)}</button>`).join("");
   const d = new Date(s.as_of_date + "T00:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
-  $("foot").textContent = `Synthetic data, complete through ${d}. ${s.llm ? "Summaries may be worded by an LLM and are checked against the evidence." : "Answers are written by rules, with no LLM connected."}`;
+  about = `Synthetic data, complete through ${d}. `;
+  foot(s.limits);
   const preset = new URLSearchParams(location.search).get("q"); if (preset) ask(preset);
 }).catch(console.error);
 </script>

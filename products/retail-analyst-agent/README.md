@@ -10,65 +10,85 @@ This is a public, simplified rebuild of a conversational analytics system I buil
 
 Business users ask "why is this down?", and the answer usually means an analyst slicing the data by hand. An LLM connected straight to a warehouse is fast, but it can pick the wrong dates, invent a join or misquote a number, and nobody can tell from the reply.
 
-This agent keeps the conversation and removes the guessing. Rules and governed SQL produce every number. An LLM is optional, and it can only parse unusual wording or reword a finished summary.
+Here Gemini plans the analysis and writes the answer, but it only works through a small set of tools. Governed SQL produces every number, and each figure the model writes is checked against those results. If the model is off, over budget, slow or wrong twice, the visitor gets an answer written by rules from the same evidence.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  Q[Question] --> R[Router<br/>intent, metric, scope]
-  R --> D[Date resolver<br/>fiscal calendar, last year]
-  R -->|out of scope| X[Refusal with a reason]
-  D --> A[Analysis<br/>fixed, parameterized SQL]
-  A --> V[Validator<br/>parts must equal the whole]
-  V --> W[Writer and visual planner]
-  W --> U[Streamed answer<br/>tiles, charts, table, SQL]
-  M[(Session memory)] <--> R
-  L[LLM, optional] -.unusual wording.-> R
-  L -.rewording, numbers checked.-> W
+  Q[Question] --> S{Saved answer?}
+  S -->|yes| U[Streamed answer<br/>steps, tiles, charts, table, SQL]
+  S -->|no| G[Gemini<br/>at most 4 look-up turns, 40 s]
+  G <-->|tool calls| T[Tools<br/>arguments checked]
+  T --> A[Analysis<br/>fixed, parameterized SQL]
+  G -->|finish| V[Number check<br/>one chance to correct]
+  G -->|decline| U
+  V --> U
+  G -.off, over budget, slow, failed.-> R[Rules router and writer]
+  V -.wrong twice.-> R
+  R --> A
+  R --> U
 ```
 
 | Module | Job |
 |---|---|
-| [`router.py`](analyst_agent/router.py) | Turns text into a typed intent: kind, metric, filters, dimension, period. Handles follow-ups and refusals. |
-| [`dates.py`](analyst_agent/dates.py) | Resolves "last week", "since Labor Day" or "yestrday" on a 4-5-4 fiscal calendar. |
-| [`semantic.py`](analyst_agent/semantic.py) | The only definitions of metrics and dimensions. |
-| [`analysis.py`](analyst_agent/analysis.py) | Builds the evidence: totals, breakdowns, driver search, funnel, fulfillment, customers. |
-| [`validator.py`](analyst_agent/validator.py) | Reconciles totals and traces numbers in LLM text. |
-| [`answer.py`](analyst_agent/answer.py) | Writes the findings, picks the visuals and streams the events. |
+| [`agent.py`](analyst_agent/agent.py) | The loop: prompt, turns, time limit, cost, number check, fallback. |
+| [`tools.py`](analyst_agent/tools.py) | The eight look-ups the model may call. Checks arguments and returns short, formatted results. |
+| [`dataset.py`](analyst_agent/dataset.py) | What the agent may talk about. A second dataset would be another object like this one. |
+| [`analysis.py`](analyst_agent/analysis.py) | Builds the evidence: totals, breakdowns, trend shape, driver search, traffic, fulfillment, customers. |
+| [`semantic.py`](analyst_agent/semantic.py), [`dates.py`](analyst_agent/dates.py) | The only definitions of metrics and dimensions, and of phrases such as "since Labor Day" on a 4-5-4 calendar. |
+| [`router.py`](analyst_agent/router.py), [`answer.py`](analyst_agent/answer.py) | The rules path: turns text into a typed intent, writes findings, builds charts and tables. |
+| [`validator.py`](analyst_agent/validator.py) | Reconciles totals and traces numbers in model text. |
+| [`saved_answers.py`](analyst_agent/saved_answers.py) | Replays saved answers to the starter questions while the data is unchanged. |
 
 ## Design decisions
 
-- **User text never becomes SQL.** Queries are templates with bound parameters, and filter values must exist in the catalog.
+- **Neither visitor nor model text becomes SQL.** Queries are templates with bound parameters. Metrics, dimensions and filter values must exist in the catalog. A bad tool call gets an explanation, not a query.
+- **The model cannot draw a number.** It names which results to show, and code builds the charts and tables from them.
+- **Figures must trace.** Rounding is allowed, but only to fewer digits and in the same unit. Dates and spans such as "6 weeks" are not treated as figures.
+- **Failure is quiet for the visitor and recorded for me.** The last event of every answer says which engine wrote it, the cost, the turns, what was looked up and why the rules took over. The page footer names the engine.
+- **Text from outside is data.** The prompt says so, and the real protection is that the tools can only read governed metrics.
 - **Sales changes decompose exactly.** Sales = orders × units per order × average unit price. Working in logs splits the change across the three with no unexplained remainder.
-- **"Why" means comparing, not just ranking.** For a product question, the agent checks neighbouring products, the other channel, promotion mix, site traffic, and holidays or weather that fell in only one of the two years.
+- **A trend is a shape.** The answer gives the first and last full week and whether the move is speeding up or easing, then the year-on-year figure. If the latest week disagrees with the pattern, it makes no claim about pace.
 - **Last year is the same weekday, 364 days back.** Windows longer than that would overlap themselves, so the agent gives no comparison.
-- **LLM text has to earn its place.** If a reworded summary contains a number that isn't in the evidence, the rule-written version is shown instead.
-- **It shows its work.** Each answer lists its steps, checks and SQL.
+
+## Running it
+
+With no settings, rules answer everything. To use Gemini, set `GOOGLE_CLOUD_PROJECT` or `GEMINI_API_KEY`.
+
+```
+python -m analyst_agent.save_answers                       # write the saved starter answers
+python eval/run_eval.py                                    # rules routing score
+python eval/run_eval.py --file eval/questions_hard.json --engine gemini --limit 10
+```
+
+The hard-question run asks eight questions at a time. A question passes when it is declined as expected, or when every analysis it needs was run with the right metric, split, scope and dates, and every number traced. That measures whether the right things were looked up, not how well the answer reads.
 
 ## Evaluation
 
-Run `python -m pytest products/retail-analyst-agent`, or `python products/retail-analyst-agent/eval/run_eval.py` for the routing score alone.
-
 | Check | Result |
 |---|---|
-| Routing: intent, metric, dates and scope all correct | 49 of 49 questions |
-| Out-of-scope or unsafe questions refused | 5 of 5 |
-| Answers whose parts add up to the total | every check in the question set |
+| Gemini on the hard questions | **not measured yet** |
+| Rules routing: intent, metric, dates and scope all correct | 49 of 49 questions |
+| Out-of-scope or unsafe questions refused by the rules | 5 of 5 |
+| Rules answers whose parts add up to the total | every check in the question set |
 | Driver answer against separate SQL on the raw tables | sales and orders match, both years |
-| Planted causes of the online Small Appliances decline | 3 of 3 named: fewer orders, deeper promotion, weaker email traffic |
-| Planted cold snap behind Midwest outerwear growth | named |
+| Planted causes of the online Small Appliances decline | 3 of 3 named by the rules: fewer orders, deeper promotion, weaker email traffic |
+| Planted cold snap behind Midwest outerwear growth | named by the rules |
 
-**Read the routing score as a regression test, not as accuracy on unseen questions.** I wrote the questions and the parser. The first run scored 45 of 47. I fixed those misses, along with a scope bug found by another test, and added two more questions.
+The agent loop is tested with a scripted model: invalid arguments, an invented number once and twice, the time limit, the budget, declining, and injected text. Those tests prove the guard rails, not the quality of Gemini's answers.
+
+**Read the routing score as a regression test, not as accuracy on unseen questions.** I wrote the questions and the parser. The first run scored 45 of 47. I fixed those misses, along with a scope bug found by another test, and added two more questions. The label for the email trend question later changed from traffic to trend, when trend answers were rewritten.
 
 ## Limits
 
 - The driver findings are associations. The agent says where a change sits and what moved with it, not what caused it.
 - Site traffic has no product detail, so an email decline is reported for the whole site.
-- The parser covers English and this catalog. Very different phrasing needs the LLM, or it is refused.
-- Number tracing checks that a figure exists in the evidence. It ignores signs and can't tell whether the figure is attached to the right noun.
-- Sessions live in memory, so a restart clears them.
+- Number tracing checks that a figure exists in the results. It ignores signs, does not read numbers written as words, and can't tell whether the figure is attached to the right noun.
+- Trend shapes are not adjusted for season. A rise into Thanksgiving reads as a rise, which is why the comparison with last year sits beside it.
+- When the rules take over, their reading of an unusual question can be narrower than the model's, or a refusal.
+- Sessions and spending limits live in memory, so a restart clears them.
 
 ## What the production version did differently
 
-It ran on a cloud data warehouse, with an LLM doing more of the routing and writing. It also covered more domains, such as inventory. This version keeps the same shape: route, resolve dates, gather evidence, validate, then write.
+It ran on a cloud data warehouse and covered more domains, such as inventory. This version keeps the same shape: plan, resolve dates, gather evidence, validate, then write.

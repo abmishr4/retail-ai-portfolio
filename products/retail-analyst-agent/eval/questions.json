@@ -33,7 +33,7 @@
  {"q": "sales trend for jackets ytd", "kind": "trend", "metric": "sales", "start": "2026-02-01", "end": "2026-11-28", "filters": {"class": "Jackets"}},
  {"q": "show weekly orders for the last 12 weeks", "kind": "trend", "metric": "orders", "start": "2026-09-06", "end": "2026-11-28", "filters": {}},
 
- {"q": "How is email traffic trending over the last 6 weeks?", "kind": "funnel", "metric": "visits", "start": "2026-10-18", "end": "2026-11-28", "filters": {"marketing_channel": "Email"}},
+ {"q": "How is email traffic trending over the last 6 weeks?", "kind": "trend", "metric": "visits", "start": "2026-10-18", "end": "2026-11-28", "filters": {"marketing_channel": "Email"}},
  {"q": "conversion by marketing channel mtd", "kind": "funnel", "metric": "conversion", "start": "2026-11-01", "end": "2026-11-28", "filters": {}},
  {"q": "revenue per visit from paid search last quarter", "kind": "funnel", "metric": "rpv", "start": "2026-08-02", "end": "2026-10-31", "filters": {"marketing_channel": "Paid Search"}},
 

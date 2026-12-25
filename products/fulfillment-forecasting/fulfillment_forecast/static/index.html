@@ -12,7 +12,7 @@ p,small{color:var(--text-2)}
 select,input{font:inherit;color:inherit;background:var(--surface);accent-color:var(--accent);max-width:100%;vertical-align:middle}
 select{padding:8px;border:1px solid var(--border);border-radius:6px}
 main details{margin-top:20px}
-main summary{cursor:pointer;font-weight:600}
+main summary{cursor:pointer;color:var(--accent);width:fit-content}
 .row{display:grid;grid-template-columns:52px 1fr 2fr 110px;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
 .store{grid-template-columns:1fr 1.5fr 110px}
 .row strong{text-align:right}
@@ -49,12 +49,12 @@ main label{display:block;margin-top:20px}
 <section><h2>How good is it?</h2>
 <p>Average error is the total absolute miss divided by actual shipped units. Individual stores are the least predictable.</p>
 <div id="board"></div>
-<details><summary>Method and new stores</summary>
+<details><summary>How it works</summary>
 <p>The shaded band uses the ninetieth percentile of past absolute errors.</p>
 <p>Shipment models use sales forecasts and past shipping patterns. Store estimates add up to regional forecasts. Stores under a year old use a regional profile adjusted for size and age.</p>
 <p id="new"></p>
 <p>Recent workload stands in for staff availability. Check schedules and travel distances before moving staff.</p></details></section>
-<p id="error" role="alert"></p></main>
+<p class="small faint" style="margin-top:26px">Synthetic data. The retailer is invented, and smaller than a real chain, so its hours are too.</p><p id="error" role="alert"></p></main>
 <script src="/static/js/ui.js"></script>
 <script>
 UI.init()

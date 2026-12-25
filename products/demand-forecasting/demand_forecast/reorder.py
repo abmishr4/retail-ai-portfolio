@@ -38,7 +38,7 @@ def summarize(weekly):
         )
     rows.sort(key=lambda r: r["weeks_supply"])
     risk = sum(r["risk"] for r in rows)
-    amount = f"${formatting.count(round(risk / 1000))}K" if risk >= 1000 else formatting.money(risk)
+    amount = f"${risk / 1000:.0f}K" if 1000 <= risk < 999_500 else formatting.money(risk)
     return dict(
         weeks=8,
         risk=risk,

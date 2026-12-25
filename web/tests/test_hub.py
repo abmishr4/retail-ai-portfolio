@@ -35,11 +35,12 @@ def test_home_figures_match_the_products():
     html = client.get("/").text
     won = client.get("/api/next-purchase/opportunity").json()["outcomes"]["winnable"]
     gaps = sum(r["missed_sales"] for r in client.get("/api/analytics/assortment-gaps").json()["summary"])
-    pairs = client.get("/api/also-bought/metrics").json()["pairs_scored"]
-    routed = client.get("/api/category-search/metrics").json()["redirected_search_share"]
-    days = len(client.get("/api/demand-forecast/forecast/Footwear").json()["forecast"])
-    chain = next(r for r in client.get("/api/fulfillment-forecast/leaderboard").json() if r["level"] == "chain")
-    for text in (f"${won / 1e3:.0f}K", f"${gaps / 1e3:.0f}K", f"{pairs:,}", f"{routed:.1%}", f"{days} days", f"{chain['stack']:.1%}", f"{chain['naive']:.1%}"):
+    basket = client.get("/api/also-bought/metrics").json()["basket"]["difference"]
+    after = client.get("/api/category-search/metrics").json()["after_search"]
+    at_risk = client.get("/api/demand-forecast/reorder").json()["risk"]
+    week = client.get("/api/fulfillment-forecast/staffing").json()["periods"][0]
+    more = week["hours"] / week["usual"] - 1
+    for text in (f"${won / 1e3:.0f}K", f"${gaps / 1e3:.0f}K", f"${basket:.2f}", f"{after['unnamed_searches'] / after['searches']:.0%}", f"${at_risk / 1e3:.0f}K", f"+{more:.0%}"):
         assert f">{text}<" in html or f"{text}." in html, text
 
 

@@ -12,8 +12,9 @@ p,small{color:var(--text-2)}
 select,input{font:inherit;color:inherit;background:var(--surface);accent-color:var(--accent);max-width:100%;vertical-align:middle}
 select{padding:8px;border:1px solid var(--border);border-radius:6px}
 main details{margin-top:20px}
-main summary{cursor:pointer;font-weight:600}
-.row{display:grid;grid-template-columns:52px 1fr 2fr 110px;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+main summary{cursor:pointer;color:var(--accent);width:fit-content}
+.table-wrap+p{margin-top:12px}
+.row{display:grid;grid-template-columns:52px 1fr 2fr 136px;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
 .store{grid-template-columns:1fr 1.5fr 110px}
 .row strong{text-align:right}
 small{display:block}
@@ -32,25 +33,24 @@ main label{display:block;margin-top:20px}
 }
 </style>
 <div id="suite-nav" data-active="demand-forecast"></div><main class="wrap"><section>
-<small>Demo retailer</small>
 <h1 class="big" id="headline" aria-live="polite">Checking stock...</h1>
 <p class="lede" id="summary"></p>
 <h2>Shortest supply first</h2>
 <div id="rank"></div>
 </section>
-<section><h2>Daily sales at the synthetic retailer</h2>
+<section><h2>Daily sales, past and forecast</h2>
 <select id="division" aria-label="Division"></select>
 <div class="chart" id="trend"></div></section>
 <section><h2>How good is it?</h2>
 <p id="result"></p><div id="scores"></div>
 <p>Lower is better. Average error is the total absolute miss divided by actual sales. Positive values in the last column mean the forecast leans high.</p>
-<details id="method"><summary>Method and feature importance</summary>
+<details id="method"><summary>How it works</summary>
 <p id="selection"></p>
 <p>Scheduled promotions, calendar events and predicted sales feed daily forecasts. The band shows past absolute errors at the ninetieth percentile.</p>
 <p>Recent category shares adjust for last year's seasonality. Coverage beyond eight weeks uses average forecast demand. Stock is pooled across locations. We use recent sales per unit and spread demand evenly within each week.</p>
 <p id="sensitivity"></p><h3>What drives XGBoost</h3><div class="chart" id="bars"></div>
 <h3>Category outlook for the synthetic retailer</h3><div id="classes"></div></details></section>
-<p id="error" role="alert"></p></main>
+<p class="small faint" style="margin-top:26px">Synthetic data. The retailer is invented.</p><p id="error" role="alert"></p></main>
 <script src="/static/js/ui.js"></script>
 <script>
 UI.init()
@@ -106,7 +106,7 @@ async function draw(){
 
  const race=board.filter(r=>r.division===d).sort((a,b)=>a.wape-b.wape)
  const pick=race.find(r=>r.published)
- $('result').textContent=MODEL[pick.model]+' was selected earlier. Its latest '+pick.days+'-day average error was '+F.pct(pick.wape,1)+
+ $('result').textContent=MODEL[pick.model]+' did best on earlier periods, so it is published. Its latest '+pick.days+'-day average error was '+F.pct(pick.wape,1)+
    (pick===race[0]?', the lowest error.':'. '+MODEL[race[0].model]+' did better at '+F.pct(race[0].wape,1)+'.')
  $('selection').textContent='Lowest pooled WAPE across '+pick.folds+' earlier '+pick.days+'-day windows wins. The latest window is scored separately.'
  $('scores').innerHTML=table([['model','Model'],['selection_wape','Earlier error',v=>F.pct(v,1)],['wape','Latest error',v=>F.pct(v,1)],['bias','Leans high or low',v=>F.pct(v,1)]],

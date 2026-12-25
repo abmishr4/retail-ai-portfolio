@@ -34,7 +34,7 @@
   .lead .fig { font-size: 3.3rem; font-weight: 600; letter-spacing: -.05em; line-height: 1; color: var(--accent); }
   .lead h3 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; margin-bottom: 6px; transition: color .15s; } .lead p { margin: 0; color: var(--text-2); max-width: 54ch; }
   .lead .go { color: var(--accent); white-space: nowrap; }
-  .rest { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; border-top: 1px solid var(--border); padding-top: 30px; }
+  .rest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; border-top: 1px solid var(--border); padding-top: 30px; }
   .rest a { color: var(--text); } .rest a:hover { text-decoration: none; } .rest a:hover h3 { color: var(--accent); }
   .rest .fig { font-size: 1.7rem; font-weight: 600; letter-spacing: -.035em; } .rest h3 { margin: 10px 0 4px; } .rest p { font-size: .92rem; color: var(--text-2); margin: 0; }
 
@@ -49,9 +49,9 @@
   .contact { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
   @media (max-width: 940px) {
     .hero .wrap, .arch, .about { grid-template-columns: minmax(0, 1fr); gap: 40px; } .hero { padding: 48px 0 60px; } section { padding: 56px 0; }
-    .lead { grid-template-columns: 1fr; gap: 12px; } .rest { grid-template-columns: 1fr 1fr; }
+    .lead { grid-template-columns: 1fr; gap: 12px; } .rest { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   }
-  @media (max-width: 480px) { .rest { grid-template-columns: 1fr; } .panel { padding: 20px 18px; } .stage .tabs button { padding: 13px 6px; font-size: .82rem; } }
+  @media (max-width: 620px) { .rest { grid-template-columns: 1fr; } .panel { padding: 20px 18px; } .stage .tabs button { padding: 13px 6px; font-size: .82rem; } }
 </style>
 </head>
 <body>
@@ -75,13 +75,13 @@
   <h2>What each one finds</h2>
   <div class="work">
     <a class="lead" href="/next-purchase/"><span class="fig num">$321K</span><div><h3>Next Purchase</h3><p>Repeat sales that slip away each year. It spots which members are due, what to offer and when to ask.</p></div><span class="go">Meet the shoppers</span></a>
+    <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales that could run out of stock in the next eight weeks. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
     <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated online sales missed in 90 days, because items on store shelves were missing from the website.</p></div><span class="go">See the items</span></a>
     <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to orders, promotions and email traffic, and shows its SQL.</p></div><span class="go">Ask a question</span></a>
     <div class="rest">
-      <a href="/also-bought/"><span class="fig num">134,812</span><h3>Also Bought</h3><p>Product pairs scored, then filtered by stock, price and variety rules.</p></a>
-      <a href="/category-search/"><span class="fig num">98.5%</span><h3>Category and Search</h3><p>Of search volume is sent straight to a matching page, typos included.</p></a>
-      <a href="/demand-forecast/"><span class="fig num">120 days</span><h3>Demand Forecast</h3><p>Of sales by division, with the classes likely to run short.</p></a>
-      <a href="/fulfillment-forecast/"><span class="fig num">6.9%</span><h3>Fulfillment Forecast</h3><p>Typical error on chain shipments. Last year's pattern alone gives 8.0%.</p></a>
+      <a href="/also-bought/"><span class="fig num">$8.02</span><h3>Also Bought</h3><p>More in orders that include a suggested extra. See what goes together, and what the rules hold back.</p></a>
+      <a href="/category-search/"><span class="fig num">80%</span><h3>Category and Search</h3><p>Of searches aren't a category's name. Typos, model numbers and vague needs still find a page.</p></a>
+      <a href="/fulfillment-forecast/"><span class="fig num">+48%</span><h3>Fulfillment Forecast</h3><p>Packing work in stores next week, against a usual week. It shows when the peak comes and where.</p></a>
     </div>
   </div>
 </div></section>
@@ -166,10 +166,10 @@ const N = {
   db: [220, 175, "DuckDB", "One database over parquet files. Shared code sets the fiscal calendar and metric definitions, so every product agrees on what a sale is."],
   ab: [440, 0, "Also Bought", "Scores product pairs from baskets, then applies stock and price rules. Its pair graph also feeds Next Purchase.", "/also-bought/"],
   np: [440, 62, "Next Purchase", "Combines repeat cycles, pairs from Also Bought, step-ups and discovery. A gate removes anything unsuitable before ranking.", "/next-purchase/"],
-  df: [440, 124, "Demand Forecast", "Compares simple and tree-based models on past data and shows the scores. Its forecast is an input to Fulfillment.", "/demand-forecast/"],
-  ff: [440, 186, "Fulfillment Forecast", "Forecasts shipments for the chain, regions and stores. New stores wait until they have enough history.", "/fulfillment-forecast/"],
-  cs: [440, 248, "Category and Search", "Ranks categories and routes search terms, with checks that must pass before anything is published.", "/category-search/"],
-  an: [440, 310, "Retail Reports", "Governed SQL for the scorecard, website gaps, short picks and order allocation.", "/analytics/"],
+  df: [440, 124, "Demand Forecast", "Picks the model that did best on earlier periods, then turns it into a reorder list. Its forecast is an input to Fulfillment.", "/demand-forecast/"],
+  ff: [440, 186, "Fulfillment Forecast", "Turns shipment forecasts into packing hours for each store, so managers see the peak coming.", "/fulfillment-forecast/"],
+  cs: [440, 248, "Category and Search", "Routes every search from past clicks and spelling. Saved answers cover vague needs such as gifts.", "/category-search/"],
+  an: [440, 310, "Retail Reports", "Four SQL reports, read for you: the page opens with the three problems worth fixing.", "/analytics/"],
   aa: [440, 372, "Analyst Agent", "Turns a question into governed queries, then checks that the parts add up before it answers.", "/analyst/"],
   api: [680, 175, "FastAPI", "One small container serves every page and API. Batch results are built in advance, so visitors never wait for a model to train."],
 };

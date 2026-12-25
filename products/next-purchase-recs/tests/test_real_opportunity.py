@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+import duckdb
 import pandas as pd
 import pytest
 
@@ -9,21 +10,48 @@ from retail_core import real
 CFG = {"grace_cycles": 0.25, "max_cycle_days": 180}
 
 
-def test_missing(monkeypatch, tmp_path):
-    monkeypatch.setattr(real, "_FILE", tmp_path / "missing.parquet")
+def test_missing(monkeypatch):
+    monkeypatch.setattr(real, "_FILE", real._FILE.with_name("missing.parquet"))
     assert not real.available()
     assert opportunity.size(CFG) is None
 
 
 def test_repeat_values():
     result = opportunity.size(CFG)
-    for key, expected in [("retail", 1052265), ("wholesale", 373318.90)]:
+    assert result["guest_sales"] == 1386506.04
+    for key, expected in [("retail", 1052205), ("wholesale", 373318.90)]:
         group = result[key]
         assert group["slipped"] == group["robustness"]["0.25"] == expected
         assert group["due_value"] == pytest.approx(group["on_time"] + expected, abs=0.01)
-        assert 0 < group["slipped_with_later_purchase"] < expected
+        assert 0 < group["slipped_customer_came_back"] + group["slipped_customer_gone"] < expected
         assert group["slipped_after_full_extra_cycle"] < group["robustness"]["0.5"] < expected
         assert group["share_of_sales"] == round(expected / group["total_sales"], 6)
+
+
+def test_follow_up(monkeypatch):
+    with duckdb.connect() as con:
+        # Three purchases eight days apart give a judgment on day 26 or 27.
+        con.execute("""
+            create table lines as
+            select id customer_id, 'A' item_id, date '2011-01-01' + offset_days + delay order_date,
+                   false wholesale, id sales
+            from (values (1,0),(2,0),(3,1)) customers(id,delay)
+            cross join (values (0),(8),(16)) days(offset_days)
+            union all
+            select id, 'B', date '2011-01-01' + d, false, 1
+            from (values (1,25),(1,26),(2,27),(3,28),(null,116)) visits(id,d)
+        """)
+        monkeypatch.setattr(real, "query", lambda sql, params=None: con.execute(sql, params).df())
+        monkeypatch.setattr(real, "available", lambda: True)
+        result = opportunity.size(CFG)
+    group = result["retail"]
+    assert result["guest_sales"] == 1
+    assert group["share_of_sales"] == round(6 / 22, 6)
+    assert group["eligible_slipped_events"] == 2
+    assert group["eligible_slipped_share"] == round(2 / 3, 6)
+    assert group["slipped_customer_came_back"] == 2
+    assert group["slipped_customer_gone"] == 1
+    assert group["slipped_customer_came_back_share"] == round(2 / 3, 6)
 
 
 def test_recount():
@@ -47,7 +75,7 @@ def test_recount():
                 judged = dates[i] + timedelta(days=int(cycle * 1.25 + 0.5))
                 if cycle <= 180 and 0 <= (pd.Timestamp(end) - judged).days < 364:
                     timely = i + 1 < len(dates) and dates[i + 1] <= judged
-                    expected[customer, item, dates[i]] = (values[i], timely, last > dates[i])
+                    expected[customer, item, dates[i]] = (values[i], timely, last > judged)
     subset = events[events.customer_id.isin(sample) & (events.grace == 0.25)]
     assert set(subset.customer_id) == set(sample)
     assert len(subset) == len(expected)

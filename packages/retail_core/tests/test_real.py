@@ -1,9 +1,49 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
+import duckdb
+import pandas as pd
 import pytest
 
 from retail_core import real
+from tools.build_online_retail import combine, net
+
+
+def test_net():
+    frame = pd.DataFrame({
+        "order_id": ["C0", "1", "2", "3", "C4", "5", "C6"],
+        "customer_id": [1, 1, 1, 2, 1, None, None],
+        "item_id": ["12345"] * 7,
+        "units": [-2, 6, 3, 8, -5, 4, -1],
+    })
+    counts = {}
+    clean, unmatched = net(frame, counts)
+    assert dict(zip(clean.order_id, clean.units, strict=True)) == {"1": 4, "3": 8, "5": 4}
+    assert unmatched == 3
+    assert counts["unmatched_or_partial_cancellations"] == 2
+
+
+def test_combine():
+    counts = {}
+    with duckdb.connect() as con:
+        con.execute("""
+            create table s0 as select '1' Invoice, '84795b' StockCode, 'CARRIAGE CLOCK' Description,
+                '2' Quantity, '40000' InvoiceDate, '1' Price, '1' "Customer ID", 'UK' Country;
+            create table s1 as select * replace ('84795B' as StockCode) from s0;
+            insert into s1 select * from s1;
+            insert into s1 values
+                ('C2','84795b','CARRIAGE CLOCK','-1','40001','1','1','UK'),
+                ('3','23444','Next Day Carriage','1','40002','1','1','UK'),
+                ('4','23574','PACKING CHARGE','1','40002','1','1','UK'),
+                ('5','12345','COFFEE','1','40002','1','1','UK'),
+                ('6','12346','POTTING SHED','1','40002','1','1','UK')
+        """)
+        frame = combine(con, counts)
+    assert counts["cross_sheet_duplicates_removed"] == 1
+    assert counts["item_codes_uppercased"] == counts["service_lines_removed"] == 2
+    clean, unmatched = net(frame, counts)
+    assert unmatched == 0
+    assert clean.groupby("item_id").units.sum().to_dict() == {"84795B": 3, "12345": 1, "12346": 1}
 
 
 def test_reconcile():
@@ -18,7 +58,8 @@ def test_reconcile():
     r = real.query("""
         select count(*) n, sum(units) units, sum(sales) sales, count(distinct order_id) orders,
                count(distinct item_id) codes, count(distinct (item_id,item)) names,
-               countif(units <= 0 or unit_price <= 0 or sales <> units * unit_price
+               countif(item_id <> upper(item_id) or item_id in ('23444','23574')
+                       or units <= 0 or unit_price <= 0 or sales <> units * unit_price
                        or starts_with(order_id,'C') or (customer_id is null and wholesale)) bad
         from lines
     """).iloc[0]

@@ -12,6 +12,7 @@ import pandas as pd
 
 URL = "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip"
 OUT = Path(__file__).resolve().parents[1] / "packages/retail_core/retail_core/real_data"
+SERVICES = {"23444": "Next Day Carriage", "23574": "PACKING CHARGE"}
 
 
 def read(con, archive, tmp, counts):
@@ -25,6 +26,19 @@ def read(con, archive, tmp, counts):
             [path],
         )
         counts[sheet] = con.execute(f"select count(*) from s{i}").fetchone()[0]
+    return combine(con, counts)
+
+
+def combine(con, counts):
+    total = 0
+    counts["item_codes_uppercased"] = 0
+    for sheet in ("s0", "s1"):
+        rows, changed = con.execute(
+            f"select count(*), countif(StockCode <> upper(StockCode)) from {sheet}"
+        ).fetchone()
+        total += rows
+        counts["item_codes_uppercased"] += changed
+        con.execute(f"update {sheet} set StockCode = upper(StockCode) where StockCode <> upper(StockCode)")
     frame = con.execute("""
         select Invoice order_id, StockCode item_id, Description item,
                try_cast(Quantity as double) units,
@@ -34,9 +48,13 @@ def read(con, archive, tmp, counts):
         from (from s0 union all (from s1 except all from s0))
         order by purchased, Invoice like 'C%' desc, Invoice, StockCode, Price, Description
     """).df()
-    counts["cross_sheet_duplicates_removed"] = sum(counts.values()) - len(frame)
+    counts["cross_sheet_duplicates_removed"] = total - len(frame)
     counts["deduplicated"] = len(frame)
-    return frame
+    frame = frame[frame.item_id.str.fullmatch(r"[0-9]{5}[A-Z]*", na=False)]
+    counts["product_codes"] = len(frame)
+    service = frame.item_id.isin(SERVICES)
+    counts["service_lines_removed"] = int(service.sum())
+    return frame[~service]
 
 
 def net(frame, counts):
@@ -73,8 +91,6 @@ def build(archive, tmp):
     counts = {}
     with duckdb.connect() as con:
         df = read(con, archive, tmp, counts)
-        df = df[df.item_id.str.fullmatch(r"[0-9]{5}[A-Za-z]*", na=False)]
-        counts["product_codes"] = len(df)
         df = df[df.unit_price > 0]
         counts["positive_price"] = len(df)
         cancel = df.order_id.str.startswith("C")
@@ -117,7 +133,9 @@ def build(archive, tmp):
         "licence": "CC BY 4.0",
         "licence_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": [
-            "Subtract exact overlap with multiplicity. Keep five-digit product codes with optional letters.",
+            "Uppercase stock codes on both raw sheets before comparing rows.",
+            "Subtract exact overlap with multiplicity. Keep five-digit codes with optional letters.",
+            "Remove service codes " + ", ".join(f"{k} ({v})" for k, v in SERVICES.items()) + ".",
             "Require positive price and signed integer quantities (negative only for C invoices).",
             "Reverse latest strictly earlier purchases by customer and stock code at purchase price. Ignore unmatched units.",
             "Use most frequent whitespace-normalized name per code. Convert timestamps to calendar dates.",
@@ -142,7 +160,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(dir=OUT.parent) as tmp:
+    OUT.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         archive = args.source or Path(tmp) / "source.zip"
         if not args.source:
             urlretrieve(URL, archive)

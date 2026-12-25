@@ -99,7 +99,7 @@ function overview(m) {
     <p>Pick a product to see what goes in the basket with it, and what the rules held back.</p></div>
     <div><p>Average order for the same product</p>
     ${bars([['With an extra',b.with_avg],['Without',b.without_avg]],money)}
-    <p>Part of the gap is the extra itself, and bigger orders have more chances to include one. Only a live test could show what a recommendation adds. Demo data.</p></div>`;
+    <p>Sample data.</p></div>`;
   $('results').innerHTML=`<h2>Does it beat a bestseller list?</h2><div class="split"><div>
     <p>On held-out orders, the model finds another item in ${e(rate(h.hit_rate_at_n))} of cases. A plain bestseller list finds one in ${e(rate(h.bestseller_baseline))}. <b>${winner}</b></p>
     ${bars([['Also Bought',h.hit_rate_at_n],['Bestsellers',h.bestseller_baseline]],rate)}

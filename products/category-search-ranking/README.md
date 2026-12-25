@@ -2,6 +2,8 @@
 
 Two website feeds rebuilt at demo scale: the order of category tiles on every browse page, and the landing page for each search term.
 
+This is a public, simplified rebuild of a ranking and search-routing engine I built for production. The code is new, and the retailer and its data are synthetic.
+
 ![A search term routed to a landing category](docs/search-routing.png)
 
 ## Problem

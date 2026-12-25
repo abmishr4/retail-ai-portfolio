@@ -2,6 +2,8 @@
 
 A batch engine that gives every active loyalty member a ranked, deduplicated slate of up to 20 styles across four intents, rebuilt at demo scale on the synthetic retailer.
 
+This is a public, simplified rebuild of a personalization engine I built for production. The code is new, and the retailer and its data are synthetic.
+
 ![One member's purchase history and recommendations](docs/member-page.png)
 
 ## Problem

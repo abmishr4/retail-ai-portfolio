@@ -2,6 +2,8 @@
 
 Twelve ranked "customers also bought" products for every sellable style, rebuilt at demo scale on the synthetic retailer.
 
+This is a public, simplified rebuild of a product recommendation engine I built for production. The code is new, and the retailer and its data are synthetic.
+
 ![Recommendations for one product, with reasons](docs/product-page.png)
 
 ## Problem

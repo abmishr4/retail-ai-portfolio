@@ -1,6 +1,6 @@
 # Retail AI Portfolio
 
-Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. The originals run on proprietary data. These keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo.
+Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. These are public, sanitized versions of work I did for a former employer, which I leave unnamed: the code is newly written and the data is synthetic. They keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo.
 
 <!-- live-link -->
 

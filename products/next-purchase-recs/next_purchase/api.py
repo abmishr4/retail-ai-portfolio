@@ -63,6 +63,12 @@ def opportunity():
     return _json("opportunity.json")
 
 
+@router.get("/real")
+def real():
+    """The same sizing on a real, public dataset. Null when that dataset isn't bundled."""
+    return _json("real.json")
+
+
 @router.get("/customers/{customer_id}")
 def customer(customer_id: int):
     profile = _member(customer_id)

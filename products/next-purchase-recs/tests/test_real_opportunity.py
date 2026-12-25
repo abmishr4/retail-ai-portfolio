@@ -83,3 +83,14 @@ def test_recount():
         value, timely, returned = expected[row.customer_id, row.item_id, row.d]
         assert row.usual_sales == pytest.approx(value)
         assert (row.on_time, row.returned) == (timely, returned)
+
+
+def test_page_endpoint_serves_the_published_real_sizing(monkeypatch, tmp_path):
+    import json
+
+    from next_purchase import api
+
+    monkeypatch.setattr(api, "out_dir", lambda: tmp_path)
+    for value in (None, {"currency": "GBP"}):   # None is what the pipeline writes when the dataset is absent
+        (tmp_path / "real.json").write_text(json.dumps(value), encoding="utf-8")
+        assert api.real() == value

@@ -16,7 +16,7 @@ SERVICES = {"23444": "Next Day Carriage", "23574": "PACKING CHARGE"}
 
 
 def read(con, archive, tmp, counts):
-    con.execute("load excel")
+    con.execute("install excel; load excel")
     path = ZipFile(archive).extract("online_retail_II.xlsx", tmp)
     for i, year in enumerate((2009, 2010)):
         sheet = f"Year {year}-{year + 1}"

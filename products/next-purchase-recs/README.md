@@ -37,6 +37,17 @@ flowchart LR
 
 Run: `python tools/run_pipelines.py next_purchase` (about 11 s, including the backtest), then optionally `python -m next_purchase.planted` for the planted-journey scores.
 
+## The same sizing on real data
+`real_opportunity.py` runs the slipped-repeat logic on [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (Daqing Chen, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), a real UK online gift shop. In the 364 days to 9 December 2011, among identified retail customers:
+
+| Measure | Result |
+|---|---|
+| Repeat purchases that slipped, at the usual cut-off | £1.05M, 17.7% of sales |
+| Still missing after a full extra cycle | £729K |
+| Of slips we could follow for 90 days or more, share by value where the customer shopped again later | 95% |
+
+Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. The figures don't show how much a reminder would win back. The page leaves this section out if the dataset isn't bundled.
+
 ## Limits
 - Stock is only known on the as-of date, so the backtest ignores inventory and reconstructs online status from `offline_since`.
 - Blend weights and quotas are hand set, not learned.

@@ -62,22 +62,37 @@ With no settings, rules answer everything. To use Gemini, set `GOOGLE_CLOUD_PROJ
 python -m analyst_agent.save_answers                       # write the saved starter answers
 python eval/run_eval.py                                    # rules routing score
 python eval/run_eval.py --file eval/questions_hard.json --engine gemini --limit 10
+python eval/run_eval.py --file eval/questions_new.json --engine gemini
 ```
 
-The hard-question run asks eight questions at a time. A question passes when it is declined as expected, or when every analysis it needs was run with the right metric, split, scope and dates, and every number in the text matches figures the scorer queries again for itself. That measures whether the right things were looked up, not how well the answer reads.
+The hard-question run asks eight questions at a time. A question passes when it is declined as expected, or when every analysis it needs was run with the right metric, scope and dates, and every number in the text matches figures the scorer queries again for itself. That measures whether the right things were looked up, not how well the answer reads.
 
 ## Evaluation
 
 | Check | Result |
 |---|---|
-| Gemini on the hard questions | **not measured yet** |
-| Rules on the same 40 hard questions | 10 of 40, and 8 of those are correct refusals. Three refusal rules were added after seeing the set. |
+| Gemini on 20 new questions, first look | **16, 15 and 16 of 20 in three runs (78%)** |
+| The same 20 after fixing what that run showed | 19, 19 and 18 of 20 (93%) |
+| Gemini on the 40 hard questions, after fixes | 35, 38 and 35 of 40 (90%); 28 of 40 at first |
+| Cost and time per question | $0.003 on average and $0.007 at most; usually 3 to 5 seconds |
+| Rules on the same 40 hard questions | 16 of 40, and 8 of those are correct refusals. Three refusal rules were added after seeing the set. On the 20 new ones: 4, all refusals. |
 | Rules routing: intent, metric, dates and scope all correct | 49 of 49 questions |
 | Out-of-scope or unsafe questions refused by the rules | 5 of 5 |
 | Rules answers whose parts add up to the total | every check in the question set |
 | Driver answer against separate SQL on the raw tables | sales and orders match, both years |
 | Planted causes of the online Small Appliances decline | 3 of 3 named by the rules: fewer orders, deeper promotion, weaker email traffic |
 | Planted cold snap behind Midwest outerwear growth | named by the rules |
+
+**The 78% is the number to trust.** Those 20 questions were written by a different Gemini model and checked by hand before any run. I had not tuned for them. The higher scores came after I fixed what the misses showed. The model is `gemini-3.5-flash-lite`, and its answers vary a little from run to run.
+
+What the misses led to:
+
+- **A dropped scope.** The model once wrote the department beside the filters instead of inside them. The tool ignored it, so company sales were reported as Outerwear sales with every check green. Tools now correct or refuse any argument they do not recognise.
+- **A check that was too strict.** The wrong-metric check rejected many correct sentences and, in 80 logged runs, no real swap. It now rejects only clear mismatches.
+- **Splits that did not add up.** Marketing channel and loyalty tier left out store orders and guests. This was in the rules code too.
+- **Fairer scoring.** The scorer first wanted one exact look-up. It now also accepts another one that reports the same figure, and two labels were corrected. Part of the gain from 28 comes from this.
+
+Still missed most of the time: a request for ship-from-store orders in unusual words, and "socks" read as the department instead of the class.
 
 The agent loop is tested with a scripted model: invalid arguments, an invented number once and twice, a reversed sign, the call limit, an answer that arrives late, the budget, declining, and injected text. Those tests prove the guard rails, not the quality of Gemini's answers.
 
@@ -87,7 +102,7 @@ The agent loop is tested with a scripted model: invalid arguments, an invented n
 
 - The driver findings are associations. The agent says where a change sits and what moved with it, not what caused it.
 - Site traffic has no product detail, so an email decline is reported for the whole site.
-- Number tracing checks that a figure exists in the results. It does not read numbers written as words, and checks that a figure belongs to the metric named beside it, but not that it belongs to the right product, place or week. Direction is read from a list of common words close to the number, so an unusual phrasing counts as no direction.
+- Number tracing checks that a figure exists in the results. It does not read numbers written as words, and checks that the right metric is named in the same sentence, but not that it belongs to the right product, place or week. Direction is read from a list of common words close to the number, so an unusual phrasing counts as no direction.
 - Trend shapes are not adjusted for season. A rise into Thanksgiving reads as a rise, which is why the comparison with last year sits beside it.
 - When the rules take over, their reading of an unusual question can be narrower than the model's, or a refusal.
 - Sessions and spending limits live in memory, so a restart clears them.

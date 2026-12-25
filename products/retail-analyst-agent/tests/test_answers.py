@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from analyst_agent import agent, answer, dates, saved_answers
+from analyst_agent import agent, answer, dates, saved_answers, tools
 from analyst_agent import analysis as A
+from analyst_agent.dataset import retailer
 from analyst_agent.router import parse
-from analyst_agent.semantic import METRICS
+from analyst_agent.semantic import DIMENSIONS, METRICS
 from analyst_agent.validator import reconcile, untraced
 from app.main import app
 from retail_core import db
@@ -270,3 +271,9 @@ def test_opening_the_page_never_calls_the_model(monkeypatch):
     got = c.get("/api/analyst/example").json()
     kinds = [e["type"] for e in got["events"]]
     assert got["question"] == answer.STARTERS[0] and {"narrative", "tiles", "chart", "done"} <= set(kinds) and "suggestions" not in kinds
+
+
+@pytest.mark.parametrize("dimension", list(DIMENSIONS))
+def test_every_split_adds_up_to_its_own_total(dimension):
+    a = tools.call(retailer(), "break_down", {"metric": "sales", "dimension": dimension, "period": "last 4 weeks"}).answer
+    assert a.checks and all(c["ok"] for c in a.checks)

@@ -24,7 +24,7 @@ from analyst_agent.data import events_in
 from analyst_agent.dataset import retailer
 from analyst_agent.router import _tidy, parse
 from analyst_agent.semantic import METRICS
-from analyst_agent.tools import BadCall, read_period
+from analyst_agent.tools import MAX_ROWS, BadCall, read_period
 from analyst_agent.validator import untraced
 from retail_core import fiscal
 from retail_core import formatting as fmt
@@ -58,11 +58,19 @@ def _filters(metric: str, dimension: str | None, filters: dict) -> dict:
 
 
 def covers(need: dict, a: dict) -> bool:
+    """Whether the analysis reported the figure that was needed. Besides an exact match, two look-ups hold the same figure:
+    a result that also reports the metric for the same scope, and a split by the dimension the need filters on."""
     period, _ = read_period(retailer(), {"period": need.get("period")})
-    dim = need.get("dimension")
-    return (need["metric"] == a["metric"] and dim in [a["dimension"], *a["searched"]]
-            and _filters(need["metric"], dim, need.get("filters") or {}) == _filters(a["metric"], dim, a["filters"])
-            and (str(period.start), str(period.end)) == (a["start"], a["end"]))
+    if (str(period.start), str(period.end)) != (a["start"], a["end"]):
+        return False
+    metric, dim, filters, split = need["metric"], need.get("dimension"), need.get("filters") or {}, a["dimension"]
+    if (metric == a["metric"] and dim in [split, *a["searched"]] or dim is None and split is None and metric in a["beside"]) and (
+            _filters(metric, dim, filters) == _filters(metric, dim, a["filters"])):
+        return True
+    reported = [a["metric"], *(a["beside"] if a["tool"] == "site_traffic" else [])]  # its table has every traffic metric for each channel
+    return (metric in reported and dim is None and split in filters and split not in a["filters"]
+            and len(retailer().catalog[split]) <= MAX_ROWS  # every value is in the table the model reads
+            and _filters(metric, split, {k: v for k, v in filters.items() if k != split}) == _filters(metric, split, a["filters"]))
 
 
 KINDS = {k: m.kind for k, m in METRICS.items()} | {  # what each result field measures; anything else takes the kind of its parent
@@ -183,10 +191,21 @@ def ask(case: dict, engine: str, model: str | None) -> dict:
             "seconds": round(time.monotonic() - t0, 2), "turns": done["turns"], "analyses": done["analyses"]}
 
 
-def evaluate(file: Path, engine: str, limit: int | None = None, model: str | None = None) -> dict:
+def _paced(chat, per_minute: int):
+    """The same call, never sooner than the limit allows."""
+    last = [0.0]
+
+    def call(*args, **kw):
+        time.sleep(max(0.0, last[0] + 60 / per_minute - time.monotonic()))
+        last[0] = time.monotonic()
+        return chat(*args, **kw)
+    return call
+
+
+def evaluate(file: Path, engine: str, limit: int | None = None, model: str | None = None, workers: int = 8) -> dict:
     cases = json.loads(file.read_text(encoding="utf-8"))[:limit]
     retailer()  # build the tables once, before the threads start
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(workers) as pool:
         rows = list(pool.map(lambda c: ask(c, engine, model), cases))
     n = max(len(rows), 1)
     cost, secs = [r["cost_usd"] for r in rows], [r["seconds"] for r in rows]
@@ -202,6 +221,7 @@ def main() -> None:
     ap.add_argument("--engine", choices=["rules", "gemini"], default="rules")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--model")
+    ap.add_argument("--per-minute", type=int, help="model calls a minute, one question at a time; a free key allows 15")
     o = ap.parse_args()
     if not o.file:
         res = score()
@@ -213,7 +233,9 @@ def main() -> None:
         return
     if o.engine == "gemini" and not agent.llm.available():
         raise SystemExit("Gemini is not configured, so there is nothing to score.")
-    out = evaluate(o.file, o.engine, o.limit, o.model)
+    if o.per_minute:
+        agent.llm.chat = _paced(agent.llm.chat, o.per_minute)
+    out = evaluate(o.file, o.engine, o.limit, o.model, 1 if o.per_minute else 8)
     for r in out["results"]:
         if not r["passed"]:
             print(f"FAIL {r['id']} {r['question']}\n     " + "\n     ".join(r["why"]))

@@ -82,11 +82,11 @@
   {
     "id": "h09",
     "question": "Are we giving away too much margin on Small Appliances online since mid-October?",
-    "why_hard": "Indirect business phrasing ('giving away too much margin') mapping to gm_pct and promo_share, plus an indirect date ('since mid-October' -> last 6 weeks).",
+    "why_hard": "Indirect business phrasing ('giving away too much margin') mapping to gm_pct and promo_share, plus an indirect date ('since mid-October' -> October 15).",
     "decline": false,
     "needs": [
-      {"metric": "gm_pct", "dimension": null, "filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "last 6 weeks"},
-      {"metric": "promo_share", "dimension": null, "filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "last 6 weeks"}
+      {"metric": "gm_pct", "dimension": null, "filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "2026-10-15 to 2026-11-28"},
+      {"metric": "promo_share", "dimension": null, "filters": {"channel": "ONLINE", "class": "Small Appliances"}, "period": "2026-10-15 to 2026-11-28"}
     ]
   },
   {
@@ -160,7 +160,8 @@
     "why_hard": "Comparison across loyalty tiers on a ratio metric (AOV), requiring loyalty_tier grouping.",
     "decline": false,
     "needs": [
-      {"metric": "aov", "dimension": "loyalty_tier", "filters": {}, "period": "last 12 weeks"}
+      {"metric": "aov", "dimension": null, "filters": {"loyalty_tier": "Plus"}, "period": "last 12 weeks"},
+      {"metric": "aov", "dimension": null, "filters": {"loyalty_tier": "Member"}, "period": "last 12 weeks"}
     ]
   },
   {

@@ -72,6 +72,8 @@ def breakdown(metric: str, dim: str, filters: dict, p: Period) -> dict:
     """Metric by member with YoY. For additive metrics, also share and contribution to the change."""
     table, dcol = _table(metric)
     df, sql = _run_split([metric], DIMENSIONS[dim], filters, p, table, dcol)
+    if dim == "loyalty_tier":
+        df["member"] = df["member"].fillna("Guest")  # bought without an account
     df = df[df["member"].notna()]
     wide = df.pivot(index="member", columns="yr", values=metric).reindex(columns=["TY", "LY"])
     additive = METRICS[metric].kind in ("money", "count") and metric != "orders"

@@ -99,8 +99,8 @@ TOOL_OF = {"kpi": "get_totals", "breakdown": "break_down", "trend": "get_trend",
            "funnel": "site_traffic", "fulfillment": "fulfillment", "customer": "customers"}
 
 
-def record(i: Intent, searched: list | None = None, tool: str | None = None) -> dict:
-    """What one analysis looked at. `searched` lists the other dimensions its result also covers."""
+def record(i: Intent, searched: list | None = None, tool: str | None = None, tiles: list | None = None) -> dict:
+    """What one analysis looked at. `searched` lists the other dimensions its result covers, `beside` the other metrics it reports for the same scope."""
     metric, dim, filters, also = i.metric, i.dimension, dict(i.filters), list(searched or [])
     if i.kind == "driver":
         metric, dim = "sales", None
@@ -117,7 +117,9 @@ def record(i: Intent, searched: list | None = None, tool: str | None = None) -> 
             metric, dim, filters = "sales", None if "fulfillment_type" in filters else "fulfillment_type", {**filters, "channel": "ONLINE"}
     elif i.kind == "customer":
         metric, dim, also = "customers", None, ["loyalty_tier"]
+    named = {t["label"] for t in tiles or []}
     return {"tool": tool or TOOL_OF[i.kind], "metric": metric, "dimension": dim, "filters": filters, "searched": also,
+            "beside": [k for k, m in METRICS.items() if m.label in named and k != metric],
             "start": str(i.period.start), "end": str(i.period.end)}
 
 
@@ -135,6 +137,7 @@ class Answer:
         self.findings: list[dict] = []
         self.next: list[str] = []
         self.tiles: list[dict] = []
+        self.more: list[dict] = []             # further figures the model reads; the page shows only the tiles
         self.charts: list[dict] = []
         self.tables: list[dict] = []
         self.checks: list[dict] = []
@@ -200,6 +203,9 @@ class Answer:
         rate = METRICS[m].kind == "pct"
         if d == "store" and "channel" not in i.filters and METRICS[m].source == "lines":  # online orders have no selling store
             i.filters = {**i.filters, "channel": "STORE"}
+            self.scope = describe_scope(i.filters)
+        if d == "marketing_channel" and "channel" not in i.filters and METRICS[m].source == "lines":  # store orders have no marketing channel
+            i.filters = {**i.filters, "channel": "ONLINE"}
             self.scope = describe_scope(i.filters)
         b = A.breakdown(m, d, i.filters, self.p)
         self.add_sql(f"{METRICS[m].label} by {DIM_LABELS[d].lower()}", b["sql"])
@@ -330,6 +336,7 @@ class Answer:
         word = "down" if down else "up"
         self.headline = f"{scope_phrase(i.filters, 'sales')} were {f('sales', s['ty'])} {when(self.p)}, {word} {fmt.pct(abs(s['yoy']))} ({signed_money(delta)}) from last year."
         self.tiles = [tile(k, t[k]) for k in ("sales", "orders", "aur", "upt", "gm_pct", "promo_share")]
+        self.more = [tile(k, t[k]) for k in ("units", "aov")]
 
         if d["tree"]:
             parts = sorted(d["tree"], key=lambda e: abs(e["effect"]), reverse=True)
@@ -558,7 +565,7 @@ def run(prompt: str, last: Intent | None = None) -> Iterator[dict]:
         yield {"type": "table", **t}
     yield {"type": "evidence", "checks": a.checks, "sql": a.sql, "metric": METRICS[i.metric].label}
     yield {"type": "suggestions", "items": others(a.suggest, prompt)}
-    yield done(i, [record(i, a.searched)] if a.found else [])
+    yield done(i, [record(i, a.searched, tiles=a.tiles)] if a.found else [])
 
 
 def others(suggestions: list[str], prompt: str) -> list[str]:

@@ -178,7 +178,7 @@ def compact(a: Answer) -> dict:
            "dates": f"{p.start} to {p.end} ({p.label}); last year {p.ly_start} to {p.ly_end}",
            "findings": [f"{x['title']}: {x['text']}" for x in a.findings]}
     if a.tiles:
-        out["figures"] = [" | ".join(str(t[k]) for k in ("label", "value", "delta", "sub") if t.get(k)) for t in a.tiles]
+        out["figures"] = [" | ".join(str(t[k]) for k in ("label", "value", "delta", "sub") if t.get(k)) for t in a.tiles + a.more]
     if a.weeks:
         m = a.i.metric
         out["weeks"] = [{"week_of": w["week"], "value": f(m, w["ty"]), "last_year": f(m, w["ly"]), "change": delta_text(m, w) or "n/a"}
@@ -201,7 +201,7 @@ def labelled(a: Answer) -> list[tuple[str, str | None]]:
     by_label = {m.label: k for k, m in METRICS.items()}
     main = a.i.metric if a.i.metric in METRICS else None
     out = [(a.headline, None), *((f"{x['title']}: {x['text']}", None) for x in a.findings), *((str(n), None) for n in a.i.notes)]
-    out += [(" | ".join(str(t[k]) for k in ("value", "delta", "sub") if t.get(k)), by_label.get(t["label"]) or "other") for t in a.tiles]
+    out += [(" | ".join(str(t[k]) for k in ("value", "delta", "sub") if t.get(k)), by_label.get(t["label"]) or "other") for t in a.tiles + a.more]
     out += [(f"{f(main, w['ty'])} | {f(main, w['ly'])} | {delta_text(main, w)}", main) for w in a.weeks or []]
     for t in a.tables:
         for row in t["rows"]:
@@ -240,7 +240,8 @@ TOOLS = {
                            ("filters", *WHEN), (), lambda i: "Looked for what drove the sales change"),
     "site_traffic": Tool(site_traffic, "Website visits, conversion and revenue per visit, in total and by marketing channel.",
                          ("traffic_metric", "marketing_channel", *WHEN), (), lambda i: "Checked website traffic"),
-    "fulfillment": Tool(fulfillment, "Online orders: view 'mix' gives sales by fulfillment type, view 'short_picks' gives short-pick rate by ship-from store.",
+    "fulfillment": Tool(fulfillment, "Online orders: view 'mix' gives sales by fulfillment type, view 'short_picks' gives short-pick rate by store. Covers ship-from-store and pickup orders together "
+                        "unless you filter fulfillment_type.",
                         ("view", "filters", *WHEN), ("view",), lambda i: "Checked how online orders were fulfilled"),
     "customers": Tool(customers, "Identified customers in aggregate: active, new, returning, spend, order frequency and loyalty tier.",
                       ("filters", *WHEN), (), lambda i: "Checked customer counts"),
@@ -248,14 +249,28 @@ TOOLS = {
 }
 
 
+def _known(ds: Dataset, tool: Tool, args: dict) -> dict:
+    """Nothing the model asks for may be dropped in silence: an ignored scope would return the wrong total under the right name."""
+    takes = {"metric" if k == "traffic_metric" else k for k in tool.takes}
+    extra = {k: v for k, v in args.items() if k not in takes and v not in (None, "", {}, [])}
+    if not extra:
+        return args
+    if "filters" in takes and set(extra) <= set(ds.catalog) and isinstance(args.get("filters") or {}, dict):  # a filter written one level too high
+        inside = args.get("filters") or {}
+        if not any(k in inside and inside[k] != v for k, v in extra.items()):
+            return {k: v for k, v in args.items() if k in takes} | {"filters": {**inside, **extra}}
+    raise BadCall(f"This tool does not take {', '.join(sorted(map(str, extra)))[:120]}. It takes: {', '.join(sorted(takes))}."
+                  + (" Put products, places and channels inside filters." if "filters" in takes else ""))
+
+
 def call(ds: Dataset, name: str, args: dict | None) -> Result:
     """Run one tool. Raises BadCall with a message for the model."""
     tool = TOOLS[_pick("tool", name, ds.tools)]
-    a = tool.run(ds, dict(args or {}))
+    a = tool.run(ds, _known(ds, tool, dict(args or {})))
     if a.i.kind == "events":
-        looked = {"tool": name, "metric": "events", "dimension": None, "filters": {}, "searched": [], "start": str(a.p.start), "end": str(a.p.end)}
+        looked = {"tool": name, "metric": "events", "dimension": None, "filters": {}, "searched": [], "beside": [], "start": str(a.p.start), "end": str(a.p.end)}
     else:
-        looked = record(a.i, a.searched, tool=name)
+        looked = record(a.i, a.searched, tool=name, tiles=a.tiles + a.more)
     return Result(compact(a), looked, tool.step(a.i), a)
 
 

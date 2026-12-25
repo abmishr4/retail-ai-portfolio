@@ -63,7 +63,7 @@ def test_happy_path_uses_code_built_charts_and_adds_up_the_cost(play):
     assert [e["step"] for e in evs if e["type"] == "trace"] == ["Checked orders by brand", "Checked orders", "Checked the answer"]
     assert narrative["wording"] == "gemini" and done["engine"] == "gemini" and "fallback" not in done
     assert done["cost_usd"] == pytest.approx(0.002) and done["turns"] == 2
-    assert done["analyses"][0] == {"tool": "break_down", "metric": "orders", "dimension": "brand", "filters": {}, "searched": [],
+    assert done["analyses"][0] == {"tool": "break_down", "metric": "orders", "dimension": "brand", "filters": {}, "searched": [], "beside": [],
                                    "start": "2026-10-18", "end": "2026-11-28"}
     chart = one(evs, "chart")
     raw = data.q("select count(distinct order_id) n from lines where brand = ? and order_date between date '2026-10-18' and date '2026-11-28'",
@@ -341,10 +341,23 @@ def test_the_rules_never_swap_metrics():
         assert not agent.misattributed(said, tools.labelled(a)), c["q"]
 
 
-def test_naming_three_results_to_show_is_sent_back(play):
-    three = {"show": ["r1", "r2", "r3"]}
-    model, evs = play([LOOK, LOOK, LOOK], [finish(**three)], [finish()])
+def test_naming_three_results_shows_the_first_two(play):
+    """A third chart is not worth throwing away a correct answer; an id that does not exist still is."""
+    model, evs = play([LOOK, LOOK, LOOK], [finish(show=["r1", "r2", "r3"])])
+    assert evs[-1]["engine"] == "gemini" and len(model.sent) == 2
+    model, evs = play([LOOK], [finish(show=["r1", "r9"])], [finish()])
     assert len(model.sent) == 3 and "one or two" in str(model.sent[2]["contents"][-1])
+
+
+def test_everyday_wording_for_a_metric_is_understood():
+    facts = [("14.6%", "promo_share"), ("2.4%", "clearance_share"), ("43.4%", "gm_pct"), ("$89.23", "aur"), ("+7.1%", "sales"), ("26.2%", "orders")]
+    for right in ("Promotional sales made up 14.6% and clearance made up 2.4%.", "Markdowns were 14.6% of Footwear sales.", "Margin held at 43.4%.",
+                  "Prices held at $89.23.", "Regular price sales rose 7.1%.",
+                  "Margin rate was 43.4%, with 14.6% of its sales on promo.", "Regular price sales rose 7.1% and average unit retail reached $89.23.",
+                  "Margin rate was 43.4% overall, while promo sales reached 43.4%.", "Unit sales fell while sales rose 7.1%."):
+        assert not agent.misattributed(right, facts), right
+    for wrong in ("Promotions made up 26.2%.", "Margin was 26.2%.", "Prices rose 7.1%.", "Units rose 7.1%.", "Clearance made up 43.4%."):
+        assert agent.misattributed(wrong, facts), wrong
 
 
 def test_scorer_keeps_units_apart():
@@ -385,11 +398,66 @@ def test_scorer_wants_the_exact_scope_dates_and_ending():
     assert run_eval.covers(need, a) and run_eval.covers({**need, "dimension": "marketing_channel"}, a)
     assert not run_eval.covers({**need, "period": "last 5 weeks"}, a)
     assert not run_eval.covers({**need, "metric": "conversion"}, a)
-    assert not run_eval.covers({**need, "filters": {"marketing_channel": "Email"}}, a)
+    assert run_eval.covers({**need, "filters": {"marketing_channel": "Email"}}, a)  # its row is in the split by channel
+    assert not run_eval.covers({**need, "metric": "orders", "filters": {"marketing_channel": "Email"}}, a)
     done = {"type": "done", "analyses": [a]}
     assert run_eval.judge(CASES[1], [done], "gemini") == ["should have declined"]
     assert run_eval.judge(CASES[0], [{"type": "message", "refused": True}, done], "gemini") == ["declined"]
     assert "timeout" in run_eval.judge(CASES[1], [{"type": "message", "refused": True}, {**done, "fallback": "timeout"}], "gemini")[0]
+
+
+def test_figures_quoted_from_real_answers_that_were_once_rejected():
+    """Correct sentences Gemini wrote that an earlier version of the checks threw away."""
+    facts = [("1,857", "orders"), ("5.09%", "conversion"), ("+4 bps", "conversion"), ("743", "units"), ("$7,811", "sales"), ("$283.1K", "sales"),
+             ("3.6%", "short_pick_rate"), ("+6.8%", "units"), ("+7.6%", "sales")]
+    for said in ("A 5.09% conversion rate and 1,857 orders over the last 8 weeks.", "SMS traffic is converting well, with a rate of 5.09%, up 4 bps.",
+                 "Online unit sales for socks reached 743, up 6.8%.", "Sock sales were $7,811 (up 7.6%) and units were 743 (up 6.8%).",
+                 "We sold $283.1K via BOPIS with a short-pick rate of 3.6%."):
+        assert not agent.misattributed(said, facts), said
+    facts = [("2.78%", "conversion"), ("$3.31", "rpv"), ("+1.5%", "rpv"), ("$1.23M", "sales"), ("+12.8%", "sales"), ("45.6%", "gm_pct"), ("$146.7K", "sales"), ("38.4%", "gm_pct")]
+    for said in ("Organic Search conversion is 2.78% with an RPV of $3.31.", "A 2.78% conversion rate and $3.31 revenue per visit (up 1.5%).",
+                 "Ridgeway Works followed with $1.23M in sales (up 12.8%) and the highest gross margin rate at 45.6%.",
+                 "Midwest led Patio sales with a 38.4% gross margin rate, followed by West ($146.7K, 38.4%)."):
+        assert not agent.misattributed(said, facts), said
+    for said in ("Conversion reached $3.31 while RPV was 2.78%.", "Gross margin rate was 12.8% as sales rose 12.8%.", "Visits rose 12.8%.", "RPV was 45.6% on strong visits."):
+        assert agent.misattributed(said, facts), said
+    assert not agent.untraced("$63.0K", "$63K") and agent.untraced("$63.4K", "$63K")
+    seen = "-78 bps | -0.2% vs LY | +1.5% | -28.7% | $16K"
+    for said in ("Down 78 basis points.", "A 1.5% increase in transactions despite a tiny 0.2% dip in basket size.",
+                 "A 1.5% increase in transactions alongside a 0.2% decrease in AOV.", "Margin fell 28.7% to $16K alongside lower online sales."):
+        assert not agent.untraced(said, seen), said
+    assert agent.untraced("Up 78 basis points.", seen) and agent.untraced("Down 87 basis points.", seen)
+
+
+def test_a_scope_is_never_dropped_in_silence():
+    """Seen in a real run: the department was written beside filters, so company sales came back and were reported as Outerwear."""
+    def ask(tool, **args):
+        return tools.call(retailer(), tool, {"period": "november", **args})
+    right = ask("break_down", metric="sales", dimension="channel", filters={"department": "Outerwear"})
+    assert ask("break_down", metric="sales", dimension="channel", department="Outerwear").data == right.data
+    assert right.analysis["filters"] == {"department": "Outerwear"}
+    for tool, args in [("break_down", {"metric": "sales", "dimension": "channel", "colour": "red"}), ("events", {"region": "Midwest"}),
+                       ("site_traffic", {"filters": {"marketing_channel": "Email"}}),
+                       ("get_totals", {"metric": "sales", "class": "Jackets", "filters": {"class": "Socks"}})]:
+        with pytest.raises(tools.BadCall, match="does not take"):
+            ask(tool, **args)
+
+
+def test_scorer_accepts_another_look_up_that_reports_the_same_figure():
+    jackets, when = {"division": "Apparel"}, {"period": "last 6 weeks"}
+    def need(metric, dimension=None, **filters):
+        return {"metric": metric, "dimension": dimension, "filters": jackets | filters, **when}
+    split = tools.call(retailer(), "break_down", {"metric": "sales", "dimension": "tier", "filters": jackets, **when}).analysis
+    assert run_eval.covers(need("sales", tier="best"), split)
+    assert not run_eval.covers(need("units", tier="best"), split)
+    assert not run_eval.covers(need("sales"), split) and not run_eval.covers(need("sales", price_type="PROMO"), split)
+    assert not run_eval.covers(need("sales", tier="best", channel="ONLINE"), split)
+    why = tools.call(retailer(), "explain_change", {"filters": jackets, **when})
+    assert all(run_eval.covers(need(m), why.analysis) for m in ("sales", "orders", "units", "aov", "aur"))
+    assert {"Units", "AOV"} <= {x.split(" | ")[0] for x in why.data["figures"]}  # counted only because the model really sees them
+    assert not run_eval.covers(need("visits"), why.analysis) and not run_eval.covers(need("orders", tier="best"), why.analysis)
+    wide = tools.call(retailer(), "break_down", {"metric": "sales", "dimension": "store", **when}).analysis
+    assert not run_eval.covers({"metric": "sales", "filters": {"store": retailer().catalog["store"][0]}, **when}, wide)  # may not be in the rows shown
 
 
 def test_scorer_rejects_an_invented_number_beside_matching_analyses():

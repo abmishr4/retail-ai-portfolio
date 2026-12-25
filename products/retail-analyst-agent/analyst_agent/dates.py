@@ -71,6 +71,10 @@ def _event(name: str, a: date, year: int | None = None) -> tuple[date, date] | N
 def resolve(text: str) -> DateMatch:
     """Resolve a phrase, then keep the period inside the data that exists."""
     d = _resolve(text)
+    a = db.as_of_date()
+    if d.phrase and d.period.end < a and re.search(rf"\bsince\s+(?:the\s+)?(?:(?:start|beginning)\s+of\s+)?{re.escape(d.phrase)}\b", fix_typos(text)) and (
+            d.phrase in MONTHS or re.search(r"\bq[1-4]\b", d.phrase)):  # "since October" runs to today; "in October" does not
+        d = DateMatch(fiscal.make(f"Since {d.period.start:%b} {d.period.start.day}, {d.period.start.year}", d.period.start, a), f"since {d.phrase}", d.note)
     first = fiscal._d(db.scalar("select min(order_date) from fact_orders"))
     if d.period.start < first <= d.period.end:
         p = fiscal.make(f"Since {first:%B} {first.day}, {first.year}", first, d.period.end)
@@ -160,6 +164,19 @@ def _resolve(text: str) -> DateMatch:
             return outside(g.group(0))
         row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year=? and fiscal_quarter=?", [fy, qn]).iloc[0]
         return DateMatch(fiscal.make(f"Q{qn} FY{fy}", row.s, min(fiscal._d(row.e), a)), g.group(0))
+
+    g = re.search(rf"\bsince\s+(?:the\s+)?(?:(early|mid|middle of|late)[- ]+)?({'|'.join(MONTHS)})(?:\s+(\d{{1,2}})(?:st|nd|rd|th)?\b)?(?:,?\s+(20\d\d)\b)?", t)
+    if g and (g.group(1) or g.group(3)):  # a point inside a calendar month; a whole month is handled below
+        month, day = (MONTHS.index(g.group(2)) + 1) % 12 + 1, int(g.group(3) or {"early": 1, "late": 21}.get(g.group(1), 15))
+        try:
+            start = date(int(g.group(4) or a.year), month, day)
+            if start > a and not g.group(4):
+                start = start.replace(year=a.year - 1)
+        except ValueError:
+            return outside(g.group(0))
+        if start > a:
+            return outside(g.group(0))
+        return DateMatch(fiscal.make(f"Since {start:%b} {start.day}, {start.year}", start, a), g.group(0))
 
     for i, name in enumerate(MONTHS, start=1):
         if re.search(rf"\b{name}\b", t) and not (name == "may" and not re.search(r"\b(in|for|during|of|this|last)\s+may\b", t)):

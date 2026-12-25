@@ -25,7 +25,7 @@ NOT_FIGURES = re.compile("|".join([
     rf"\bfy\s?(?:20)?\d\d{END}", rf"\bq[1-4]{END}", rf"\b(?:week|wk|top)\s\d{{1,2}}{END}",
     rf"{START}\d{{1,3}}[- ](?:(?:fiscal|full|straight|consecutive)\s)?(?:day|week|month|quarter|year)s?\b",
 ]), re.I)
-NUMBER = re.compile(r"\$?[-−]?\d[\d,]*(?:\.\d+)?\s?(?:%|percent\b|bps\b|[KMB]\b|thousand\b|million\b|billion\b)?")
+NUMBER = re.compile(r"\$?[-−]?\d[\d,]*(?:\.\d+)?\s?(?:%|percent\b|bps\b|basis points?\b|[KMB]\b|thousand\b|million\b|billion\b)?")
 SCALE = {"K": 1e3, "THOUSAND": 1e3, "M": 1e6, "MILLION": 1e6, "B": 1e9, "BILLION": 1e9}
 
 # Direction words before a number: "down 5%", "a decline of 5%", "fell sharply in the West by 5%".
@@ -37,9 +37,9 @@ BEFORE = re.compile(rf"\b(?<!make )(?<!makes )(?<!made )(?<!making )(?:(?P<fall>
 HEDGE = r"(?:about|around|roughly|nearly|almost|approximately|just|only|over|under|more than|less than|some|an?|another|by|of|was|were|is|are|~)"
 CLOSE = re.compile(rf"\s*(?:{HEDGE}\s*)*", re.I)                              # nothing but hedges in between
 LEVEL = re.compile(r"\b(?:to|from|at|in|on|for|across|among|with|since|during|between)\s*(?:(?:about|around|nearly|just|only|an?|the)\s*)*$", re.I)
-OTHER = re.compile(r"\b(?:and|but|while|with|as|which|when|to|from|at)\b", re.I)  # the number belongs to something else
+OTHER = re.compile(r"\b(?:and|but|while|with|as|which|when|to|from|at|despite|alongside|amid)\b", re.I)  # the number belongs to something else
 # Direction words after a number: "5% lower", "a 5% sales decline".
-SKIP = r"(?:year[- ](?:over|on)[- ]year\s+)?(?:(?!(?:of|the|from|to|and|or|in|on|at|was|were|is|are|with|while|but|as|for|than|by|a|an)\b)[a-z][a-z/-]*\s+){0,2}?"
+SKIP = r"(?:year[- ](?:over|on)[- ]year\s+)?(?:(?!(?:of|the|from|to|and|or|in|on|at|was|were|is|are|with|while|but|as|for|than|by|a|an|alongside|amid|despite|against|after|before)\b)[a-z][a-z/-]*\s+){0,2}?"
 NEXT = r"\b(?!\s+(?:by\s+)?[-+−]?\$?\d)"                                      # "$5K up 3%": the word goes with the 3%
 AFTER = re.compile(rf"\s*{SKIP}(?:(?P<fall>lower|below|less|fewer|down|decline|decrease|drop(?![- ]?ship)|fall|loss|dip|reduction"
                    rf"|smaller|weaker|behind)|(?P<rise>higher|above|more|up|increase|rise|gain|growth|jump|larger|bigger|stronger|ahead)){NEXT}", re.I)
@@ -57,12 +57,21 @@ LABEL = re.compile(rf"\s*(?:\([^)\n]*\)|yoy|(?:vs\.?|versus|from|on) (?:last|the
 
 # How a sentence names each metric. Longer names come first, so "revenue per visit" is not read as "revenue".
 NAMES = re.compile("|".join(f"(?P<{k}>{v})" for k, v in {
-    "short_pick_rate": r"short[- ]?picks?(?:[- ]rate)?", "rpv": r"(?:revenue|sales) per visit",
+    "short_pick_rate": r"short[- ]?picks?(?:[- ]rate)?", "rpv": r"(?:revenue|sales) per visit|\bRPV\b",
     "upt": r"units per (?:order|transaction)|items per order|\bUPT\b", "aov": r"average order(?: value)?|\bAOV\b|basket (?:size|value)",
-    "aur": r"average (?:unit |selling )?price|price per unit|\bAUR\b", "gm_pct": r"(?:gross )?margin rate|\bGM ?%",
+    "aur": r"average (?:(?:unit|selling) )*(?:price|retail)|price per unit|\bunit (?:price|retail)|\bAUR\b", "gm_pct": r"(?:gross )?margin (?:rate|percent(?:age)?|%)|\bGM(?: rate| ?%)",
     "gm": r"gross margin|\bmargin dollars", "promo_share": r"promo(?:tion(?:al)?)? share", "clearance_share": r"clearance share",
-    "conversion": r"conversion(?: rate)?", "visits": r"\bvisits?\b|\btraffic\b", "orders": r"\borders?\b|\btransactions?\b",
-    "units": r"\bunits\b", "sales": r"\bsales\b|\brevenue\b"}.items()), re.I)
+    "conversion": r"\bconver(?:sion(?: rate)?|t(?:s|ed|ing)?)\b", "visits": r"\bvisits?\b|\btraffic\b", "orders": r"\borders?\b|\btransactions?\b",
+    "promo": r"\bpromo(?:tion(?:al|s)?|s)?\b(?: (?:items?|products?|sales|revenue))?|\bmarkdowns?\b|\bdiscount\w*", "clearance": r"\bclearance\b(?: (?:items?|products?|sales|revenue))?",
+    "margin": r"\bmargins?\b", "basket": r"\bbaskets?\b", "price": r"(?<!regular )(?<!regular-)(?<!full )(?<!full-)\bpric(?:es?|ing)\b(?![- ](?:tier|type|sales|items?|products?))",
+    "units": r"\bunits?\b(?: sales)?", "sales": r"\bsales\b|\brevenue\b"}.items()), re.I)
+# Everyday words that fit more than one metric: "promotional sales made up 14.6%" is a promo share, "$2M of promotional sales" is sales.
+LOOSE = {"promo": {"promo_share", "clearance_share", "sales"}, "clearance": {"clearance_share", "sales"}, "margin": {"gm", "gm_pct"},
+         "gm": {"gm", "gm_pct"}, "basket": {"aov", "upt"}, "price": {"aur"}}
+RATES = {"short_pick_rate", "gm_pct", "promo_share", "clearance_share", "conversion"}  # the only ones that move in basis points
+NOT_MONEY = {"short_pick_rate", "gm_pct", "promo_share", "clearance_share", "conversion", "orders", "visits", "units", "upt"}
+TIE = re.compile(rf"\s+(?:{FALL}|{RISE}|was|were|is|are|came|reached|hit|stood|totall?ed|averaged)\b(?:\s+(?:{FALL}|{RISE}|to|at|by|in|sharply|slightly)\b)*"
+                 rf"\s*(?:{HEDGE}\s*)*[-+−$(]*", re.I)
 
 
 class Figure(NamedTuple):
@@ -107,6 +116,7 @@ def _figures(text: str) -> list[Figure]:
         raw, start = m.group(), m.start()
         first = start + re.search(r"\d", raw).start()
         t = re.sub(r"[\s,\-−]", "", raw).replace("percent", "%")
+        t = re.sub(r"basispoints?", "bps", t, flags=re.I)
         digits, tail = re.match(r"\$?([\d.]+)(.*)", t).groups()
         scale = SCALE.get(tail.upper(), 1)
         unit = "$" if t.startswith("$") else tail if tail in ("%", "bps") else ""
@@ -122,12 +132,18 @@ def _figures(text: str) -> list[Figure]:
     return out
 
 
+def _same(x: Figure, k: Figure) -> bool:
+    """Whether x states the known figure k, or a rounding of it. "$63.0K" for "$63K" is the same figure."""
+    return x.unit == k.unit and (abs(x.value - k.value) < 1e-9 * max(1, k.value)
+                                 or k.half <= x.half and abs(x.value - k.value) <= min(x.half, 0.1 * k.value) + 1e-9)
+
+
 def untraced(text: str, facts: str) -> set[str]:
     """Numbers in `text` that are neither in `facts` nor a rounding of one that is, or that state the opposite direction."""
     known = _figures(facts)
     out = set()
     for x in _figures(text):
-        near = [k for k in known if x.unit == k.unit and k.half <= x.half and abs(x.value - k.value) <= min(x.half, 0.1 * k.value) + 1e-9]
+        near = [k for k in known if _same(x, k)]
         if not near:
             out.add(x.token)
         elif x.signs and not any(x.signs == k.signs for k in near):
@@ -135,31 +151,55 @@ def untraced(text: str, facts: str) -> set[str]:
     return out
 
 
-def _subjects(text: str, at: int) -> frozenset:
-    """The metrics a figure could belong to: the last one named before it in the sentence, and the next one in its clause."""
+def _metrics(names) -> frozenset:
+    return frozenset(k for n in names for k in LOOSE.get(n, {n}))
+
+
+def _sentence(text: str, at: int) -> tuple[int, int]:
     start = max((m.end() for m in re.finditer(r"[.!?]\s|[\n;]", text[:at])), default=0)
-    before = [m.lastgroup for m in NAMES.finditer(text, start, at)]
-    rest = re.split(r"[.!?]\s|[\n;,]", text[at:], maxsplit=1)[0]
-    after = NAMES.search(rest)
-    return frozenset(before[-1:] + ([after.lastgroup] if after else []))
+    end = re.search(r"[.!?]\s|[\n;]", text[at:])
+    return start, at + end.start() if end else len(text)
+
+
+def _named(text: str, at: int, unit: str = "") -> frozenset:
+    """Every metric named in the sentence around a figure, leaving out those that could never be written in its unit."""
+    names = _metrics(m.lastgroup for m in NAMES.finditer(text, *_sentence(text, at)))
+    return names - NOT_MONEY if unit == "$" else names & RATES if unit == "bps" else names
+
+
+def _stated(text: str, at: int) -> frozenset:
+    """The metric a figure is tied to by a verb, as in "orders fell 26.2%". Empty when the tie is looser than that."""
+    figure = NUMBER.match(text, at)
+    if figure and NAMES.match(text, figure.end() + len(re.match(r"\W*", text[figure.end():]).group())):  # "conversion was up, $3.31 RPV"
+        return frozenset()
+    start = _sentence(text, at)[0]
+    last = None
+    for m in NAMES.finditer(text, start, at):
+        last = m
+    if last is None or last.lastgroup in ("promo", "clearance") or not TIE.fullmatch(text[last.end():at]):  # promo may only be the scope
+        return frozenset()
+    return _metrics([last.lastgroup])
 
 
 def misattributed(text: str, facts: list[tuple[str, str | None]]) -> set[str]:
-    """Figures that appear in the results only for a different metric from the one the sentence names.
+    """Figures given to the wrong metric.
 
     `facts` pairs a piece of a result with the metric it measures, or None to read that from its own wording.
-    Anything unclear on either side is let through: this looks for clear swaps, not for grammar.
+    A figure is rejected when its sentence names metrics but not the right one, or ties it by a verb to a wrong one.
+    Anything looser is let through. Stricter grammar was tried and threw away correct answers without finding a real swap.
     """
     known = []
     for piece, metric in facts:
         masked = NOT_FIGURES.sub(" # ", piece)
-        known += [(k, frozenset([metric]) if metric else _subjects(masked, k.at)) for k in _figures(piece)]
+        known += [(k, frozenset([metric]) if metric else _named(masked, k.at)) for k in _figures(piece)]
     out, masked = set(), NOT_FIGURES.sub(" # ", text)
     for x in _figures(text):
-        said = _subjects(masked, x.at)
-        near = [m for k, m in known if x.unit == k.unit and k.half <= x.half and abs(x.value - k.value) <= min(x.half, 0.1 * k.value) + 1e-9
-                and (not x.signs or x.signs == k.signs)]
-        if said and near and all(m and not m & said for m in near):
+        near = [m for k, m in known if _same(x, k) and (not x.signs or x.signs == k.signs)]
+        if not near or not all(near):
+            continue
+        named, stated = _named(masked, x.at, x.unit), _stated(masked, x.at)
+        said = stated if stated and not any(m & stated for m in near) else named if not any(m & named for m in near) else ()
+        if said:
             belongs = sorted({n for m in near for n in m})
             out.add(f"{x.token} (in the results it belongs to {' or '.join(belongs)}, not {' or '.join(sorted(said))})")
     return out

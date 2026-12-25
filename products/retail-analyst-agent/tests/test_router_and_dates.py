@@ -49,3 +49,14 @@ def test_product_breakdown_after_a_traffic_answer_switches_to_sales():
     last = parse("How is email traffic trending over the last 6 weeks?")
     i = parse("Break it down by class", last)
     assert (i.kind, i.metric, i.dimension) == ("breakdown", "sales", "class") and "no product" in i.notes[0]
+
+
+def test_since_a_month_runs_to_today():
+    for q, start, end in [("sales since october", "2026-10-04", "2026-11-28"), ("sales in october", "2026-10-04", "2026-10-31"),
+                          ("sales since the start of october", "2026-10-04", "2026-11-28"), ("sales since q3", "2026-08-02", "2026-11-28"),
+                          ("margin since mid-October", "2026-10-15", "2026-11-28"), ("margin since late October", "2026-10-21", "2026-11-28"),
+                          ("sales since October 9th", "2026-10-09", "2026-11-28"), ("sales since December 5", "2025-12-05", "2026-11-28"),
+                          ("sales since mid October 2025", "2025-10-15", "2026-11-28")]:
+        p = dates.resolve(q).period
+        assert (str(p.start), str(p.end)) == (start, end), q
+    assert dates.resolve("sales since February 30").phrase is None

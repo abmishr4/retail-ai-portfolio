@@ -51,7 +51,7 @@ class _Budget:
     The Google Cloud spend cap is the hard stop.
     """
 
-    def __init__(self, per_ip_per_hour: int = 30, daily_cap: int = 800, daily_usd: float = 0.50):
+    def __init__(self, per_ip_per_hour: int = 30, daily_cap: int = 800, daily_usd: float = 0.15):
         self.per_ip, self.cap, self.usd = per_ip_per_hour, daily_cap, daily_usd
         self.hits: dict[str, deque] = defaultdict(deque)
         self.day, self.today, self.spent = "", 0, 0.0
@@ -87,7 +87,7 @@ class _Budget:
 
 
 BUDGET = _Budget(int(os.getenv("LLM_PER_IP_PER_HOUR", "30")), int(os.getenv("LLM_DAILY_CAP", "800")),
-                 float(os.getenv("LLM_DAILY_USD", "0.50")))
+                 float(os.getenv("LLM_DAILY_USD", "0.15")))
 _client = None
 _client_lock = threading.Lock()
 

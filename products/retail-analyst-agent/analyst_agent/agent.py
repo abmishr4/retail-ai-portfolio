@@ -17,6 +17,7 @@ from . import answer, tools
 from .answer import STARTERS
 from .dataset import Dataset, retailer
 from .router import Intent, parse
+from .semantic import DIM_LABELS
 from .validator import misattributed, untraced
 
 log = logging.getLogger("analyst.agent")
@@ -34,6 +35,8 @@ Working
 - For "why", start with explain_change on the scope that was asked about. Follow its largest changes only if they matter to the question.
 - For a comparison of two scopes or two periods, call the tool once for each.
 - Periods follow a 4-5-4 fiscal calendar and weeks run Sunday to Saturday. Pass the visitor's own words as the period when you can. With no period in the question, use "last week".
+- When the visitor names a product, place, channel, fulfillment type or customer group, filter on it. Never describe a result with a scope you did not filter on.
+- Filter on the value whose name is closest to the visitor's own word. When a department and a class both fit, take the exact match.
 - Every result is already compared with the same weekdays one year earlier.
 - visits, conversion and rpv exist only for the whole website and by marketing_channel. short_pick_rate covers online orders only.
 - If a call returns an error, fix the call.
@@ -62,7 +65,7 @@ class Stop(Exception):
 def system_prompt(ds: Dataset) -> str:
     return SYSTEM.format(
         name=ds.name, as_of=ds.as_of, first_day=ds.first_day, currency=ds.currency, turns=MAX_TURNS,
-        metrics="; ".join(f"{k} = {m.label}" for k, m in ds.metrics.items()), dimensions=", ".join(ds.dimensions),
+        metrics="; ".join(f"{k} = {m.label}" for k, m in ds.metrics.items()), dimensions=", ".join(f"{d} = {DIM_LABELS[d]}" for d in ds.dimensions),
         values="; ".join(f"{d}: {', '.join(v)}" for d, v in ds.catalog.items()))
 
 
@@ -226,9 +229,9 @@ def _close(question: str, c, r: _Run) -> tuple[str | None, list[dict]]:
         return f"numbers attached to the wrong metric: {', '.join(sorted(swapped))}", []
 
     ids = list(dict.fromkeys(_texts(args.get("show"))))
-    if not 1 <= len(ids) <= 2 or any(i not in r.results for i in ids):  # guessing could put an unrelated chart under the headline
+    if not ids or any(i not in r.results for i in ids):  # guessing could put an unrelated chart under the headline
         return f"show must name one or two of these results: {', '.join(r.results)}", []
-    shown = [r.results[i].answer for i in ids]
+    shown = [r.results[i].answer for i in ids[:2]]  # it named more than the page has room for: its first two
     every = [x.answer for x in r.results.values()]
     checks = [ch for a in every for ch in a.checks]
     checks.append({"label": "Every number in the answer is in the results", "ok": True})

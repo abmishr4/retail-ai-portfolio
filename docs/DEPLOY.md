@@ -43,7 +43,7 @@ Vertex AI needs a paid billing account in a supported region. If Google refuses 
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Which model answers |
 | `LLM_PER_IP_PER_HOUR` | 30 | Questions one visitor can ask in an hour |
 | `LLM_DAILY_CAP` | 800 | Model calls a day |
-| `LLM_DAILY_USD` | 0.50 | Estimated spend a day, after which rules take over |
+| `LLM_DAILY_USD` | 0.15 | Estimated spend a day, after which rules take over |
 
 The limits live in memory, so they start again when the service restarts, and calls already running can take the day slightly over. Set a spend cap on **Vertex AI** in Billing as the real ceiling.
 

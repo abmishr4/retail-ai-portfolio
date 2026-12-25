@@ -2,6 +2,8 @@
 
 Twelve ranked "customers also bought" products for every sellable style, rebuilt at demo scale on the synthetic retailer.
 
+![Recommendations for one product, with reasons](docs/product-page.png)
+
 ## Problem
 A product page needs a full, sensible carousel for every item on sale, including slow sellers with little history. Raw co-occurrence alone recommends bestsellers, unbuyable items and near-copies of the product being viewed.
 

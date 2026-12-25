@@ -1,3 +1,5 @@
+> **Archived.** This is an earlier version, kept for history. The current products are in the [main README](../../README.md), and the old live demo links may no longer work.
+
 # Retail Assist
 
 A **governed natural-language retail analytics assistant** — ask a business

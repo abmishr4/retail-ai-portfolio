@@ -2,6 +2,8 @@
 
 Two website feeds rebuilt at demo scale: the order of category tiles on every browse page, and the landing page for each search term.
 
+![A search term routed to a landing category](docs/search-routing.png)
+
 ## Problem
 The browse taxonomy is a graph, not a tree: a category can sit under several parents, so naive roll-ups count it twice. Site search gets typos, plurals, model numbers and vague gift queries, and redirecting the vague ones to the wrong page is worse than not redirecting.
 

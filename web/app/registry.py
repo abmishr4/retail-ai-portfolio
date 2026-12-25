@@ -30,7 +30,7 @@ PRODUCTS: list[Product] = [
         "Agent",
         "Rebuilt from a production conversational analytics platform for merchants and executives, covering omnichannel sales, marketing funnel, pricing mix and fulfillment.",
         ["Intent router and fiscal-aware date resolver", "Domain sub-agents with comp-tree (AOV / AUR / UPT) and key-driver analysis",
-         "Validator that reconciles every number before it is shown", "Streaming answers with chart cards and a visible reasoning trace"],
+         "Validator that checks totals add up and traces any LLM-written number", "Streaming answers with chart cards and a visible reasoning trace"],
         ["FastAPI", "DuckDB", "Gemini (optional)", "Plotly"],
     ),
     Product(

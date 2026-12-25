@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import importlib
 import logging
+import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -18,7 +20,21 @@ log = logging.getLogger("hub")
 WEB = Path(__file__).resolve().parents[1]
 REPO = WEB.parent
 
-app = FastAPI(title="Retail AI Portfolio", version="2.0.0", docs_url="/api/docs", redoc_url=None)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """With WARM_START=1, products build their in-memory tables before the first visitor arrives."""
+    if os.environ.get("WARM_START") == "1":
+        for p in PRODUCTS:
+            if p.live:
+                warm = getattr(importlib.import_module(f"{p.package}.api"), "warm", None)
+                if warm:
+                    warm()
+    yield
+
+
+app = FastAPI(title="Retail AI Portfolio", version="2.0.0", docs_url="/api/docs", redoc_url=None, lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 

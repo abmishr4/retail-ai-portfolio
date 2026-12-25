@@ -13,6 +13,14 @@ def test_health_and_meta():
     assert m["stats"]["stores"] == 60
 
 
+def test_warm_start(monkeypatch):
+    monkeypatch.setenv("WARM_START", "1")
+    with TestClient(app) as c:  # entering the context runs startup
+        assert c.get("/healthz").status_code == 200
+    from analyst_agent import data
+    assert data._con is not None
+
+
 def test_products_and_landing():
     p = client.get("/api/products").json()
     assert len(p) == 7 and {x["slug"] for x in p} >= {"analyst", "also-bought", "demand-forecast"}

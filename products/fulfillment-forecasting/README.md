@@ -4,6 +4,8 @@ Forecasts units shipped per day at chain, region and store level, for staffing a
 
 This is a public, simplified rebuild of a multi-level shipment forecasting engine I built for production. The code is new, and the retailer and its data are synthetic. Run the demand pipeline first, then `python tools/run_pipelines.py fulfillment_forecast` and `python -m pytest products/fulfillment-forecasting`. Include both product roots on PYTHONPATH. Open /fulfillment-forecast/.
 
+![Shipment forecast and store grid](docs/chain-forecast.png)
+
 ```mermaid
 flowchart LR
   SalesVintage --> Features

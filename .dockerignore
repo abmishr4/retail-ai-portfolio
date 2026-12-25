@@ -1,0 +1,16 @@
+# Keep local, private and generated files out of the image and the upload.
+.git
+.github
+.githooks
+.venv
+.leak-denylist
+.env
+.env.*
+.pytest_cache
+.ruff_cache
+**/__pycache__
+archive
+data
+artifacts
+**/tests
+**/docs

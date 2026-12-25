@@ -4,6 +4,8 @@ Forecasts daily sales for each merchandise division, then splits them down to cl
 
 This is a public, simplified rebuild of a family of sales forecasting models I built for production. The code is new, and the retailer and its data are synthetic. From the repository root run `python tools/run_pipelines.py demand_forecast`, then `python -m pytest products/demand-forecasting`. Open /demand-forecast/ in the hub.
 
+![Division sales forecast with backtest](docs/division-forecast.png)
+
 ```mermaid
 flowchart LR
   Orders --> Features

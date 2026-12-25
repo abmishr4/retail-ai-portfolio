@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from retail_core import db, llm
 
-from . import answer
+from . import answer, data
 from .router import Intent
 
 router = APIRouter()
@@ -46,6 +46,12 @@ SESSIONS = Sessions()
 class Ask(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     session_id: str | None = Field(default=None, max_length=64)
+
+
+def warm() -> None:
+    """Build the in-memory tables (called by the hub at startup)."""
+    data.catalog()
+    data.hierarchy()
 
 
 @router.get("/suggestions")

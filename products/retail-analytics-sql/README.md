@@ -4,6 +4,8 @@ Four SQL reports: a fiscal scorecard, items missing from the online store, short
 
 This is a public, simplified rebuild of scheduled reports I built for production. The code is new, and the retailer and its data are synthetic. Run `python tools/run_pipelines.py analytics_sql` and `python -m pytest products/retail-analytics-sql`. Open /analytics/ to inspect each report and its SQL.
 
+![Fiscal scorecard](docs/scorecard.png)
+
 ```mermaid
 flowchart LR
     Calendar --> DuckDB

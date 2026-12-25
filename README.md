@@ -1,16 +1,22 @@
 # Retail AI Portfolio
 
-Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can try them and read the code. The originals run on proprietary data. These keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo.
+Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. The originals run on proprietary data. These keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo.
 
-| Product | What it does | Status |
+<!-- live-link -->
+
+![Landing page of the portfolio](web/docs/landing.png)
+
+| Product | What it does | Tested result |
 |---|---|---|
-| [Retail Analyst Agent](products/retail-analyst-agent) | Conversational analytics: plain-English questions → charts, drivers and reasoning | In build |
-| [Also-Bought Recommendations](products/also-bought-recs) | Product-page recs from baskets, with a separate business-rules layer | In build |
-| [Next-Purchase Recommendations](products/next-purchase-recs) | Per-customer buy-again, complement and upgrade recs with a safety gate | In build |
-| [Category & Search Ranking](products/category-search-ranking) | Ranks a multi-parent browse taxonomy; routes search terms to landing pages | In build |
-| [Demand Forecasting](products/demand-forecasting) | Daily division forecast with a stacked ensemble, split to classes | In build |
-| [Fulfillment Forecasting](products/fulfillment-forecasting) | Shipment volume at chain, region and store level with maturity gating | In build |
-| [Retail Analytics Reports](products/retail-analytics-sql) | SQL scorecard, assortment gaps / missed sales, short picks, allocation | In build |
+| [Retail Analyst Agent](products/retail-analyst-agent) | Answers plain-English business questions with charts, drivers and the SQL behind them | Names all 3 planted causes of a sales decline |
+| [Also-Bought Recommendations](products/also-bought-recs) | Product-page recommendations from baskets, with a separate rules layer | Finds 100% of planted product pairs, but trails a bestseller list on later baskets (15.6% vs 17.1%) |
+| [Next-Purchase Recommendations](products/next-purchase-recs) | Buy-again, complement and upgrade ideas per customer, behind a safety gate | 40.7% hit rate vs 37.6% for bestsellers |
+| [Category & Search Ranking](products/category-search-ranking) | Ranks a browse taxonomy with shared categories and routes search terms | All 438 clear search terms routed correctly |
+| [Demand Forecasting](products/demand-forecasting) | Daily sales by division, split down to classes | Beats the seasonal baseline in 4 of 4 divisions, though XGBoost alone beats the stacked model |
+| [Fulfillment Forecasting](products/fulfillment-forecasting) | Units shipped per day at chain, region and store level | Chain error 6.9% vs 8.0% for the baseline |
+| [Retail Analytics Reports](products/retail-analytics-sql) | SQL scorecard, assortment gaps, short picks and allocation | Finds all 45 planted assortment gaps, with no false alarms |
+
+These results come from clean synthetic data, so they show that the methods work as designed. They don't predict real-world accuracy. Each product's README covers its method, tests and limits.
 
 ## Architecture
 ```mermaid
@@ -25,7 +31,7 @@ flowchart LR
 - **One container** (FastAPI) serves every product UI and JSON API. Plain HTML/JS, Plotly, no build step.
 - **DuckDB** over parquet stands in for the warehouse; SQL is written in a portable, BigQuery-compatible style.
 - **The LLM is optional.** Every Gemini call has a deterministic fallback, so the demos run with no API key.
-- **Evaluation against planted truth.** The generator plants known patterns (product affinities, replenishment cycles, assortment gaps, short-pick hot spots, a YoY driver) and every product is tested on recovering them.
+- **Evaluation against planted truth.** The generator plants known patterns (product affinities, replenishment cycles, assortment gaps, short-pick hot spots, a YoY driver), and products are tested on recovering the ones that apply to them.
 
 ## The synthetic retailer
 `packages/retail_sim`: a seeded generator for a fictional general-merchandise retailer with 60 stores in 21 markets, 60K customers, 1,100 styles, 4 years of daily history on a 4-5-4 fiscal calendar, and about 2.4M order lines across store and online channels. It is deterministic and builds in about 15 seconds. Schema and metric definitions: [SCHEMA.md](packages/retail_sim/SCHEMA.md).
@@ -36,6 +42,8 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements-dev.txt
 make data pipelines serve                           # then open http://localhost:8000
 ```
+Deployment to Google Cloud Run: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 On Windows without `make`, see the commands in [AGENTS.md](AGENTS.md#commands-windows-run-from-repo-root-with-the-venv).
 
 ## Honesty notes

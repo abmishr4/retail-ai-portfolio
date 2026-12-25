@@ -1,3 +1,5 @@
+> **Archived.** This is an earlier version, kept for history. The current products are in the [main README](../README.md), and the old live demo links may no longer work.
+
 # Retail AI Portfolio — Abhishek Mishra
 
 Two compact, working, public demos of how I think about production AI/data

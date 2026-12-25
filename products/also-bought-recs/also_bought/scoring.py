@@ -17,7 +17,10 @@ def score_pairs(pairs: pd.DataFrame, class_pairs: pd.DataFrame, style_class: pd.
     keys = pd.MultiIndex.from_arrays([out["anchor_style_id"].map(style_class), out["rec_style_id"].map(style_class)])
     out["class_affinity"] = affinity.reindex(keys).fillna(0.0).to_numpy()
 
-    log_lift = np.log(out["lift"].clip(lower=1.0))
+    expected = out["co_count"] / out["lift"]
+    prior = cfg["prior_orders"]
+    out["adjusted_lift"] = (out["co_count"] + prior) / (expected + prior)
+    log_lift = np.log(out["adjusted_lift"].clip(lower=1.0))
     log_co = np.log1p(out["co_count"])
     anchor = out["anchor_style_id"]
 

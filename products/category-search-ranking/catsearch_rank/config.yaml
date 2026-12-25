@@ -10,6 +10,31 @@ routing:
   suggest_at: 0.35
   fuzzy_cutoff: 0.72          # minimum string similarity to count as a match
   fuzzy_trust: 0.8            # a text match is weaker evidence than behaviour
+  # Everyday words the catalog does not use -> category titles. Two titles mean "could be either".
+  synonyms:
+    shoes: [Footwear]
+    mens shoes: [Mens Footwear]
+    womens shoes: [Womens Footwear]
+    kids shoes: [Kids Footwear]
+    running shoes: [Mens Sneakers, Womens Sneakers]
+    kids running shoes: [Kids Sneakers]
+    trainers: [Mens Sneakers, Womens Sneakers]
+    boots: [Mens Boots, Womens Boots]
+    sandals: [Mens Sandals, Womens Sandals]
+    t-shirts: [Mens Tops, Womens Tops]
+    shirts: [Mens Tops, Womens Tops]
+    pants: [Mens Bottoms, Womens Bottoms]
+    coats: [Jackets]
+    raincoats: [Rainwear]
+    wall art: [Wall Decor]
+    towels: [Bath Towels]
+    sheets: [Bedding]
+    pots and pans: [Cookware]
+    bbq: [Grills]
+    barbecue: [Grills]
+    outdoor furniture: [Patio Furniture]
+    plant pots: [Planters]
+    snow shovels: [Snow Tools]
 audit:
   top_n: 5
   declining_momentum: -0.25

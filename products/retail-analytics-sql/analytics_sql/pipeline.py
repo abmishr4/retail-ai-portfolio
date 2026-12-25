@@ -4,6 +4,8 @@ from time import perf_counter
 
 from retail_core import db
 
+from . import takeaways
+
 OUT = db.artifacts_dir() / "analytics"
 REPORTS = {
     "scorecard": "Fiscal sales and digital performance",
@@ -21,6 +23,7 @@ def run():
     start = perf_counter()
     OUT.mkdir(parents=True, exist_ok=True)
     counts = {}
+    results = {}
     checks = {}
     for name in REPORTS:
         df = db.query(sql(name), {"as_of": db.as_of_date()})
@@ -40,7 +43,9 @@ def run():
                     [r.first_day, r.last_day],
                 )
                 checks[r.period + "_" + r.vintage] = bool(round(actual * 100) == round(r.enterprise * 100))
+        results[name] = df
         df.to_parquet(OUT / f"{name}.parquet", index=False)
+    (OUT / "takeaways.json").write_text(json.dumps(takeaways.build(results["assortment-gaps"], results["short-picks"])))
     metrics = dict(rows=counts, checks=checks, seconds=perf_counter() - start)
     (OUT / "metrics.json").write_text(json.dumps(metrics))
     print(metrics)

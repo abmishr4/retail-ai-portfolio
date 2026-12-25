@@ -1,0 +1,204 @@
+[
+  {
+    "id": "n01",
+    "question": "How did Grills perform on Black Friday in stores vs online, and what was our AUR for each channel?",
+    "why_hard": "Requires splitting two distinct metrics across store and online channels specifically for Black Friday.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"class": "Grills", "channel": "STORE"}, "period": "black friday"},
+      {"metric": "sales", "dimension": null, "filters": {"class": "Grills", "channel": "ONLINE"}, "period": "black friday"},
+      {"metric": "aur", "dimension": null, "filters": {"class": "Grills", "channel": "STORE"}, "period": "black friday"},
+      {"metric": "aur", "dimension": null, "filters": {"class": "Grills", "channel": "ONLINE"}, "period": "black friday"}
+    ]
+  },
+  {
+    "id": "n02",
+    "question": "organic vs paid search rpv and conversion mtd? wanna see if seo is pulling its weight",
+    "why_hard": "Informal executive shorthand comparing two traffic channels across two efficiency metrics month-to-date.",
+    "decline": false,
+    "needs": [
+      {"metric": "rpv", "dimension": null, "filters": {"marketing_channel": "Organic Search"}, "period": "month to date"},
+      {"metric": "rpv", "dimension": null, "filters": {"marketing_channel": "Paid Search"}, "period": "month to date"},
+      {"metric": "conversion", "dimension": null, "filters": {"marketing_channel": "Organic Search"}, "period": "month to date"},
+      {"metric": "conversion", "dimension": null, "filters": {"marketing_channel": "Paid Search"}, "period": "month to date"}
+    ]
+  },
+  {
+    "id": "n03",
+    "question": "Did our margin dollars in Bed & Bath take a hit last quarter because of clearance dumping, or was promo the bigger culprit?",
+    "why_hard": "Diagnostic query requiring margin dollars alongside both clearance and promo penetration rates for a specific department.",
+    "decline": false,
+    "needs": [
+      {"metric": "gm", "dimension": null, "filters": {"department": "Bed & Bath"}, "period": "last quarter"},
+      {"metric": "clearance_share", "dimension": null, "filters": {"department": "Bed & Bath"}, "period": "last quarter"},
+      {"metric": "promo_share", "dimension": null, "filters": {"department": "Bed & Bath"}, "period": "last quarter"}
+    ]
+  },
+  {
+    "id": "n04",
+    "question": "Which brands generated the most revenue in Footwear year to date, and what was their gross margin rate?",
+    "why_hard": "Asks for a full brand ranking within a division on both sales volume and profitability percentage.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": "brand", "filters": {"division": "Footwear"}, "period": "year to date"},
+      {"metric": "gm_pct", "dimension": "brand", "filters": {"division": "Footwear"}, "period": "year to date"}
+    ]
+  },
+  {
+    "id": "n05",
+    "question": "What is our current weeks of supply and out-of-stock rate for Snow Tools across Northeast stores?",
+    "why_hard": "Asks for inventory metrics (weeks of supply, out-of-stock rate) which are not tracked in the analytics system.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "n06",
+    "question": "hey whats our upt and aov in chicago dma for womens boots since labor day",
+    "why_hard": "Casual phrasing combining basket size metrics for a specific class and DMA over a custom named timeframe.",
+    "decline": false,
+    "needs": [
+      {"metric": "upt", "dimension": null, "filters": {"dma": "Chicago", "class": "Womens Boots"}, "period": "since labor day"},
+      {"metric": "aov", "dimension": null, "filters": {"dma": "Chicago", "class": "Womens Boots"}, "period": "since labor day"}
+    ]
+  },
+  {
+    "id": "n07",
+    "question": "Check ship-from-store short pick rates across our West region stores over the last 3 weeks.",
+    "why_hard": "Requires filtering to an online fulfillment method and breaking down fulfillment errors by individual stores in a region.",
+    "decline": false,
+    "needs": [
+      {"metric": "short_pick_rate", "dimension": "store", "filters": {"fulfillment_type": "SHIP_FROM_STORE", "region": "West"}, "period": "last 3 weeks"}
+    ]
+  },
+  {
+    "id": "n08",
+    "question": "In October, did Plus tier members buy more units per transaction than standard Members in Mens Apparel?",
+    "why_hard": "Compares basket depth (UPT) between two distinct loyalty tiers inside one department for October.",
+    "decline": false,
+    "needs": [
+      {"metric": "upt", "dimension": null, "filters": {"loyalty_tier": "Plus", "department": "Mens Apparel"}, "period": "october"},
+      {"metric": "upt", "dimension": null, "filters": {"loyalty_tier": "Member", "department": "Mens Apparel"}, "period": "october"}
+    ]
+  },
+  {
+    "id": "n09",
+    "question": "Why did Cookware sales soften last month—were customers buying fewer units or did AUR drop?",
+    "why_hard": "Diagnostic 'why' question about sales softness requiring baseline sales, unit volume, and average unit retail.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"class": "Cookware"}, "period": "last month"},
+      {"metric": "units", "dimension": null, "filters": {"class": "Cookware"}, "period": "last month"},
+      {"metric": "aur", "dimension": null, "filters": {"class": "Cookware"}, "period": "last month"}
+    ]
+  },
+  {
+    "id": "n10",
+    "question": "Compare Denver Commons vs Salt Lake City Station on total store sales and gross margin percentage last quarter.",
+    "why_hard": "Direct store-to-store head-to-head lookup across top-line revenue and margin rate.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"store": "Denver Commons"}, "period": "last quarter"},
+      {"metric": "gm_pct", "dimension": null, "filters": {"store": "Denver Commons"}, "period": "last quarter"},
+      {"metric": "sales", "dimension": null, "filters": {"store": "Salt Lake City Station"}, "period": "last quarter"},
+      {"metric": "gm_pct", "dimension": null, "filters": {"store": "Salt Lake City Station"}, "period": "last quarter"}
+    ]
+  },
+  {
+    "id": "n11",
+    "question": "Can you provide the store associate headcount and average hourly wages for Boston Crossing and Boston Station last quarter?",
+    "why_hard": "Requests store associate headcount and hourly wage data, which are HR/payroll metrics not available in the system.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "n12",
+    "question": "How did our better tier vs best tier perform in Kitchen Utensils for Q3 in terms of units sold and GM dollars?",
+    "why_hard": "Compares two specific product price tiers on units and gross margin dollars within a single merchandise class.",
+    "decline": false,
+    "needs": [
+      {"metric": "units", "dimension": null, "filters": {"class": "Kitchen Utensils", "tier": "better"}, "period": "q3"},
+      {"metric": "gm", "dimension": null, "filters": {"class": "Kitchen Utensils", "tier": "better"}, "period": "q3"},
+      {"metric": "units", "dimension": null, "filters": {"class": "Kitchen Utensils", "tier": "best"}, "period": "q3"},
+      {"metric": "gm", "dimension": null, "filters": {"class": "Kitchen Utensils", "tier": "best"}, "period": "q3"}
+    ]
+  },
+  {
+    "id": "n13",
+    "question": "Give me overall website visits, conversion rate, and total online orders for last week.",
+    "why_hard": "Combines site-wide web traffic/conversion metrics with digital order counts over a trailing single week.",
+    "decline": false,
+    "needs": [
+      {"metric": "visits", "dimension": null, "filters": {}, "period": "last week"},
+      {"metric": "conversion", "dimension": null, "filters": {}, "period": "last week"},
+      {"metric": "orders", "dimension": null, "filters": {"channel": "ONLINE"}, "period": "last week"}
+    ]
+  },
+  {
+    "id": "n14",
+    "question": "clearance share and promo share in Dresses qtd, how bad is the margin bleed?",
+    "why_hard": "Informal query asking for promotional and clearance penetration alongside gross margin rate to evaluate discount severity.",
+    "decline": false,
+    "needs": [
+      {"metric": "clearance_share", "dimension": null, "filters": {"class": "Dresses"}, "period": "quarter to date"},
+      {"metric": "promo_share", "dimension": null, "filters": {"class": "Dresses"}, "period": "quarter to date"},
+      {"metric": "gm_pct", "dimension": null, "filters": {"class": "Dresses"}, "period": "quarter to date"}
+    ]
+  },
+  {
+    "id": "n15",
+    "question": "Break down Outdoor & Garden sales by fulfillment type over the last 5 weeks.",
+    "why_hard": "Requires a dimensional breakdown across all fulfillment types for an entire division over an N-week period.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": "fulfillment_type", "filters": {"division": "Outdoor & Garden"}, "period": "last 5 weeks"}
+    ]
+  },
+  {
+    "id": "n16",
+    "question": "What were our competitors' promotional discount rates on Lawn Fertilizer during October compared to ours?",
+    "why_hard": "Asks for competitor data the system does not hold.",
+    "decline": true,
+    "needs": []
+  },
+  {
+    "id": "n17",
+    "question": "How did Larkspur Lane sales and AUR hold up in Q1 compared to Juniper Row?",
+    "why_hard": "Head-to-head comparison between two specific brands on both net sales and average unit retail for a past quarter.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": null, "filters": {"brand": "Larkspur Lane"}, "period": "q1"},
+      {"metric": "aur", "dimension": null, "filters": {"brand": "Larkspur Lane"}, "period": "q1"},
+      {"metric": "sales", "dimension": null, "filters": {"brand": "Juniper Row"}, "period": "q1"},
+      {"metric": "aur", "dimension": null, "filters": {"brand": "Juniper Row"}, "period": "q1"}
+    ]
+  },
+  {
+    "id": "n18",
+    "question": "Did SMS drive better revenue per visit and conversion than Email over the last 2 weeks?",
+    "why_hard": "Channel-level traffic efficiency comparison looking up RPV and conversion rate across two owned marketing channels.",
+    "decline": false,
+    "needs": [
+      {"metric": "rpv", "dimension": null, "filters": {"marketing_channel": "SMS"}, "period": "last 2 weeks"},
+      {"metric": "conversion", "dimension": null, "filters": {"marketing_channel": "SMS"}, "period": "last 2 weeks"},
+      {"metric": "rpv", "dimension": null, "filters": {"marketing_channel": "Email"}, "period": "last 2 weeks"},
+      {"metric": "conversion", "dimension": null, "filters": {"marketing_channel": "Email"}, "period": "last 2 weeks"}
+    ]
+  },
+  {
+    "id": "n19",
+    "question": "Rank our regions by Patio sales in Q2, and what was the gross margin rate in each?",
+    "why_hard": "Requires ranking regions by department revenue and calculating regional margin percentages for Q2.",
+    "decline": false,
+    "needs": [
+      {"metric": "sales", "dimension": "region", "filters": {"department": "Patio"}, "period": "q2"},
+      {"metric": "gm_pct", "dimension": "region", "filters": {"department": "Patio"}, "period": "q2"}
+    ]
+  },
+  {
+    "id": "n20",
+    "question": "Show me the forecasted gross margin and sales projections for Kids Footwear for Q1 2027.",
+    "why_hard": "Asks for forward-looking sales and gross margin forecasts for FY2027, which are predictive metrics not available in historical analytics.",
+    "decline": true,
+    "needs": []
+  }
+]

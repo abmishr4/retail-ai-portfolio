@@ -1,6 +1,6 @@
 # Retail AI Portfolio
 
-Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. These are public, sanitized versions of work I did for a former employer, which I leave unnamed: the code is newly written and the data is synthetic. They keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo.
+Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. These are public, sanitized versions of work I did for a former employer, which I leave unnamed: the code is newly written and nothing comes from the employer's data. They keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo. Next Purchase is also sized on a real public dataset.
 
 **[Open the live demo](https://retail-ai-portfolio-7lqwqoyzma-uc.a.run.app)**. The first visit can take about 20 seconds while the site wakes up.
 
@@ -9,10 +9,10 @@ Seven retail AI products I built and ran in production, **rebuilt at demo scale*
 | Product | What it does | Tested result |
 |---|---|---|
 | [Retail Analyst Agent](products/retail-analyst-agent) | Answers plain-English business questions with charts, drivers and the SQL behind them | Names all 3 planted causes of a sales decline |
-| [Also-Bought Recommendations](products/also-bought-recs) | Product-page recommendations from baskets, with a separate rules layer | Finds 100% of planted product pairs, but trails a bestseller list on later baskets (15.6% vs 17.1%) |
-| [Next-Purchase Recommendations](products/next-purchase-recs) | Buy-again, complement and upgrade ideas per customer, behind a safety gate | 40.7% hit rate vs 37.6% for bestsellers |
-| [Category & Search Ranking](products/category-search-ranking) | Ranks a browse taxonomy with shared categories and routes search terms | All 438 clear search terms routed correctly |
-| [Demand Forecasting](products/demand-forecasting) | Daily sales by division, split down to classes | Beats the seasonal baseline in 4 of 4 divisions, though XGBoost alone beats the stacked model |
+| [Also-Bought Recommendations](products/also-bought-recs) | Product-page recommendations from baskets, with a separate rules layer | Finds 100% of planted product pairs, but trails a bestseller list on later baskets (16.1% vs 17.1%) |
+| [Next-Purchase Recommendations](products/next-purchase-recs) | Buy-again, complement and upgrade ideas per customer, behind a safety gate | £428K of missing repeat sales found at a real UK online shop. On synthetic data, 41.5% hit rate vs 37.6% for bestsellers |
+| [Category & Search Ranking](products/category-search-ranking) | Ranks a browse taxonomy with shared categories and routes search terms | All 438 clear search terms routed correctly; saved answers for vague needs |
+| [Demand Forecasting](products/demand-forecasting) | Daily sales by division, split down to classes | Beats the seasonal baseline in 4 of 4 divisions; single models beat the stacked one, so it isn't published |
 | [Fulfillment Forecasting](products/fulfillment-forecasting) | Units shipped per day at chain, region and store level | Chain error 6.9% vs 8.0% for the baseline |
 | [Retail Analytics Reports](products/retail-analytics-sql) | SQL scorecard, assortment gaps, short picks and allocation | Finds all 45 planted assortment gaps, with no false alarms |
 
@@ -47,7 +47,7 @@ Deployment to Google Cloud Run: [docs/DEPLOY.md](docs/DEPLOY.md).
 On Windows without `make`, see the commands in [AGENTS.md](AGENTS.md#commands-windows-run-from-repo-root-with-the-venv).
 
 ## Honesty notes
-All data is synthetic and every name is fictional. No employer data, code, schemas or business rules are included. Evaluation numbers describe recovery of planted patterns in synthetic data. They are not claims about production impact.
+The retailer is synthetic and every name in it is fictional. The one real dataset is [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) by Daqing Chen, from the UCI Machine Learning Repository, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and cleaned by `tools/build_online_retail.py`. Product pictures are AI-generated. No employer data, code, schemas or business rules are included. Evaluation numbers on the synthetic retailer describe recovery of planted patterns in synthetic data. They are not claims about production impact.
 
 The original two Streamlit demos are kept in [`archive/`](archive) for history.
 

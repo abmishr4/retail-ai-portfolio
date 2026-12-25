@@ -3,137 +3,288 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Next-Purchase Recommendations</title>
-<link rel="stylesheet" href="/static/css/theme.css">
+<title>Next Purchase · Abhishek Mishra</title>
+<meta name="description" content="Finds the repeat purchases a retailer is losing, sizes them on real data and picks the next best product for each member.">
+<link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css?v=2">
 <style>
-  [hidden] { display: none !important; }
-  .finder { display: flex; gap: 10px; }
-  .finder .input { max-width: 260px; }
-  .picks { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .tabs { display: flex; gap: 8px; margin: 18px 0; }
-  .pill.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
-  .intent { margin-top: 24px; }
-  .recs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-  .rec { padding: 14px; display: flex; flex-direction: column; gap: 6px; }
-  .stack { display: flex; flex-direction: column; gap: 18px; }
-  #timeline { min-height: 260px; }
+  section { padding: 56px 0; border-top: 1px solid var(--border); }
+  section:first-child { border: 0; padding-top: 52px; }
+  .big { font-size: clamp(2.1rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -.04em; max-width: 17ch; margin: 0; text-wrap: balance; }
+  .big b { font-weight: 600; color: var(--accent); }
+  .lede { color: var(--text-2); font-size: 1.08rem; max-width: 56ch; margin: 16px 0 0; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* where the money goes */
+  .money { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 56px; margin-top: 44px; align-items: end; }
+  .fall { display: grid; gap: 7px; }
+  .fall .r { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 16px; font-size: .93rem; color: var(--text-2); }
+  .fall .track { position: relative; height: 34px; }
+  .fall .bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: color-mix(in srgb, var(--text) 17%, var(--bg)); min-width: 3px;
+               transform-origin: left; animation: grow .5s ease both; }
+  .fall .amt { position: absolute; top: 50%; transform: translateY(-50%); padding: 0 9px; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
+  .fall .win { color: var(--text); font-weight: 600; } .fall .win .bar { background: var(--accent); } .fall .win .amt { color: var(--accent); }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .what-if output { display: block; font-size: 3rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .what-if label { display: block; color: var(--text-2); margin-bottom: 4px; }
+  .what-if input { width: 100%; accent-color: var(--accent); margin: 14px 0 4px; }
+
+  /* shopper */
+  .people { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-bottom: 1px solid var(--border); margin: 26px 0 34px; }
+  .people button { text-align: left; border: 0; background: none; font: inherit; color: var(--text-2); padding: 12px 14px 14px 0; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .people button b { display: block; font-size: 1.1rem; font-weight: 600; color: var(--text); }
+  .people button[aria-pressed=true] { border-color: var(--accent); }
+  .people button:hover b { color: var(--accent); }
+  .story { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 56px; align-items: start; }
+  .story h3 { font-size: 1.7rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.18; max-width: 24ch; margin-bottom: 8px; }
+  #habit { width: 100%; height: 170px; display: block; margin: 20px 0 4px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); align-items: center; margin: 24px 0 8px; max-width: 560px; }
+  .pair .to { color: var(--accent); text-align: center; } .pair .to svg { width: 40px; display: block; margin: auto; }
+  .pair figure { margin: 0; } .pair figcaption { font-size: .9rem; margin-top: 8px; color: var(--text-2); } .pair figcaption b { display: block; color: var(--text); font-weight: 600; }
+  .pair figure:last-child .pic { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 20px 0 0; }
+  .facts div { font-size: .88rem; color: var(--text-3); } .facts b { display: block; color: var(--text); font-size: 1.12rem; font-weight: 600; }
+  .phone { border: 1px solid var(--border); border-radius: 26px; background: var(--surface); padding: 20px 18px 18px; }
+  .phone .from { font-size: .8rem; color: var(--text-3); border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+  .phone h4 { font-size: 1.16rem; font-weight: 600; margin: 0 0 12px; }
+  .phone .pic { margin-bottom: 12px; }
+  .phone .buy { display: block; text-align: center; background: var(--accent); color: var(--on-accent); border-radius: 8px; padding: 10px; font-weight: 600; margin-top: 12px; }
+
+  /* picks */
+  .picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 20px; margin-top: 26px; }
+  .pick .kind { font-size: .86rem; color: var(--accent); margin: 12px 0 2px; }
+  .pick strong { font-weight: 600; display: block; line-height: 1.35; } .pick p { margin: 5px 0 0; font-size: .88rem; color: var(--text-2); }
+  details.more { margin-top: 26px; } details.more > summary { cursor: pointer; color: var(--accent); width: fit-content; }
+  details.more[open] > summary { margin-bottom: 18px; }
+
+  /* proof */
+  .proof { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 24px; }
+  .duel { display: grid; gap: 10px; } .duel div { display: grid; grid-template-columns: 130px 1fr 60px; gap: 12px; align-items: center; font-size: .93rem; }
+  .duel i { height: 26px; border-radius: 3px; background: color-mix(in srgb, var(--text) 17%, var(--bg)); display: block; } .duel .us i { background: var(--accent); }
+  .duel .us { font-weight: 600; }
+  .split { display: flex; height: 44px; gap: 3px; margin-top: 8px; } .split i { background: var(--accent); border-radius: 3px; }
+  .split i + i { flex: 1; background: color-mix(in srgb, var(--text) 17%, var(--bg)); }
+  .ends { display: flex; justify-content: space-between; gap: 20px; margin-top: 10px; font-size: .93rem; color: var(--text-2); } .ends b { color: var(--text); display: block; font-size: 1.2rem; }
+  .ends span:last-child { text-align: right; }
+  .finder { display: flex; gap: 8px; margin-top: 20px; } .finder .input { max-width: 200px; }
+  @media (max-width: 900px) {
+    .money, .story, .proof { grid-template-columns: 1fr; gap: 36px; } .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .phone { max-width: 320px; }
+  }
+  @media (max-width: 620px) {
+    section { padding: 40px 0; } .fall .r { grid-template-columns: 1fr; gap: 3px; } .fall .track { height: 28px; }
+    .people { grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
 <body>
 <div id="suite-nav" data-active="next-purchase"></div>
 <main class="wrap">
   <section>
-    <h1>Next-Purchase Recommendations</h1>
-    <p class="muted">What each loyalty member is likely to want next: replenishment timed to their own cadence, companions to recent purchases, step-ups and discovery. Every slate passes a safety gate.</p>
-    <form class="finder" id="finder"><input id="cid" class="input" inputmode="numeric" placeholder="Member ID, e.g. 1000123" aria-label="Member ID"><button class="btn">Show</button></form>
-    <div class="picks" id="picks"></div>
-    <div class="tabs"><button class="pill on" data-tab="member">Member</button><button class="pill" data-tab="metrics">Backtest and metrics</button></div>
-
-    <div id="tab-member" class="stack">
-      <div id="profile" class="card"><div class="skeleton" style="height:80px"></div></div>
-      <div class="card chart-card"><div class="chart-title">Purchase timeline</div><div class="chart-sub">Last two years; bubble size is spend</div><div id="timeline" class="chart"></div></div>
-      <div id="recs"></div>
-      <div class="card"><h3>Safety gate</h3><p class="muted small" id="gate-note"></p><div id="blocked"></div></div>
+    <h1 class="big" id="headline"><b class="num">£428K</b> of repeat sales went missing.</h1>
+    <p class="lede" id="lede">That is one year at a real UK online shop, to December 2011, where customers stopped rebuying items they used to buy on a rhythm. Next Purchase spots who is due, picks the product and says when to ask.</p>
+    <div class="money">
+      <div class="fall" id="fall"><div class="skeleton" style="height:200px"></div></div>
+      <div class="what-if">
+        <label for="rate">If reminders win back <b class="num" id="rate-text">10%</b></label>
+        <output id="gain" for="rate">&nbsp;</output><span class="muted" id="gain-sub"></span>
+        <input type="range" id="rate" min="1" max="30" value="10">
+        <span class="small faint">The win-back rate is yours to choose. Only a live test can measure it.</span>
+      </div>
     </div>
-    <div id="tab-metrics" hidden></div>
+    <details class="more"><summary>How this is counted</summary><p class="muted" style="max-width:74ch" id="method"></p><div id="classes" style="max-width:560px"></div></details>
+    <p class="small faint" id="credit" style="margin-top:22px" hidden>Real data: <a href="https://archive.ics.uci.edu/dataset/502/online+retail+ii">Online Retail II</a> by Daqing Chen, UCI Machine Learning Repository, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cleaned and reshaped here.</p>
+  </section>
+
+  <section id="stayed" hidden>
+    <div class="proof" style="align-items:center;margin-top:0">
+      <h2 id="stay-title" style="max-width:18ch;margin:0">Most of these customers hadn't left</h2>
+      <div><div class="split" id="stay-split" role="img"></div><div class="ends" id="stay-ends"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Meet the shopper</h2>
+    <p class="muted" style="margin:10px 0 0;max-width:60ch">The real data has no names, tastes or stock levels, so the rest of this page runs on an invented retailer.</p>
+    <div class="people" id="people"></div>
+    <div class="story">
+      <div><h3 id="claim">&nbsp;</h3><p class="muted" id="claim-sub"></p><svg id="habit" role="img"></svg><div id="pair" class="pair" hidden></div><div class="facts" id="facts"></div></div>
+      <div class="phone" id="phone"></div>
+    </div>
+    <h3 style="margin-top:56px;font-size:1.25rem">What to offer next</h3>
+    <div class="picks" id="picks"></div>
+    <details class="more"><summary id="all-label">See the full list</summary><div id="all"></div></details>
+    <details class="more" id="held-box"><summary id="held-label">What was held back, and why</summary><p class="muted" id="held-note"></p><div id="held"></div></details>
+    <details class="more" id="history-box"><summary>Two years of purchases</summary><div id="timeline" class="chart"></div></details>
+    <form class="finder" id="finder"><input id="cid" class="input" inputmode="numeric" placeholder="Member ID, e.g. 1000123" aria-label="Member ID"><button class="btn ghost">Look up any member</button></form>
+    <p class="small neg" id="error" role="alert"></p>
+  </section>
+
+  <section>
+    <h2>Does it work?</h2>
+    <div class="proof">
+      <div><p class="muted" id="duel-text"></p><div class="duel" id="duel"></div></div>
+      <div><p class="muted" id="rules-text"></p><div class="duel" id="rules"></div></div>
+    </div>
+    <p class="small faint" style="margin-top:30px">The shoppers and this backtest are synthetic, and the names are invented. The backtest shows what members bought anyway, so it can't prove a recommendation caused the sale.</p>
   </section>
 </main>
-<script src="/static/js/ui.js"></script>
-<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="/static/js/ui.js?v=2"></script>
 <script>
 UI.init();
-const API = "/api/next-purchase";
-const $ = (id) => document.getElementById(id);
-const INTENT = { buy_again: ["Buy again", "pos"], complement: ["Goes with your purchases", "accent"], upgrade: ["Step up", "warn"], discover: ["Discover", ""] };
-const day = (s) => new Date(s + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-let timeline = [];
+const API = "/api/next-purchase", $ = (id) => document.getElementById(id), esc = UI.esc;
+const KIND = { buy_again: "Buy again", complement: "Goes with it", upgrade: "Step up", discover: "Try something new" };
+const at = (s) => new Date(s + "T00:00:00"), DAY = 864e5;
+const day = (s) => (typeof s === "string" ? at(s) : s).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const fix = (s) => s.replace(/\b(mens|womens|kids)\b/gi, (w) => (/^kids$/i.test(w) ? `${w}'` : `${w.slice(0, -1)}'s`));
+const short = (n) => n.replace(/ [A-Z]{2}\d+$/, "");
+const money0 = (x) => (Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e4 ? `$${Math.round(x / 1e3)}K` : `$${Math.round(x).toLocaleString()}`);
+let personas = [], history_ = [];
 
-function drawTimeline() {
-  const divisions = [...new Set(timeline.map((t) => t.division_name))].sort();
-  const max = Math.max(...timeline.map((t) => t.sales), 1);
-  const traces = divisions.map((d) => {
-    const rows = timeline.filter((t) => t.division_name === d);
-    return { type: "scatter", mode: "markers", name: d, x: rows.map((r) => r.date), y: rows.map((r) => r.class_name),
-             marker: { size: rows.map((r) => 8 + 18 * Math.sqrt(r.sales / max)), opacity: .8 },
-             text: rows.map((r) => `${UI.esc(r.style_name)}<br>${r.units} unit(s), ${r.sales_text}`), hovertemplate: "%{x}<br>%{text}<extra></extra>" };
+/* ---- the money: a real shop when its data is bundled, otherwise the demo retailer ---- */
+let atStake = 0, cur = "$", margin = null;
+const cash = (x) => money0(x).replace("$", cur);
+async function money() {
+  const [d, demo] = await Promise.all([UI.api(`${API}/real`), UI.api(`${API}/opportunity`)]), a = demo.assumptions, o = demo.outcomes;
+  const rule = `An item counts as a habit once the customer has bought it three times. A repeat is overdue at ${Math.round((1 + a.grace_cycles) * 100)}% of the usual gap, and missing only if it still hasn't come after a full extra gap. If everyone's purchases of it fell by more than half in that time, it is out of season or gone, and isn't counted. Gaps longer than ${a.max_cycle_days} days don't count as a habit.`;
+  let due, steps;
+  if (d) {
+    const r = d.retail; cur = "£"; atStake = r.still_missing; due = r.due_value;
+    steps = [["Came back on time", r.on_time], ["Came back late", r.late], ["Out of season, or item gone", r.faded], ["Too recent to tell", r.too_recent]];
+    $("method").textContent = `${d.days} days to ${at(d.end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, at a UK online gift shop. ${rule} The missing amount is ${UI.fmt.pct(r.still_missing_share_of_sales)} of sales to known retail customers. Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. The invented retailer used below has very loyal shoppers. There, the same timing and season rules, plus checks for similar purchases, contact consent and online stock, find ${UI.fmt.money(o.lost, 1)} missing and ${UI.fmt.money(o.late, 1)} late there.`;
+    const share = r.returned_customer_share;
+    $("stay-split").innerHTML = `<i style="width:${100 * share}%"></i><i></i>`;
+    $("stay-split").setAttribute("aria-label", `${UI.fmt.pct(share, 0)} of customers shopped again, ${UI.fmt.pct(1 - share, 0)} were not seen again`);
+    $("stay-ends").innerHTML = `<span><b class="num">${UI.fmt.pct(share, 0)}</b>shopped again later</span><span><b class="num">${UI.fmt.pct(1 - share, 0)}</b>not seen again</span>`;
+    $("stay-title").textContent = share > .5 ? "Most of these customers hadn't left" : "Many of these customers had left";
+    $("stayed").hidden = share == null; $("credit").hidden = false;
+  } else {
+    atStake = o.lost; due = demo.due_value; margin = demo.lost_margin_rate;
+    steps = [["Came back on time", o.on_time], ["Bought something similar", o.similar], ["Can't reach, or not online", o.no_contact + o.not_online], ["Came back late", o.late], ["Out of season", o.season_over], ["Too recent to tell", o.too_recent]];
+    $("lede").textContent = "That is one year at an invented retailer, where members stopped rebuying items they used to buy on a rhythm. Next Purchase spots who is due, picks the product and says when to ask.";
+    $("method").textContent = rule;
+    $("classes").innerHTML = UI.table([{ key: "class_name", label: "Where it is missing" }, { key: "events", label: "Repeats", num: true, fmt: UI.fmt.count }, { key: "value", label: "Value", num: true, fmt: money0 }], demo.by_class.slice(0, 6));
+  }
+  $("headline").innerHTML = `<b class="num">${cash(atStake)}</b> of repeat sales went missing.`;
+  let left = due;
+  const rows = [["Repeat purchases due", due, 0, ""], ...steps.map(([label, v]) => [label, v, left -= v, "−"]), ["Missing", atStake, 0, "", "win"]];
+  $("fall").innerHTML = rows.map(([label, v, start, sign, cls], i) => {
+    const w = 100 * v / due, s = 100 * start / due, inside = s + w > 82;
+    return `<div class="r ${cls || ""}"><span>${label}</span><div class="track"><div class="bar" style="left:${s}%;width:${w}%;animation-delay:${i * 90}ms"></div>
+      <span class="amt" style="${inside ? `right:${100 - s - w}%` : `left:${s + w}%`}">${sign}${cash(v)}</span></div></div>`;
+  }).join("");
+  $("rate").addEventListener("input", gain); gain();
+}
+function gain() {
+  const r = $("rate").value / 100, v = atStake * r;
+  $("rate-text").textContent = UI.fmt.pct(r, 0); $("gain").textContent = `+${cash(v)}`;
+  $("gain-sub").textContent = margin ? `a year in sales, ${cash(v * margin)} of it margin before campaign costs` : "a year in sales, before campaign costs";
+}
+
+/* ---- one shopper ---- */
+function drawHabit(dates, due, asOf, label) {
+  const svg = $("habit"), W = Math.max(svg.clientWidth, 280), H = 170, y = 84;
+  const end = Math.max(at(asOf) / 1, due ? at(due) / 1 : 0) + 12 * DAY, first = Math.min(...dates.map((d) => at(d) / 1), at(asOf) - 90 * DAY);
+  const x = (t) => 14 + (W - 40) * (t - first) / (end - first), now = x(at(asOf) / 1);
+  let s = `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--border)" stroke-width="1.5"/>`;
+  dates.forEach((d, i) => {
+    const p = x(at(d) / 1), prev = i ? x(at(dates[i - 1]) / 1) : null;
+    if (prev !== null) s += `<path d="M${prev} ${y} Q${(p + prev) / 2} ${y - Math.min(56, (p - prev) * .7)} ${p} ${y}" fill="none" stroke="var(--text-3)" stroke-width="1.2" opacity=".6"/>`;
+    s += `<circle cx="${p}" cy="${y}" r="5.5" fill="var(--text)"><title>${day(d)}</title></circle>`;
   });
-  const classes = new Set(timeline.map((t) => t.class_name)).size;
-  $("timeline").style.height = `${Math.max(260, classes * 16 + 90)}px`;
-  UI.plot($("timeline"), traces, { hovermode: "closest", margin: { l: 120, r: 10, t: 30, b: 40 }, legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom" }, yaxis: { automargin: true } });
+  s += `<line x1="${now}" x2="${now}" y1="${y - 20}" y2="${y + 38}" stroke="var(--text-3)" stroke-dasharray="2 3"/><text x="${now - 6}" y="${y + 40}" text-anchor="end" font-size="12.500" fill="var(--text-3)">Today, ${day(asOf)}</text>`;
+  if (due && dates.length) {
+    const p = x(at(due) / 1), prev = x(at(dates.at(-1)) / 1);
+    s += `<path d="M${prev} ${y} Q${(p + prev) / 2} ${y - Math.min(56, Math.abs(p - prev) * .7)} ${p} ${y}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3"/>
+      <circle cx="${p}" cy="${y}" r="8" fill="var(--bg)" stroke="var(--accent)" stroke-width="2.500"/><text x="${Math.min(p + 10, W - 2)}" y="${y - 52}" text-anchor="end" font-size="13.500" font-weight="600" fill="var(--accent)">Due ${day(due)}</text>`;
+  }
+  s += `<text x="0" y="${H - 6}" font-size="12.500" fill="var(--text-3)">${new Date(first).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("aria-label", label); svg.innerHTML = s;
 }
 
 async function show(id) {
-  document.querySelectorAll("#picks .pill").forEach((p) => p.classList.toggle("on", p.dataset.id == id));
-  try {
-    const [c, r] = await Promise.all([UI.api(`${API}/customers/${id}`), UI.api(`${API}/recs/${id}`)]);
-    const p = c.profile;
-    history.replaceState(null, "", `?member=${id}`);
-    $("profile").innerHTML = `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Member ${p.customer_id}</h2>
-      <span class="badge accent">${UI.esc(p.loyalty_tier)}</span><span class="badge">${UI.esc(p.region)}</span></div>` +
-      UI.tiles([
-        { label: "Recency", value: `${p.recency_days} d`, sub: "since last purchase" },
-        { label: "Frequency", value: String(p.frequency), sub: "purchase days, 12 months" },
-        { label: "Monetary", value: p.monetary_text, sub: "spend, 12 months" },
-        { label: "Top division", value: p.preferred_divisions[0].division, sub: p.preferred_divisions.slice(0, 3).map((d) => `${d.division} ${UI.fmt.pct(d.share, 0)}`).join(" · ") },
-      ]);
-    timeline = c.timeline; drawTimeline();
-    $("recs").innerHTML = Object.entries(INTENT).map(([key, [label, tone]]) => {
-      const rows = r.recs.filter((x) => x.intent === key);
-      if (!rows.length) return "";
-      return `<div class="intent"><h2>${label} <span class="faint small">${rows.length}</span></h2><div class="recs">${rows.map((x) => `
-        <div class="card rec fade-in"><div class="row"><span class="badge ${tone}">#${x.rank}</span><span class="badge">${UI.esc(x.class_name)}</span>
-        ${x.due_date ? `<span class="badge ${x.due_date <= c.as_of_date ? "warn" : "pos"}">${x.due_date <= c.as_of_date ? "Due since" : "Due"} ${day(x.due_date)}${x.due_date.slice(0, 4) === c.as_of_date.slice(0, 4) ? "" : ", " + x.due_date.slice(0, 4)}</span>` : ""}</div>
-        <strong>${UI.esc(x.name)}</strong><div class="small muted">${UI.esc(x.brand)} · ${UI.esc(x.price_text)} · ${UI.esc(x.tier)}</div>
-        <div class="small">${UI.esc(x.reason)}</div></div>`).join("")}</div></div>`;
-    }).join("");
-    $("gate-note").textContent = `Strong candidates that were withheld from this member (highest scoring first). A further ${r.not_sellable_count} were dropped because they are not available online right now.`;
-    $("blocked").innerHTML = r.blocked.length ? UI.table([
-      { key: "name", label: "Candidate" }, { key: "class_name", label: "Category" },
-      { key: "intent", label: "Intent", fmt: (v) => INTENT[v][0] }, { key: "blocked_label", label: "Withheld because" },
-    ], r.blocked, { maxHeight: 340 }) : `<p class="muted">Nothing else was withheld.</p>`;
-  } catch (e) {
-    $("profile").innerHTML = `<div class="callout warn">${e.message.startsWith("404") ? "No active member with that ID. Try one of the examples above." : UI.esc(e.message)}</div>`;
-    $("recs").innerHTML = $("blocked").innerHTML = $("timeline").innerHTML = $("gate-note").textContent = "";
+  $("error").textContent = "";
+  let c, r;
+  try { [c, r] = await Promise.all([UI.api(`${API}/customers/${id}`), UI.api(`${API}/recs/${id}`)]); }
+  catch (e) { $("error").textContent = e.message.startsWith("404") ? "No active member has that ID. Check the number, or pick a shopper above." : "Couldn't load this member. Try again."; return; }
+  const who = personas.find((p) => p.customer_id == id), name = who ? who.name : `Member ${id}`, p = c.profile, top = r.recs[0], asOf = c.as_of_date;
+  document.querySelectorAll("#people button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id == id));
+  history.replaceState(null, "", `?member=${id}`);
+  history_ = c.timeline;
+
+  const cls = fix(top.class_name.toLowerCase()), repeat = top.intent === "buy_again";
+  const cycle = repeat ? +top.reason.match(/every (\d+)/)[1] : 0;
+  const anchor = top.intent === "complement" ? top.reason.match(/^Goes with the (.+) you bought (.+)$/) : null;
+  const rows = c.timeline.filter((t) => anchor ? t.style_name === anchor[1] : repeat ? t.style_name === top.name : t.class_name === top.class_name);
+  const dates = [...new Set(rows.map((t) => t.date))].sort();
+  const late = repeat && top.due_date < asOf;
+  $("claim").textContent = repeat ? `${name} buys ${cls} every ${cycle} days.${late ? " The next one is late." : ` Next is due ${day(top.due_date)}.`}`
+    : top.intent === "upgrade" ? `${name} is ready for better ${cls}.`
+    : anchor ? `${name} has half the set. Offer the ${cls}.` : `Something new for ${name}.`;
+  $("claim-sub").textContent = repeat ? `${dates.length} purchases of ${short(top.name)} in two years.`
+    : top.intent === "upgrade" ? "The last pair or set was entry level. This one is a grade up." : anchor ? "Shoppers often buy these two together." : `${top.reason}.`;
+  const last = rows.at(0);   // newest first
+  $("habit").style.display = repeat ? "" : "none"; $("pair").hidden = repeat || !last;
+  if (repeat) drawHabit(dates, top.due_date, asOf, $("claim").textContent);
+  else if (last) $("pair").innerHTML = `<figure>${UI.pic(last.class_name)}<figcaption><b>${esc(short(last.style_name))}</b>Bought ${day(last.date)}</figcaption></figure>
+    <div class="to"><svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h34M29 2l7 6-7 6"/></svg></div>
+    <figure>${UI.pic(top.class_name)}<figcaption><b>${esc(short(top.name))}</b>Offer now</figcaption></figure>`;
+  $("facts").innerHTML = [[p.monetary_text, "spent in 12 months"], [p.frequency, "shopping days"], [p.recency_days > 1 ? `${p.recency_days} days ago` : p.recency_days ? "Yesterday" : "Today", "last purchase"], [p.preferred_divisions[0].division, "shops most"]]
+    .map(([v, l]) => `<div><b class="num">${esc(v)}</b>${l}</div>`).join("");
+
+  const subject = repeat ? `Running low on ${cls}?` : top.intent === "upgrade" ? "Time for an upgrade?" : "Finish the set";
+  $("phone").innerHTML = `<div class="from">The message ${esc(name)} would get</div><h4>${esc(subject)}</h4>${UI.pic(top.class_name)}
+    <strong>${esc(short(top.name))}</strong><div class="muted">${esc(top.price_text)}</div><span class="buy">${repeat ? "Reorder" : "Take a look"}</span>`;
+
+  const seen = new Set(), best = [];   // the strongest pick of each kind first, then whatever ranks next
+  for (const x of r.recs) if (!seen.has(x.intent)) {
+    seen.add(x.intent);   // a kind whose top pick repeats a product type already shown gives its next one
+    const shown = best.map((b) => b.class_name);
+    best.push(r.recs.find((y) => y.intent === x.intent && !shown.includes(y.class_name)) || x);
   }
+  for (const x of r.recs) if (best.length < 4 && !best.includes(x)) best.push(x);
+  $("picks").innerHTML = best.sort((a, b) => a.rank - b.rank).map((x) => `<div class="pick">${UI.pic(x.class_name)}<div class="kind">${KIND[x.intent]}</div>
+    <strong>${esc(short(x.name))}</strong><span class="muted num">${esc(x.price_text)}</span><p>${esc(fix(x.reason.replace(/ [A-Z]{2}\d+/, "")))}</p></div>`).join("");
+  $("all-label").textContent = `See all ${r.recs.length} in rank order`;
+  $("all").innerHTML = UI.table([{ key: "rank", label: "Rank", num: true }, { key: "name", label: "Product" }, { key: "price_text", label: "Price", num: true },
+    { key: "intent", label: "Kind", fmt: (v) => KIND[v] }, { key: "reason", label: "Why" }], r.recs);
+  $("held-note").textContent = r.not_sellable_count ? `${r.not_sellable_count} more were dropped because they aren't available online.` : "";
+  $("held").innerHTML = r.blocked.length ? UI.table([{ key: "name", label: "Product" }, { key: "intent", label: "Kind", fmt: (v) => KIND[v] }, { key: "blocked_label", label: "Held back because" }], r.blocked, { maxHeight: 320 })
+    : `<p class="muted">Nothing else was held back for ${esc(name)}.</p>`;
+  if ($("history-box").open) drawTimeline();
 }
 
-async function metrics() {
-  const m = await UI.api(`${API}/metrics`);
-  const b = m.backtest, p = m.planted;
-  $("tab-metrics").innerHTML = UI.tiles([
-    { label: "Hit rate@20", value: UI.fmt.pct(b.hit_rate_at_n), sub: `popularity list: ${UI.fmt.pct(b.popularity_baseline)}` },
-    { label: "Members scored", value: UI.fmt.count(m.members), sub: "active in 365 days" },
-    { label: "Returned in window", value: UI.fmt.count(b.members_who_returned), sub: `${b.horizon_days} days after ${b.cutoff}` },
-    ...(p ? [{ label: "Replenishment found", value: UI.fmt.pct(p.replenishment_recall), sub: `target ≥ ${UI.fmt.pct(p.replenishment_threshold, 0)}` },
-             { label: "Upgrades anticipated", value: UI.fmt.pct(p.upgrade_recall), sub: `target ≥ ${UI.fmt.pct(p.upgrade_threshold, 0)}` }] : []),
-  ]) + `<div class="callout" style="margin:16px 0">The backtest rebuilds features and the pair graph using only data up to ${UI.esc(b.cutoff)}, then checks whether each returning member bought any of their 20 recommendations. The baseline gives everyone the same 20 bestsellers.</div>
-  <div class="grid cols-2"><div class="card chart-card"><div class="chart-title">Slots by intent</div><div id="mix" class="chart"></div></div>
-  <div class="card chart-card"><div class="chart-title">Gate blocks by reason</div><div id="gates" class="chart"></div></div></div>
-  <p class="small faint" style="margin-top:14px">Run ${UI.esc(m.run_id)} · as of ${UI.esc(m.as_of_date)} · pair graph: ${UI.esc(m.pair_graph)}</p>`;
-  const bar = (el, obj, label) => {
-    const e = Object.entries(obj).sort((a, b) => a[1] - b[1]);
-    UI.plot(el, [{ type: "bar", orientation: "h", x: e.map((v) => v[1]), y: e.map((v) => label(v[0])) }], { margin: { l: 130, r: 16, t: 10, b: 40 }, hovermode: "closest", yaxis: { automargin: true } });
-  };
-  bar("mix", m.intent_mix, (k) => INTENT[k][0]);
-  bar("gates", m.blocked_by_reason, (k) => k.replaceAll("_", " "));
+function drawTimeline() {
+  const divisions = [...new Set(history_.map((t) => t.division_name))].sort(), max = Math.max(...history_.map((t) => t.sales), 1);
+  $("timeline").style.height = `${Math.max(260, new Set(history_.map((t) => t.class_name)).size * 18 + 90)}px`;
+  UI.plot($("timeline"), divisions.map((d) => {
+    const rows = history_.filter((t) => t.division_name === d);
+    return { type: "scatter", mode: "markers", name: d, x: rows.map((r) => r.date), y: rows.map((r) => r.class_name), marker: { size: rows.map((r) => 7 + 15 * Math.sqrt(r.sales / max)), opacity: .8 },
+      text: rows.map((r) => `${esc(r.style_name)}<br>${r.sales_text}`), hovertemplate: "%{x}<br>%{text}<extra></extra>" };
+  }), { hovermode: "closest", margin: { l: 120, r: 10, t: 30, b: 40 }, legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom" }, yaxis: { automargin: true } });
 }
 
-document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
-  $("tab-member").hidden = b.dataset.tab !== "member";
-  $("tab-metrics").hidden = b.dataset.tab !== "metrics";
-  if (b.dataset.tab === "metrics") metrics(); else if (timeline.length) drawTimeline();
-}));
-$("finder").addEventListener("submit", (e) => { e.preventDefault(); const v = $("cid").value.trim(); if (/^\d+$/.test(v)) show(v); });
+/* ---- proof ---- */
+async function proof() {
+  const m = await UI.api(`${API}/metrics`), b = m.backtest;
+  const bars = (rows, scale) => rows.map(([l, v, t, us]) => `<div class="${us ? "us" : ""}"><span>${l}</span><i style="width:${100 * v / scale}%"></i><span class="num">${t}</span></div>`).join("");
+  $("duel-text").textContent = `Share of returning members who bought something we picked, in the ${b.horizon_days} days after ${day(b.cutoff)}.`;
+  $("duel").innerHTML = bars([["Next Purchase", b.hit_rate_at_n, UI.fmt.pct(b.hit_rate_at_n), 1], ["Bestseller list", b.popularity_baseline, UI.fmt.pct(b.popularity_baseline)]], b.hit_rate_at_n);
+  const k = m.blocked_by_reason, group = k.kids_no_history + k.womens_no_history + k.mens_no_history;
+  $("rules-text").textContent = "Suggestions stopped by a business rule before anyone saw them.";
+  $("rules").innerHTML = bars([["Wrong department", group, UI.fmt.count(group)], ["Already owns one", k.already_has_one || 0, UI.fmt.count(k.already_has_one)], ["Not for sale online", k.not_sellable, UI.fmt.count(k.not_sellable)]], Math.max(group, k.not_sellable, k.already_has_one || 0));
+}
 
+$("history-box").addEventListener("toggle", (e) => { if (e.target.open) drawTimeline(); });
+$("finder").addEventListener("submit", (e) => { e.preventDefault(); const v = $("cid").value.trim(); if (/^\d+$/.test(v)) show(v); else $("error").textContent = "Enter a member ID using numbers only."; });
+$("people").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) show(b.dataset.id); });
+money().catch(() => { $("fall").innerHTML = `<p class="muted">The sizing isn't available. Run the next_purchase pipeline.</p>`; });
+proof().catch(console.warn);
 (async () => {
-  try {
-    const picks = await UI.api(`${API}/customers/sample`);
-    $("picks").innerHTML = picks.map((p) => `<button class="pill" data-id="${p.customer_id}">${UI.esc(p.label)} · ${p.customer_id}</button>`).join("");
-    $("picks").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) show(b.dataset.id); });
-    await show(new URLSearchParams(location.search).get("member") || picks[0].customer_id);
-  } catch (e) { $("profile").innerHTML = `<div class="callout warn">${UI.esc(e.message)}</div>`; }
-})();
+  personas = await UI.api(`${API}/personas`);
+  $("people").innerHTML = personas.map((p) => `<button data-id="${p.customer_id}" aria-pressed="false"><b>${esc(p.name)}</b>${esc(p.label)}</button>`).join("");
+  await show(new URLSearchParams(location.search).get("member") || personas[0].customer_id);
+})().catch(() => { $("error").textContent = "Couldn't load the shoppers. Refresh to try again."; });
 </script>
 </body>
 </html>

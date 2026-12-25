@@ -31,6 +31,11 @@ def source(report: str):
     return sql(report)
 
 
+@router.get("/takeaways")
+def takeaways():
+    return json.loads((OUT / "takeaways.json").read_text())
+
+
 @router.get("/scorecard")
 def scorecard():
     d = read("scorecard")

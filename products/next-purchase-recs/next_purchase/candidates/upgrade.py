@@ -9,7 +9,7 @@ import pandas as pd
 _SQL = """
 with target as (
     select customer_id, class_id, class_name, last_good_date
-    from customer_class where not has_higher_tier and last_good_date > $since
+    from customer_class where not has_higher_tier and last_good_date > $since and last_good_date <= $until
 ), ladder as (
     select class_id, style_id, tier,
            row_number() over (partition by class_id order by coalesce(units, 0) desc, style_id) place
@@ -30,5 +30,6 @@ where place <= $per_class
 def generate(con: duckdb.DuckDBPyConnection, cutoff: date, cfg: dict) -> pd.DataFrame:
     sql = (_SQL.replace("$cutoff", f"DATE '{cutoff}'")
            .replace("$since", f"(DATE '{cutoff}' - INTERVAL {int(cfg['lookback_days'])} DAY)")
+           .replace("$until", f"(DATE '{cutoff}' - INTERVAL {int(cfg['min_days'])} DAY)")
            .replace("$per_class", str(int(cfg["styles_per_class"]))))
     return con.execute(sql).df()

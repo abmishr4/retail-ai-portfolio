@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from next_purchase import engine, pipeline, planted
+from next_purchase import engine, opportunity, pipeline, planted
 from retail_core import db
 
 
@@ -91,3 +91,47 @@ def test_api(run_dir, recs):
     assert client.get(f"/recs/{cid}").json()["recs"]
     assert client.get("/metrics").json()["members"] > 0
     assert client.get("/customers/1").status_code == 404
+
+
+def test_opportunity_adds_up(run_dir):
+    o = json.loads((run_dir / "opportunity.json").read_text())
+    assert sum(o["outcomes"].values()) == pytest.approx(o["due_value"], abs=1)
+    assert sum(c["value"] for c in o["by_class"]) == pytest.approx(o["outcomes"]["lost"], abs=1)
+    assert all(v > 0 for v in o["outcomes"].values())
+    assert o["lost_year_before"] == pytest.approx(o["outcomes"]["lost"], rel=0.25)
+
+
+def test_opportunity_never_counts_one_purchase_twice():
+    as_of, cfg = db.as_of_date(), pipeline.load_config()["opportunity"]
+    events = opportunity._year(as_of, cfg, cfg["grace_cycles"])
+    purchases = db.scalar("select count(*) from (select distinct customer_id, style_id, order_date "
+                          "from fact_order_lines where customer_id is not null)")
+    assert 0 < len(events) < purchases
+    assert set(events["outcome"]) <= set(opportunity.OUTCOMES)
+
+
+def test_personas_lead_with_the_behaviour_they_show(recs):
+    top = recs[recs["rank"] == 1].set_index("customer_id")["intent"]
+    for p in pipeline.load_config()["personas"]:
+        assert top[p["customer_id"]] == p["lead"], p
+
+
+def test_nobody_is_offered_a_second_grill_or_an_upgrade_straight_after_buying(recs):
+    cfg, as_of = pipeline.load_config(), pd.Timestamp(db.as_of_date())
+    once = cfg["gate"]["one_is_enough"]
+    bought = db.query("""select customer_id, class_name, max(order_date) as last from fact_order_lines join dim_class using (class_id)
+                         where customer_id is not null group by all""")
+    assert set(once["classes"]) <= set(bought["class_name"])
+    names = db.query("select distinct style_id, class_name from dim_product")
+    shown = recs.merge(names, on="style_id").merge(bought, on=["customer_id", "class_name"])
+    age = (as_of - pd.to_datetime(shown["last"])).dt.days
+    assert not (shown["class_name"].isin(once["classes"]) & (age < once["days"])).any()
+    assert (age[shown["intent"] == "upgrade"] >= cfg["upgrade"]["min_days"]).all()
+
+
+def test_an_item_never_goes_with_its_own_kind(recs):
+    names = db.query("select style_name, any_value(class_name) as class_name, any_value(style_id) as style_id from dim_product group by 1")
+    c = recs[recs["intent"] == "complement"].head(20000)
+    anchor = c["reason"].str.extract(r"^Goes with the (.+) you bought ")[0].map(names.set_index("style_name")["class_name"])
+    own = c["style_id"].map(db.query("select distinct style_id, class_name from dim_product").set_index("style_id")["class_name"])
+    assert anchor.notna().all() and (anchor != own).all()

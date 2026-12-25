@@ -16,6 +16,7 @@ complement:
   min_lift: 1.2
   min_co_count: 3
 upgrade:
+  min_days: 30               # let people use what they just bought first
   lookback_days: 365
   styles_per_class: 3
 discover:
@@ -24,9 +25,21 @@ discover:
   overall: 25
 gate:
   recent_days: 30            # do not re-suggest a durable item bought this recently
+  one_is_enough:             # a home needs one of these: owning one blocks the whole category for a while
+    days: 365
+    classes: [Grills, Patio Furniture, Patio Heaters, Small Appliances, Cookware, Coolers, Grill Accessories,
+              Garden Tools, Snow Tools, Patio Decor]
   sensitive_groups:          # only recommended to members who have bought from the group
     kids: [Kids Apparel, Kids Footwear]
     womens: [Womens Apparel, Womens Footwear]
     mens: [Mens Apparel, Mens Footwear]
 backtest:
   horizon_days: 56
+opportunity:
+  grace_cycles: 0.25         # judged a quarter of a cycle after the due date
+  max_cycle_days: 180        # a longer gap is not a habit worth a reminder
+personas:                    # members who show each behaviour clearly; the names are invented
+  - {customer_id: 1037750, name: Maya, label: The regular, lead: buy_again}
+  - {customer_id: 1047426, name: Theo, label: The coffee drinker, lead: buy_again}
+  - {customer_id: 1046271, name: Elena, label: The upgrader, lead: upgrade}
+  - {customer_id: 1025850, name: Sam, label: The family shopper, lead: complement}

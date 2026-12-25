@@ -12,6 +12,7 @@ from retail_core import db
 from . import audit, qa, ranking, signals
 from .lock import run_lock
 from .routing import Router
+from .shop import sales_after_search
 from .taxonomy import Taxonomy
 
 CONFIG_PATH = Path(__file__).with_name("config.yaml")
@@ -62,6 +63,7 @@ def run() -> None:
             "labels": {k: labels.count(k) for k in ("redirect", "suggest", "no_action")},
             "redirected_search_share": round(
                 sum(d["searches"] for d in destinations if d["label"] == "redirect") / searches, 4),
+            "after_search": sales_after_search(tax),
             "qa": checks, "warnings": qa.warnings(tiles), "audit": review,
         }
         publish(target, {"category_tiles.json": {"run_id": run_id, "tiles": tiles},

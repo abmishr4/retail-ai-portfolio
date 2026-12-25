@@ -1,0 +1,1261 @@
+{
+  "written_by": "Gemini, offline",
+  "ideas": [
+    {
+      "id": "gift-for-dad",
+      "searches": [
+        "gift for dad",
+        "fathers day gift",
+        "present for my dad",
+        "birthday idea for dad",
+        "what to get dad",
+        "gift ideas for fathers"
+      ],
+      "title": "Ideas for dad",
+      "picks": [
+        {
+          "category": "Grill Accessories",
+          "why": "Grill tool sets for weekend cookouts"
+        },
+        {
+          "category": "Coffee & Tea",
+          "why": "Coffee beans for his morning cup"
+        },
+        {
+          "category": "Mens Polos",
+          "why": "Easy polos for casual weekends"
+        },
+        {
+          "category": "Coolers",
+          "why": "Coolers for drinks on weekend outings"
+        }
+      ]
+    },
+    {
+      "id": "gift-for-mom",
+      "searches": [
+        "gift for mom",
+        "mothers day gift",
+        "present for my mom",
+        "birthday idea for mom",
+        "what to get mom",
+        "thoughtful gift for mother"
+      ],
+      "title": "Ideas for mom",
+      "picks": [
+        {
+          "category": "Candles",
+          "why": "Candles for quiet evenings at home"
+        },
+        {
+          "category": "Coffee & Tea",
+          "why": "Coffee beans for her morning cup"
+        },
+        {
+          "category": "Planters",
+          "why": "Planters for indoor or porch plants"
+        },
+        {
+          "category": "Bath Towels",
+          "why": "Fresh towel sets for the bath"
+        }
+      ]
+    },
+    {
+      "id": "housewarming-gift",
+      "searches": [
+        "housewarming gift",
+        "gift for new homeowners",
+        "present for first home",
+        "what to bring to housewarming",
+        "new house gift idea",
+        "moving in gift for friends"
+      ],
+      "title": "Housewarming gifts",
+      "picks": [
+        {
+          "category": "Candles",
+          "why": "Candles for a new living space"
+        },
+        {
+          "category": "Cookware",
+          "why": "Skillet sets for the new kitchen"
+        },
+        {
+          "category": "Bath Towels",
+          "why": "Fresh towel sets for guest baths"
+        },
+        {
+          "category": "Wall Decor",
+          "why": "Framed prints for bare new walls"
+        }
+      ]
+    },
+    {
+      "id": "wedding-gift",
+      "searches": [
+        "wedding gift for couple",
+        "present for newlyweds",
+        "bridal shower gift idea",
+        "what to buy for wedding",
+        "practical gift for married couple",
+        "engagement gift for home"
+      ],
+      "title": "Gifts for newlyweds",
+      "picks": [
+        {
+          "category": "Cookware",
+          "why": "Skillet sets for cooking together"
+        },
+        {
+          "category": "Bedding",
+          "why": "Fresh sheet sets for a bedroom"
+        },
+        {
+          "category": "Small Appliances",
+          "why": "Blenders for smoothies and daily prep"
+        },
+        {
+          "category": "Bath Towels",
+          "why": "Matching towel sets for shared baths"
+        }
+      ]
+    },
+    {
+      "id": "graduation-gift",
+      "searches": [
+        "college graduation gift",
+        "gift for new grad",
+        "present for someone moving out",
+        "starting out on your own gift",
+        "practical gift for graduate",
+        "first job apartment gift"
+      ],
+      "title": "Gifts for new grads",
+      "picks": [
+        {
+          "category": "Small Appliances",
+          "why": "Blenders for quick breakfast smoothies"
+        },
+        {
+          "category": "Bedding",
+          "why": "Sheet sets for a first place"
+        },
+        {
+          "category": "Coffee & Tea",
+          "why": "Coffee beans for early work mornings"
+        },
+        {
+          "category": "Storage",
+          "why": "Storage bins for a small apartment"
+        }
+      ]
+    },
+    {
+      "id": "gift-for-coffee-lover",
+      "searches": [
+        "gift for coffee lover",
+        "present for someone who drinks espresso",
+        "present for coffee drinker",
+        "birthday gift for caffeine fan",
+        "morning person gift idea",
+        "gift for home barista"
+      ],
+      "title": "For coffee fans",
+      "picks": [
+        {
+          "category": "Coffee & Tea",
+          "why": "Coffee beans for daily home brewing"
+        },
+        {
+          "category": "Water Filters",
+          "why": "Filter 3-packs for cleaner brew water"
+        }
+      ]
+    },
+    {
+      "id": "gift-for-home-cook",
+      "searches": [
+        "gift for someone who loves cooking",
+        "present for home chef",
+        "birthday idea for foodie",
+        "what to get a baker",
+        "gift for kitchen enthusiast",
+        "practical gift for avid cook"
+      ],
+      "title": "For the home cook",
+      "picks": [
+        {
+          "category": "Cookware",
+          "why": "Skillet sets for everyday stovetop cooking"
+        },
+        {
+          "category": "Kitchen Utensils",
+          "why": "Utensil sets for prep and serving"
+        },
+        {
+          "category": "Small Appliances",
+          "why": "Blenders for sauces, soups, and smoothies"
+        }
+      ]
+    },
+    {
+      "id": "gift-for-gardener",
+      "searches": [
+        "gift for gardener",
+        "present for plant lover",
+        "what to get someone with green thumb",
+        "birthday idea for yard hobbyist",
+        "gift for backyard grower",
+        "ideas for someone who grows herbs"
+      ],
+      "title": "For the gardener",
+      "picks": [
+        {
+          "category": "Garden Tools",
+          "why": "Pruners for trimming plants and stems"
+        },
+        {
+          "category": "Planters",
+          "why": "Planters for herbs, flowers, and shrubs"
+        },
+        {
+          "category": "Lawn Fertilizer",
+          "why": "Lawn food for outdoor yard care"
+        }
+      ]
+    },
+    {
+      "id": "gift-for-griller",
+      "searches": [
+        "gift for someone who loves grilling",
+        "present for backyard bbq fan",
+        "what to get a pitmaster",
+        "birthday gift for outdoor cook",
+        "ideas for weekend grill chef",
+        "gift for barbecue lover"
+      ],
+      "title": "For backyard grillers",
+      "picks": [
+        {
+          "category": "Grill Accessories",
+          "why": "Grill tool sets for turning food"
+        },
+        {
+          "category": "Grill Fuel",
+          "why": "Charcoal bags for backyard cookouts"
+        },
+        {
+          "category": "Grills",
+          "why": "Gas grills for outdoor cooking"
+        },
+        {
+          "category": "Coolers",
+          "why": "Coolers for drinks beside the grill"
+        }
+      ]
+    },
+    {
+      "id": "summer-wedding-guest",
+      "searches": [
+        "what to wear to a summer wedding",
+        "outdoor wedding guest outfit",
+        "garden ceremony attire",
+        "warm weather reception clothes",
+        "dressed up for hot afternoon wedding",
+        "cocktail attire for july wedding"
+      ],
+      "title": "Summer wedding outfits",
+      "picks": [
+        {
+          "category": "Dresses",
+          "why": "Dresses for warm outdoor venues"
+        },
+        {
+          "category": "Mens Polos",
+          "why": "Polos for relaxed summer dress codes"
+        },
+        {
+          "category": "Womens Sandals",
+          "why": "Sandals for warm weather ceremonies"
+        },
+        {
+          "category": "Mens Bottoms",
+          "why": "Chinos for outdoor summer ceremonies"
+        }
+      ]
+    },
+    {
+      "id": "what-to-wear-in-the-rain",
+      "searches": [
+        "what to wear in the rain",
+        "stay dry walking to work",
+        "dressed for wet weather",
+        "commuting in a downpour",
+        "keep dry during rainstorm",
+        "outfit for rainy day errands"
+      ],
+      "title": "Stay dry in the rain",
+      "picks": [
+        {
+          "category": "Rainwear",
+          "why": "Rain shells for wet weather commutes"
+        },
+        {
+          "category": "Jackets",
+          "why": "Outer jackets for cool rainy days"
+        },
+        {
+          "category": "Mens Boots",
+          "why": "Work boots for wet sidewalk commutes"
+        },
+        {
+          "category": "Womens Boots",
+          "why": "Ankle boots for rainy day errands"
+        }
+      ]
+    },
+    {
+      "id": "snow-storm-prep",
+      "searches": [
+        "getting ready for a snowstorm",
+        "blizzard preparation essentials",
+        "heavy snow forecast what do i need",
+        "winter storm home readiness",
+        "prepare for freezing weather",
+        "deep freeze supplies"
+      ],
+      "title": "Prepare for snow",
+      "picks": [
+        {
+          "category": "Snow Tools",
+          "why": "Snow shovels for driveways and walkways"
+        },
+        {
+          "category": "Jackets",
+          "why": "Outer jackets for shoveling snow"
+        },
+        {
+          "category": "Fleece",
+          "why": "Fleece pullovers for layering in winter"
+        },
+        {
+          "category": "Socks",
+          "why": "Extra sock 6-packs for cold weather"
+        }
+      ]
+    },
+    {
+      "id": "beat-the-summer-heat",
+      "searches": [
+        "stay cool in a heat wave",
+        "too hot outside what helps",
+        "beat the august heat",
+        "surviving humid summer days",
+        "cooling off on hot afternoons",
+        "hot weather essentials"
+      ],
+      "title": "Beat the summer heat",
+      "picks": [
+        {
+          "category": "Coolers",
+          "why": "Coolers for ice and cold drinks"
+        },
+        {
+          "category": "Womens Sandals",
+          "why": "Open sandals for hot summer days"
+        },
+        {
+          "category": "Mens Sandals",
+          "why": "Easy slides for warm weather"
+        },
+        {
+          "category": "Water Filters",
+          "why": "Filter 3-packs for fresh drinking water"
+        }
+      ]
+    },
+    {
+      "id": "chilly-fall-layers",
+      "searches": [
+        "what to wear in crisp fall weather",
+        "dressing for cool autumn mornings",
+        "transition weather outfit ideas",
+        "layers for october weekends",
+        "chilly morning warm afternoon clothes",
+        "apple picking outfit ideas"
+      ],
+      "title": "Crisp fall layers",
+      "picks": [
+        {
+          "category": "Fleece",
+          "why": "Fleece pullovers for cool autumn mornings"
+        },
+        {
+          "category": "Jackets",
+          "why": "Outer jackets for crisp fall days"
+        },
+        {
+          "category": "Womens Boots",
+          "why": "Ankle boots for autumn weekend walks"
+        },
+        {
+          "category": "Mens Boots",
+          "why": "Work boots for cool outdoor walks"
+        }
+      ]
+    },
+    {
+      "id": "spring-yard-wakeup",
+      "searches": [
+        "get yard ready for spring",
+        "first weekend of yard work",
+        "waking up the lawn after winter",
+        "april garden prep checklist",
+        "spring curb appeal refresh",
+        "starting a backyard garden"
+      ],
+      "title": "Spring yard prep",
+      "picks": [
+        {
+          "category": "Lawn Fertilizer",
+          "why": "Lawn food for spring grass care"
+        },
+        {
+          "category": "Garden Tools",
+          "why": "Pruners for trimming branches and stems"
+        },
+        {
+          "category": "Planters",
+          "why": "Planters for fresh spring flowers"
+        },
+        {
+          "category": "Patio Decor",
+          "why": "Outdoor rugs to refresh the patio"
+        }
+      ]
+    },
+    {
+      "id": "kids-winter-weather",
+      "searches": [
+        "keep kids warm in winter",
+        "snow day clothes for kids",
+        "dressing children for freezing recess",
+        "cold morning school bus outfit",
+        "bundle up kids for sledding",
+        "winter gear for playground"
+      ],
+      "title": "Warm gear for kids",
+      "picks": [
+        {
+          "category": "Kids Outerwear",
+          "why": "Kids puffers for cold winter days"
+        },
+        {
+          "category": "Kids Bottoms",
+          "why": "Kids joggers for cool weather play"
+        },
+        {
+          "category": "Socks",
+          "why": "Sock 6-packs for everyday winter wear"
+        }
+      ]
+    },
+    {
+      "id": "kids-summer-play",
+      "searches": [
+        "summer camp clothes for kids",
+        "what kids wear to the splash pad",
+        "hot weather play clothes for children",
+        "packing kids for july vacation",
+        "easy outfits for playground summer",
+        "lightweight clothes for active kids"
+      ],
+      "title": "Kids summer play",
+      "picks": [
+        {
+          "category": "Kids Sandals",
+          "why": "Kids sandals for warm summer days"
+        },
+        {
+          "category": "Kids Tops",
+          "why": "Kids tees for sunny outdoor play"
+        },
+        {
+          "category": "Kids Sneakers",
+          "why": "Kids sneakers for parks and playgrounds"
+        }
+      ]
+    },
+    {
+      "id": "freezing-commute",
+      "searches": [
+        "walking to work in freezing cold",
+        "waiting at bus stop in january",
+        "stay warm on winter commute",
+        "dressed for subzero morning walk",
+        "windchill walk to the train",
+        "cold weather city walking"
+      ],
+      "title": "For freezing commutes",
+      "picks": [
+        {
+          "category": "Jackets",
+          "why": "Outer jackets for cold morning walks"
+        },
+        {
+          "category": "Fleece",
+          "why": "Fleece pullovers for layering under coats"
+        },
+        {
+          "category": "Socks",
+          "why": "Sock 6-packs for winter commuting"
+        },
+        {
+          "category": "Mens Boots",
+          "why": "Work boots for winter sidewalk commutes"
+        }
+      ]
+    },
+    {
+      "id": "extend-patio-into-fall",
+      "searches": [
+        "use patio in cooler weather",
+        "sit outside on chilly evenings",
+        "keep backyard warm in october",
+        "autumn evenings on the deck",
+        "make porch cozy in fall",
+        "outdoor hangout when temperatures drop"
+      ],
+      "title": "Cool-weather patio nights",
+      "picks": [
+        {
+          "category": "Patio Heaters",
+          "why": "Patio heaters for chilly outdoor evenings"
+        },
+        {
+          "category": "Outdoor Lighting",
+          "why": "String lights for earlier fall sunsets"
+        },
+        {
+          "category": "Fleece",
+          "why": "Fleece pullovers for crisp night air"
+        },
+        {
+          "category": "Patio Furniture",
+          "why": "Patio sets for outdoor evening seating"
+        }
+      ]
+    },
+    {
+      "id": "spring-cleaning-reset",
+      "searches": [
+        "spring cleaning checklist",
+        "deep clean the whole house",
+        "weekend home reset supplies",
+        "declutter and scrub every room",
+        "refresh home after winter",
+        "tidy up before guests arrive"
+      ],
+      "title": "Spring cleaning reset",
+      "picks": [
+        {
+          "category": "Cleaning Supplies",
+          "why": "Household cleaner for wiping down rooms"
+        },
+        {
+          "category": "Storage",
+          "why": "Storage bins for sorting seasonal gear"
+        },
+        {
+          "category": "Bath Towels",
+          "why": "Fresh towel sets for the bathroom"
+        }
+      ]
+    },
+    {
+      "id": "new-apartment",
+      "searches": [
+        "new apartment",
+        "first apartment checklist",
+        "moving into my own place",
+        "essentials for a new rental",
+        "what to buy when moving out",
+        "just got keys to my apartment"
+      ],
+      "title": "New apartment basics",
+      "picks": [
+        {
+          "category": "Bedding",
+          "why": "Sheet sets for your new bed"
+        },
+        {
+          "category": "Cookware",
+          "why": "Skillet sets for simple home meals"
+        },
+        {
+          "category": "Cleaning Supplies",
+          "why": "Cleaner for wiping down before unpacking"
+        },
+        {
+          "category": "Storage",
+          "why": "Storage bins for organizing small closets"
+        }
+      ]
+    },
+    {
+      "id": "my-patio-is-boring",
+      "searches": [
+        "my patio is boring",
+        "make my backyard look nicer",
+        "plain concrete patio ideas",
+        "spruce up a dull deck",
+        "how to make outdoor space inviting",
+        "backyard feels empty"
+      ],
+      "title": "Wake up your patio",
+      "picks": [
+        {
+          "category": "Outdoor Lighting",
+          "why": "String lights for warm evening glow"
+        },
+        {
+          "category": "Patio Decor",
+          "why": "Outdoor rugs to add patio color"
+        },
+        {
+          "category": "Planters",
+          "why": "Planters to bring greenery outside"
+        },
+        {
+          "category": "Patio Furniture",
+          "why": "Patio sets for real outdoor seating"
+        }
+      ]
+    },
+    {
+      "id": "dorm-room-move-in",
+      "searches": [
+        "college dorm move in list",
+        "packing for freshman year",
+        "tiny dorm room essentials",
+        "what to bring to campus housing",
+        "setting up a student room",
+        "make a dorm feel like home"
+      ],
+      "title": "Dorm move-in essentials",
+      "picks": [
+        {
+          "category": "Bedding",
+          "why": "Sheet sets for a campus bed"
+        },
+        {
+          "category": "Pillows",
+          "why": "Pillows for a new dorm bed"
+        },
+        {
+          "category": "Storage",
+          "why": "Storage bins for tight dorm closets"
+        },
+        {
+          "category": "Bath Towels",
+          "why": "Towel sets for dorm hall showers"
+        }
+      ]
+    },
+    {
+      "id": "guest-room-refresh",
+      "searches": [
+        "getting guest room ready",
+        "family staying over this weekend",
+        "make spare bedroom welcoming",
+        "hosting overnight visitors",
+        "upgrade the guest bedroom",
+        "preparing for out of town guests"
+      ],
+      "title": "Ready for overnight guests",
+      "picks": [
+        {
+          "category": "Bedding",
+          "why": "Fresh sheet sets for guest beds"
+        },
+        {
+          "category": "Pillows",
+          "why": "Extra pillows for visiting sleepers"
+        },
+        {
+          "category": "Bath Towels",
+          "why": "Clean towel sets for overnight guests"
+        },
+        {
+          "category": "Candles",
+          "why": "Candles for a welcoming bedside table"
+        }
+      ]
+    },
+    {
+      "id": "bathroom-refresh",
+      "searches": [
+        "make my bathroom feel like a spa",
+        "easy bathroom makeover ideas",
+        "refresh a dated bathroom",
+        "quick powder room update",
+        "upgrade bathroom without renovating",
+        "make small bath feel clean"
+      ],
+      "title": "Quick bathroom refresh",
+      "picks": [
+        {
+          "category": "Bath Towels",
+          "why": "Matching towel sets to refresh color"
+        },
+        {
+          "category": "Candles",
+          "why": "Candles for soft bath light"
+        },
+        {
+          "category": "Storage",
+          "why": "Storage bins for extra bath supplies"
+        },
+        {
+          "category": "Wall Decor",
+          "why": "Framed prints for bare bathroom walls"
+        }
+      ]
+    },
+    {
+      "id": "cozy-living-room",
+      "searches": [
+        "living room feels bare",
+        "make my apartment feel cozy",
+        "warm up a plain family room",
+        "easy living room refresh",
+        "blank walls need something",
+        "soften a cold looking room"
+      ],
+      "title": "Warm up the living room",
+      "picks": [
+        {
+          "category": "Wall Decor",
+          "why": "Framed prints for empty living walls"
+        },
+        {
+          "category": "Candles",
+          "why": "Candles for soft evening light"
+        },
+        {
+          "category": "Pillows",
+          "why": "Pillows for sofas and reading chairs"
+        },
+        {
+          "category": "Planters",
+          "why": "Planters for indoor greenery in corners"
+        }
+      ]
+    },
+    {
+      "id": "first-kitchen-setup",
+      "searches": [
+        "setting up a kitchen from scratch",
+        "empty kitchen what do i need",
+        "basics to start cooking at home",
+        "stocking a first kitchen",
+        "new kitchen starter checklist",
+        "cook more eat out less setup"
+      ],
+      "title": "Start a new kitchen",
+      "picks": [
+        {
+          "category": "Cookware",
+          "why": "Skillet sets for daily stovetop meals"
+        },
+        {
+          "category": "Kitchen Utensils",
+          "why": "Utensil sets for everyday cooking prep"
+        },
+        {
+          "category": "Small Appliances",
+          "why": "Blenders for smoothies, soups, and sauces"
+        }
+      ]
+    },
+    {
+      "id": "small-balcony-upgrade",
+      "searches": [
+        "small apartment balcony ideas",
+        "make a tiny balcony usable",
+        "narrow porch seating ideas",
+        "cozy balcony for morning coffee",
+        "decorate a small high rise balcony",
+        "turn balcony into reading nook"
+      ],
+      "title": "Upgrade a small balcony",
+      "picks": [
+        {
+          "category": "Planters",
+          "why": "Planters for herbs and balcony flowers"
+        },
+        {
+          "category": "Outdoor Lighting",
+          "why": "String lights for evening balcony glow"
+        },
+        {
+          "category": "Patio Decor",
+          "why": "Outdoor rugs to define balcony space"
+        }
+      ]
+    },
+    {
+      "id": "entryway-clutter",
+      "searches": [
+        "shoes piled by the front door",
+        "messy mudroom organization",
+        "tame hallway clutter",
+        "entryway drop zone ideas",
+        "keep muddy shoes organized",
+        "neat front door setup"
+      ],
+      "title": "Tidy the entryway",
+      "picks": [
+        {
+          "category": "Storage",
+          "why": "Storage bins for loose entryway gear"
+        },
+        {
+          "category": "Shoe Care",
+          "why": "Shoe cleaner kits for muddy footwear"
+        },
+        {
+          "category": "Wall Decor",
+          "why": "Framed prints for bare hallway walls"
+        }
+      ]
+    },
+    {
+      "id": "sleep-better",
+      "searches": [
+        "sleep better",
+        "cant get comfortable at night",
+        "waking up with stiff neck",
+        "make bed more comfortable",
+        "trouble falling asleep bedroom ideas",
+        "upgrade my sleep setup"
+      ],
+      "title": "Rest easier at night",
+      "picks": [
+        {
+          "category": "Pillows",
+          "why": "Fresh pillows for your bed"
+        },
+        {
+          "category": "Bedding",
+          "why": "Fresh sheet sets for your bed"
+        }
+      ]
+    },
+    {
+      "id": "cold-feet",
+      "searches": [
+        "cold feet",
+        "toes freezing all winter",
+        "feet always cold at home",
+        "keep feet warm on hardwood floors",
+        "icy feet in bed at night",
+        "warm up freezing toes"
+      ],
+      "title": "Warm up cold feet",
+      "picks": [
+        {
+          "category": "Socks",
+          "why": "Sock 6-packs for wearing around home"
+        },
+        {
+          "category": "Womens Boots",
+          "why": "Ankle boots for cold outdoor walks"
+        },
+        {
+          "category": "Mens Boots",
+          "why": "Work boots for chilly outdoor errands"
+        }
+      ]
+    },
+    {
+      "id": "kitchen-drawer-is-a-mess",
+      "searches": [
+        "kitchen drawer is a mess",
+        "tangled spatulas in drawer",
+        "organize cluttered kitchen counters",
+        "cant find anything in my kitchen",
+        "pantry and drawers out of control",
+        "tidy up cooking tools"
+      ],
+      "title": "Tame kitchen clutter",
+      "picks": [
+        {
+          "category": "Storage",
+          "why": "Storage bins for sorting kitchen items"
+        },
+        {
+          "category": "Kitchen Utensils",
+          "why": "Matched utensil sets to replace clutter"
+        },
+        {
+          "category": "Cleaning Supplies",
+          "why": "Cleaner for wiping shelves and counters"
+        }
+      ]
+    },
+    {
+      "id": "icy-driveway",
+      "searches": [
+        "icy driveway and steps",
+        "clear snow off front walkway",
+        "dont slip on frozen porch",
+        "buried car after overnight snow",
+        "make winter walkway safer",
+        "dig out after freezing rain"
+      ],
+      "title": "Clear icy walkways",
+      "picks": [
+        {
+          "category": "Snow Tools",
+          "why": "Snow shovels for clearing snowy paths"
+        },
+        {
+          "category": "Mens Boots",
+          "why": "Work boots for snowy outdoor chores"
+        },
+        {
+          "category": "Womens Boots",
+          "why": "Ankle boots for winter walkway errands"
+        }
+      ]
+    },
+    {
+      "id": "something-warm-for-camping",
+      "searches": [
+        "something warm for camping",
+        "freezing at night in the woods",
+        "cold weather campsite clothes",
+        "packing for fall camping trip",
+        "stay warm around the campfire",
+        "chilly morning at the campsite"
+      ],
+      "title": "Stay warm camping",
+      "picks": [
+        {
+          "category": "Fleece",
+          "why": "Fleece pullovers for cool campsite evenings"
+        },
+        {
+          "category": "Jackets",
+          "why": "Outer jackets for chilly camp mornings"
+        },
+        {
+          "category": "Socks",
+          "why": "Extra sock 6-packs for cold nights"
+        }
+      ]
+    },
+    {
+      "id": "tailgate-game-day",
+      "searches": [
+        "tailgate party setup",
+        "parking lot game day essentials",
+        "football sunday outdoor cooking",
+        "what to bring to a tailgate",
+        "pregame cookout supplies",
+        "all day stadium parking lot"
+      ],
+      "title": "Game day tailgate",
+      "picks": [
+        {
+          "category": "Coolers",
+          "why": "Coolers for drinks in the lot"
+        },
+        {
+          "category": "Grills",
+          "why": "Gas grills for burgers and brats"
+        },
+        {
+          "category": "Grill Accessories",
+          "why": "Grill tool sets for flipping food"
+        },
+        {
+          "category": "Grill Fuel",
+          "why": "Charcoal bags for lot cookouts"
+        }
+      ]
+    },
+    {
+      "id": "marathon-training",
+      "searches": [
+        "marathon training gear",
+        "getting ready for my first 5k",
+        "long distance running essentials",
+        "pavement miles foot support",
+        "half marathon prep checklist",
+        "daily road running comfort"
+      ],
+      "title": "Distance running prep",
+      "picks": [
+        {
+          "category": "Mens Sneakers",
+          "why": "Running shoes for daily road miles"
+        },
+        {
+          "category": "Womens Sneakers",
+          "why": "Sneakers for daily training miles"
+        },
+        {
+          "category": "Socks",
+          "why": "Sock 6-packs for frequent training runs"
+        },
+        {
+          "category": "Shoe Care",
+          "why": "Shoe cleaner kits for dirty trainers"
+        }
+      ]
+    },
+    {
+      "id": "beach-day-essentials",
+      "searches": [
+        "packing for a beach day",
+        "what to bring to the lake",
+        "full day by the ocean",
+        "family trip to the shoreline",
+        "sunny day at the sand",
+        "poolside bag checklist"
+      ],
+      "title": "Beach day essentials",
+      "picks": [
+        {
+          "category": "Coolers",
+          "why": "Coolers for cold drinks and snacks"
+        },
+        {
+          "category": "Womens Sandals",
+          "why": "Sandals for walking on warm sand"
+        },
+        {
+          "category": "Mens Sandals",
+          "why": "Easy slides for beach and pool"
+        },
+        {
+          "category": "Bath Towels",
+          "why": "Towel sets for drying off outdoors"
+        }
+      ]
+    },
+    {
+      "id": "weekend-hike",
+      "searches": [
+        "gear for a weekend day hike",
+        "what to wear on rocky trails",
+        "morning mountain walk outfit",
+        "state park trail essentials",
+        "dressing for muddy forest paths",
+        "beginner hiking checklist"
+      ],
+      "title": "Hit the trail",
+      "picks": [
+        {
+          "category": "Mens Boots",
+          "why": "Work boots for rugged outdoor paths"
+        },
+        {
+          "category": "Womens Boots",
+          "why": "Ankle boots for dirt park trails"
+        },
+        {
+          "category": "Socks",
+          "why": "Sock 6-packs for long trail walks"
+        },
+        {
+          "category": "Fleece",
+          "why": "Fleece pullovers for cool trail mornings"
+        }
+      ]
+    },
+    {
+      "id": "back-to-school-kids",
+      "searches": [
+        "back to school shopping list",
+        "getting kids ready for september",
+        "first day of school outfits",
+        "growing out of last years school clothes",
+        "elementary school wardrobe refresh",
+        "recess and classroom clothes"
+      ],
+      "title": "Back to school basics",
+      "picks": [
+        {
+          "category": "Kids Sneakers",
+          "why": "Kids sneakers for school and recess"
+        },
+        {
+          "category": "Kids Tops",
+          "why": "Kids tees for everyday classroom wear"
+        },
+        {
+          "category": "Kids Bottoms",
+          "why": "Kids joggers for comfortable school days"
+        },
+        {
+          "category": "Kids Outerwear",
+          "why": "Kids puffers for chilly morning drop-offs"
+        }
+      ]
+    },
+    {
+      "id": "business-casual-work",
+      "searches": [
+        "what to wear to a casual office",
+        "back to the office wardrobe",
+        "smart casual work outfits",
+        "easy clothes for weekday meetings",
+        "polished everyday work clothes",
+        "new job dress code help"
+      ],
+      "title": "Easy office outfits",
+      "picks": [
+        {
+          "category": "Dresses",
+          "why": "Dresses for simple weekday office outfits"
+        },
+        {
+          "category": "Mens Polos",
+          "why": "Polos for casual office dress codes"
+        },
+        {
+          "category": "Mens Bottoms",
+          "why": "Chinos for everyday weekday office wear"
+        },
+        {
+          "category": "Womens Boots",
+          "why": "Ankle boots for weekday office outfits"
+        }
+      ]
+    },
+    {
+      "id": "summer-party",
+      "searches": [
+        "summer party",
+        "hosting a backyard cookout",
+        "fourth of july party setup",
+        "having friends over on the deck",
+        "warm evening backyard gathering",
+        "memorial day yard hangout"
+      ],
+      "title": "Host a summer party",
+      "picks": [
+        {
+          "category": "Coolers",
+          "why": "Coolers for cold drinks outdoors"
+        },
+        {
+          "category": "Grills",
+          "why": "Gas grills for backyard cookouts"
+        },
+        {
+          "category": "Outdoor Lighting",
+          "why": "String lights for evening yard hangouts"
+        },
+        {
+          "category": "Patio Furniture",
+          "why": "Patio sets for outdoor guest seating"
+        }
+      ]
+    },
+    {
+      "id": "holiday-dinner-hosting",
+      "searches": [
+        "hosting thanksgiving dinner",
+        "cooking for a big family gathering",
+        "holiday feast kitchen prep",
+        "having relatives over for dinner",
+        "big sunday roast hosting",
+        "dinner party for twelve people"
+      ],
+      "title": "Host a big dinner",
+      "picks": [
+        {
+          "category": "Cookware",
+          "why": "Skillet sets for cooking side dishes"
+        },
+        {
+          "category": "Kitchen Utensils",
+          "why": "Utensil sets for kitchen meal prep"
+        },
+        {
+          "category": "Candles",
+          "why": "Candles for the dinner table"
+        },
+        {
+          "category": "Bath Towels",
+          "why": "Fresh towel sets for guest bathrooms"
+        }
+      ]
+    },
+    {
+      "id": "sunday-brunch-at-home",
+      "searches": [
+        "hosting sunday brunch at home",
+        "having friends over for breakfast",
+        "weekend morning gathering ideas",
+        "make pancakes and coffee for guests",
+        "casual brunch table setup",
+        "late morning get together"
+      ],
+      "title": "Weekend brunch at home",
+      "picks": [
+        {
+          "category": "Coffee & Tea",
+          "why": "Coffee beans for morning brunch pots"
+        },
+        {
+          "category": "Small Appliances",
+          "why": "Blenders for smoothies and pancake batter"
+        },
+        {
+          "category": "Cookware",
+          "why": "Skillet sets for eggs and pancakes"
+        },
+        {
+          "category": "Kitchen Utensils",
+          "why": "Utensil sets for cooking and serving"
+        }
+      ]
+    },
+    {
+      "id": "casual-weekend-outfits",
+      "searches": [
+        "casual weekend outfit",
+        "easy saturday errand clothes",
+        "relaxed everyday clothes",
+        "simple weekend wardrobe basics",
+        "comfy clothes for running errands",
+        "laid back weekend look"
+      ],
+      "title": "Casual weekend outfits",
+      "picks": [
+        {
+          "category": "Mens Tops",
+          "why": "Crew tees for relaxed weekends"
+        },
+        {
+          "category": "Womens Tops",
+          "why": "Simple tees for everyday errands"
+        },
+        {
+          "category": "Womens Bottoms",
+          "why": "Jeans for casual weekend wear"
+        },
+        {
+          "category": "Womens Sneakers",
+          "why": "Sneakers for walking around town"
+        }
+      ]
+    }
+  ]
+}

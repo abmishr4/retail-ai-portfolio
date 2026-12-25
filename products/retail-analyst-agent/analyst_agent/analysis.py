@@ -6,7 +6,7 @@ dicts plus the SQL it ran, so the UI can show its work.
 from __future__ import annotations
 
 import math
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 
@@ -72,6 +72,8 @@ def breakdown(metric: str, dim: str, filters: dict, p: Period) -> dict:
     """Metric by member with YoY. For additive metrics, also share and contribution to the change."""
     table, dcol = _table(metric)
     df, sql = _run_split([metric], DIMENSIONS[dim], filters, p, table, dcol)
+    if dim == "loyalty_tier":
+        df["member"] = df["member"].fillna("Guest")  # bought without an account
     df = df[df["member"].notna()]
     wide = df.pivot(index="member", columns="yr", values=metric).reindex(columns=["TY", "LY"])
     additive = METRICS[metric].kind in ("money", "count") and metric != "orders"
@@ -93,20 +95,60 @@ def breakdown(metric: str, dim: str, filters: dict, p: Period) -> dict:
             "total_ly": float(t_ly) if additive and has_ly(p) else None}
 
 
-def daily(metric: str, filters: dict, p: Period) -> dict:
+def daily(metric: str, filters: dict, p: Period, weekly: bool | None = None) -> dict:
     """Daily (or weekly for long periods) series with last year aligned by weekday."""
     table, dcol = _table(metric)
     cond, params = where(filters)
-    weekly = p.days > 70
+    weekly = p.days > 70 if weekly is None else weekly
     bucket = "c.week_start" if weekly else "c.date"
     expr = METRICS[metric].sql
+    # A day or week with no rows is a true zero for sums and counts, and unknown (null) for ratios.
+    empty = "0" if METRICS[metric].kind in ("money", "count") else "null"
     sql = (f"with c as (select date, date_ly, week_start from dim_calendar where date between ? and ?),\n"
            f"ty as (select {bucket} as d, {expr} as v from {table} t join c on t.{dcol} = c.date where {cond} group by 1),\n"
            f"ly as (select {bucket} as d, {expr} as v from {table} t join c on t.{dcol} = c.date_ly where {cond} group by 1)\n"
-           f"select ty.d, ty.v as ty, ly.v as ly from ty left join ly using (d) order by 1")
+           f"select b.d, coalesce(ty.v, {empty}) as ty, coalesce(ly.v, {empty}) as ly\n"
+           f"from (select distinct {bucket} as d from c) b left join ty using (d) left join ly using (d) order by 1")
     df = q(sql, [p.start, p.end, *params, *params])
     return {"dates": [str(x)[:10] for x in df["d"]], "ty": [_num(x) for x in df["ty"]],
             "ly": [_num(x) for x in df["ly"]] if has_ly(p) else [], "weekly": weekly, "sql": sql}
+
+
+def shape(metric: str, filters: dict, p: Period) -> dict | None:
+    """How a metric moved across the full fiscal weeks of a period.
+
+    A week at zero is a week like any other. None with fewer than two full weeks, or when a week has
+    nothing to measure, because the remaining weeks would no longer follow one another.
+    `pace` compares the average weekly step in the first and second half: a fall whose later
+    steps are smaller is easing, and one whose later steps point up is reversing.
+    """
+    d = daily(metric, filters, p, weekly=True)
+    ly = d["ly"] or [None] * len(d["dates"])
+    weeks = [{"week": w, "ty": a, "ly": b, "yoy": _yoy(a, b), "diff": None if a is None or b is None else a - b}
+             for w, a, b in zip(d["dates"], d["ty"], ly, strict=True)
+             if p.start <= date.fromisoformat(w) and date.fromisoformat(w) + timedelta(days=6) <= p.end]
+    if len(weeks) < 2 or any(w["ty"] is None for w in weeks):
+        return None
+    first, last = weeks[0], weeks[-1]
+    pairs = list(zip(weeks, weeks[1:], strict=False))
+    size = abs(first["ty"]) or max(abs(w["ty"]) for w in weeks) or 1.0  # what a step is measured against
+    move = (last["ty"] - first["ty"]) / size
+    direction = "flat" if abs(move) < 0.02 else "up" if move > 0 else "down"
+    pace = None
+    if direction != "flat" and len(pairs) >= 2:
+        toward = 1 if move > 0 else -1
+        steps = [toward * (b["ty"] - a["ty"]) / size for a, b in pairs]
+        half = len(steps) // 2
+        early, late = sum(steps[:half]) / half, sum(steps[-half:]) / half
+        pace = "reversing" if late < -0.005 else "speeding up" if late > early + 0.01 else "easing" if late < early - 0.01 else "steady"
+        if (pace in ("easing", "reversing") and steps[-1] > early) or (pace == "speeding up" and steps[-1] < early):
+            pace = None  # the latest week disagrees, so make no claim
+        if len(pairs) == 2 and pace != "reversing":
+            pace = None  # two steps show a turn, not a pace
+    a, b = max(pairs, key=lambda x: abs(x[1]["ty"] - x[0]["ty"]))
+    return {"weeks": weeks, "first": first, "last": last, "change": _yoy(last["ty"], first["ty"]), "direction": direction, "pace": pace,
+            "swing": max(abs(w["ty"] - first["ty"]) for w in weeks) / size,  # the furthest any week got from the first
+            "biggest": {"week": b["week"], "from": a["ty"], "to": b["ty"], "change": _yoy(b["ty"], a["ty"])}, "sql": d["sql"]}
 
 
 def comp_tree(t: dict) -> list[dict]:

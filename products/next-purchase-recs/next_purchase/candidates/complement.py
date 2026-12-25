@@ -18,6 +18,7 @@ with edge as (
     select r.customer_id, e.rec_style_id style_id, a.style_name anchor_name, r.last_date,
            e.strength / (1 + date_diff('day', r.last_date, $cutoff) / 30.0) value
     from recent r join edge e on e.anchor_style_id = r.style_id join style a on a.style_id = r.style_id
+    join style b on b.style_id = e.rec_style_id and b.class_id <> a.class_id   -- a second rug doesn't go with a rug
     anti join customer_style owned on owned.customer_id = r.customer_id and owned.style_id = e.rec_style_id
 )
 select customer_id, style_id, 'complement' intent, max(value) raw_score,

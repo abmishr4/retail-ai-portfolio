@@ -60,11 +60,16 @@ class Selection:
             return "class_cap"
         return None
 
-    def add(self, candidates: list[Candidate], *, check_price: bool = True) -> None:
+    def add(self, candidates: list[Candidate], *, limit: int | None = None, check_price: bool = True,
+            one_per_class: bool = False) -> None:
         """Greedy MMR pass: at each step take the best allowed candidate after a same-brand penalty."""
         pool = [c for c in candidates if c.style_id != self.anchor["style_id"] and c.style_id not in self._seen]
+        if one_per_class:
+            taken = {self.catalog[c.style_id]["class_id"] for c in self.chosen}
+            pool = [c for c in pool if self.catalog[c.style_id]["class_id"] not in taken]
         penalty = self.rules["brand_penalty"]
-        while pool and self.open_slots > 0:
+        stop = len(self.chosen) + (self.open_slots if limit is None else limit)
+        while pool and self.open_slots > 0 and len(self.chosen) < stop:
             best_i, best_value = None, float("-inf")
             survivors = []
             for c in pool:
@@ -86,7 +91,7 @@ class Selection:
             self._seen.add(pick.style_id)
             self._brands[item["brand"]] += 1
             self._same_class += item["class_id"] == self.anchor["class_id"]
-            pool = survivors
+            pool = [c for c in survivors if self.catalog[c.style_id]["class_id"] != item["class_id"]] if one_per_class else survivors
 
 
 def is_near_duplicate(a: dict, b: dict) -> bool:

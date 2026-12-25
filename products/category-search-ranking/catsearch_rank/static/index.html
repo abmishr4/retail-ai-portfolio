@@ -3,144 +3,209 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Category and Search Ranking</title>
-<link rel="stylesheet" href="/static/css/theme.css">
+<title>Category and Search · Abhishek Mishra</title>
+<meta name="description" content="Sends every shopper's search, including typos, model numbers and vague needs, to the right page, and puts each page's best categories first.">
+<link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css?v=2">
 <style>
-  [hidden] { display: none !important; }
-  .tabs { display: flex; gap: 8px; margin: 18px 0; flex-wrap: wrap; }
-  .pill.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
-  .split { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
-  @media (max-width: 800px) { .split { grid-template-columns: minmax(0, 1fr); } #tree { max-height: 320px; } }
-  #tree { max-height: 75vh; overflow: auto; padding: 10px; }
-  #tree ul { list-style: none; margin: 0; padding-left: 16px; }
-  #tree > ul { padding-left: 0; }
-  .node { display: flex; align-items: center; gap: 6px; }
-  .node button.name { flex: 1; text-align: left; background: none; border: 0; color: var(--text); font: inherit; font-size: .88rem; padding: 4px 8px; border-radius: 7px; cursor: pointer; }
-  .node button.name:hover { background: var(--surface-2); }
-  .node button.name.on { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
-  .toggle { width: 20px; border: 0; background: none; color: var(--text-3); cursor: pointer; font: inherit; }
-  .multi { font-size: .68rem; }
-  .tiles-list { display: flex; flex-direction: column; gap: 10px; }
-  .ctile { padding: 14px 16px; }
-  .stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); margin: 8px 0; }
-  .stack i { display: block; height: 100%; }
-  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
-  .share { height: 8px; border-radius: 4px; background: var(--accent); }
-  .finder { display: flex; gap: 10px; }
+  section { padding: 56px 0; border-top: 1px solid var(--border); }
+  section:first-child { border: 0; padding-top: 52px; }
+  .big { font-size: clamp(2.1rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -.04em; max-width: 19ch; margin: 0; text-wrap: balance; }
+  .big b { font-weight: 600; color: var(--accent); }
+  .lede { color: var(--text-2); font-size: 1.08rem; max-width: 58ch; margin: 16px 0 0; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* the shop */
+  .shop { margin-top: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  .bar { display: flex; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .bar .input { font-size: 1.05rem; padding: 12px 14px; }
+  .try { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 34px; }
+  .try button { border: 0; background: none; font: inherit; color: var(--text-2); padding: 8px 0; cursor: pointer; text-align: left; }
+  .try b { color: var(--accent); font-weight: 500; } .try button:hover b { text-decoration: underline; }
+  .try button[aria-pressed=true] b { color: var(--text); }
+  .inside { display: grid; grid-template-columns: minmax(0, 1fr) 290px; }
+  .results { padding: 24px 20px 28px; min-height: 420px; }
+  .results h2 { margin-bottom: 4px; }
+  .goods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 16px; margin-top: 18px; }
+  .same { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; margin-top: 18px; align-items: start; } .same ul { list-style: none; margin: 0; padding: 0; }
+  .same li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: .92rem; } .same li:first-child { padding-top: 0; } .same li strong { font-weight: 500; }
+  .needs .same { grid-template-columns: 1fr; gap: 12px; }
+  .good strong { display: block; font-weight: 500; font-size: .92rem; line-height: 1.35; margin-top: 9px; }
+  .group + .group { margin-top: 30px; } .group h3 { margin: 0; }
+  .needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 26px; margin-top: 22px; }
+  .needs .group { margin: 0; } .needs .goods { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+  .why { border-left: 1px solid var(--border); padding: 24px 20px; background: var(--bg); }
+  .why h3 { margin-bottom: 10px; } .why p { font-size: .92rem; }
+  .sure { margin: 18px 0; } .sure .r { font-size: .88rem; margin-bottom: 11px; } .sure .r span { float: right; color: var(--text-2); }
+  .sure i { display: block; height: 7px; border-radius: 3px; background: color-mix(in srgb, var(--text) 17%, var(--bg)); margin-top: 5px; min-width: 2px; }
+  .sure .r:first-child i { background: var(--accent); }
+
+  /* shelves */
+  .pages { display: flex; flex-wrap: wrap; gap: 0 26px; border-bottom: 1px solid var(--border); margin: 24px 0 26px; align-items: center; }
+  .pages button { border: 0; background: none; font: inherit; color: var(--text-2); padding: 10px 0 12px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .pages button[aria-pressed=true] { color: var(--text); font-weight: 600; border-color: var(--accent); }
+  .pages select { width: auto; margin-left: auto; padding: 6px 10px; }
+  .order { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px 18px; }
+  .slot { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .slot strong { display: block; font-weight: 600; margin-top: 9px; } .slot .n { color: var(--text-3); font-weight: 400; margin-right: 5px; }
+  .slot[aria-pressed=true] .pic { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .reason { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; margin-top: 34px; }
+  .reason h3 { font-size: 1.25rem; }
+  .parts { display: grid; gap: 9px; } .parts div { display: grid; grid-template-columns: 120px 1fr 112px; gap: 12px; align-items: center; font-size: .92rem; }
+  .parts .t { position: relative; height: 20px; border-radius: 3px; background: var(--surface-2); overflow: hidden; } .parts .t i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+  .parts div span:last-child { text-align: right; color: var(--text-2); }
+
+  .proof { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px; margin-top: 22px; }
+  .proof b { display: block; font-size: 2.2rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
+  details.more { margin-top: 26px; } details.more > summary { cursor: pointer; color: var(--accent); width: fit-content; } details.more[open] > summary { margin-bottom: 14px; }
+  @media (max-width: 960px) {
+    .inside, .reason { grid-template-columns: minmax(0, 1fr); gap: 0; } .reason { gap: 24px; } .why { border-left: 0; border-top: 1px solid var(--border); }
+    .order { grid-template-columns: repeat(3, minmax(0, 1fr)); } .proof { grid-template-columns: 1fr; gap: 26px; } .results { min-height: 0; }
+  }
+  @media (max-width: 620px) {
+    section { padding: 40px 0; } .goods, .order { grid-template-columns: 1fr 1fr; } .same { grid-template-columns: minmax(0, 1fr); gap: 16px; } .needs { grid-template-columns: minmax(0, 1fr); }
+    .pages select { margin: 8px 0 12px; } .parts div { grid-template-columns: 92px 1fr 96px; }
+  }
 </style>
 </head>
 <body>
 <div id="suite-nav" data-active="category-search"></div>
 <main class="wrap">
   <section>
-    <h1>Category and Search Ranking</h1>
-    <p class="muted">Orders the tiles on every browse page of a taxonomy where categories have several parents, and routes search terms, typos and model numbers to a landing page with a graded confidence.</p>
-    <div class="tabs"><button class="pill on" data-tab="browse">Browse ranking</button><button class="pill" data-tab="search">Search routing</button><button class="pill" data-tab="qa">QA and audit</button></div>
-
-    <div id="tab-browse" class="split">
-      <div id="tree" class="card"><div class="skeleton" style="height:200px"></div></div>
-      <div id="page"></div>
+    <h1 class="big" id="headline">Most shoppers don't type a category name.</h1>
+    <p class="lede" id="lede">Shoppers misspell, paste model numbers and describe a need. Each search still has to land on the right page.</p>
+    <div class="try" id="try"></div>
+    <div class="shop">
+      <form class="bar" id="finder" role="search"><input id="q" class="input" placeholder="Search the shop" aria-label="Search the shop" autocomplete="off" maxlength="80"><button class="btn">Search</button></form>
+      <div class="inside"><div class="results" id="results" aria-live="polite"><div class="skeleton" style="height:300px"></div></div><aside class="why" id="why"></aside></div>
     </div>
+  </section>
 
-    <div id="tab-search" hidden>
-      <form class="finder" id="finder"><input id="q" class="input" placeholder="Try a product, a typo or a model number" aria-label="Search term" autocomplete="off"><button class="btn">Route</button></form>
-      <div class="row" id="examples" style="margin:12px 0"></div>
-      <div id="result"></div>
-    </div>
+  <section>
+    <h2>Then the best categories come first</h2>
+    <p class="muted" style="max-width:62ch">Every browse page is a shelf. The order comes from what sells, what gets clicked and what is growing. Pick a tile to see why it sits there.</p>
+    <div class="pages" id="pages"></div>
+    <div class="order" id="order"></div>
+    <div class="reason" id="reason"></div>
+  </section>
 
-    <div id="tab-qa" hidden></div>
+  <section>
+    <h2>Does it work?</h2>
+    <div class="proof" id="proof"></div>
+    <details class="more"><summary>How it works, and where it falls short</summary><div class="muted" style="max-width:74ch" id="method"></div></details>
+    <p class="small faint" style="margin-top:26px">Synthetic data. The shop, its brands and its shoppers are invented.</p>
   </section>
 </main>
-<script src="/static/js/ui.js"></script>
+<script src="/static/js/ui.js?v=2"></script>
 <script>
 UI.init();
-const API = "/api/category-search";
-const $ = (id) => document.getElementById(id);
-const SIGNALS = { sales: ["Sales", "--c1"], orders: ["Orders", "--c2"], visits: ["Page visits", "--c3"], ctr: ["Click-through", "--c4"], momentum: ["Momentum", "--c5"] };
-const TONE = { redirect: "pos", suggest: "warn", no_action: "" };
-let tree, nodes, open = new Set(), selected;
+const API = "/api/category-search", $ = (id) => document.getElementById(id), esc = UI.esc;
+const EXAMPLES = [["A typo", "fleec epullover"], ["A model number", "sa370"], ["A need", "gift for dad"], ["Could be either", "running shoes"], ["Not sold here", "yoga mat"]];
+const PAGES = ["Home", "Kitchen", "Outerwear", "Backyard", "Gift Shop"];
+const people = (s) => s.replace(/\b(Mens|Womens|Kids)\b/g, (w) => (w === "Kids" ? "Kids'" : `${w.slice(0, -1)}'s`));
+const price = (x) => `$${x.toFixed(2)}`;
+let nodes, tree, latest = 0;
 
-function treeHtml(id, path) {
-  const n = nodes.get(id), kids = tree.children[id] || [], key = `${path}/${id}`;
-  const expanded = open.has(key);
-  return `<li><div class="node">${kids.length ? `<button class="toggle" data-toggle="${key}" aria-label="Expand" aria-expanded="${expanded}">${expanded ? "▾" : "▸"}</button>` : `<span class="toggle"></span>`}
-    <button class="name ${id === selected ? "on" : ""}" data-node="${id}" data-key="${key}">${UI.esc(n.title)}</button>
-    ${n.parents.length > 1 ? `<span class="badge warn multi" title="Listed under ${UI.esc(n.parents.join(" and "))}">${n.parents.length} parents</span>` : ""}</div>
-    ${expanded && kids.length ? `<ul>${kids.map((k) => treeHtml(k.id, key)).join("")}</ul>` : ""}</li>`;
+/* ---- the shop ---- */
+const goods = (rows) => rows.length > 2 && rows.every((p) => p.class_name === rows[0].class_name) ?   // one type of product: show its picture once
+  `<div class="same">${UI.pic(rows[0].class_name)}<ul>${rows.map((p) => `<li><strong>${esc(p.name)}</strong><span class="muted num">${price(p.price)}</span></li>`).join("")}</ul></div>` : `<div class="goods">${rows.map((p) => `<div class="good">${UI.pic(p.class_name)}<strong>${esc(p.name)}</strong><span class="muted num">${price(p.price)}</span></div>`).join("")}</div>`;
+const group = (g) => `<div class="group"><h3>${esc(people(g.title))}</h3>${g.why ? `<span class="muted small">${esc(g.why)}</span>` : ""}${goods(g.products)}</div>`;
+
+const HOW = {
+  "click behaviour": (d) => `${UI.fmt.count(d.clicks)} clicks followed this search in the last 90 days. They decide where it goes.`,
+  "model number": () => "The text matches a model number, so it goes to that product's page.",
+  "category title": () => "This is what the shop calls the page.",
+  "product noun": () => "Products in this category carry this name.",
+  "brand": () => "This is a brand. It goes where that brand sells most.",
+  "brand + product": () => "A brand and a product together narrow it to one place.",
+  "synonym": () => "An everyday word the catalog doesn't use, matched from a short list.",
+  "spelling match": () => "No exact match, so the closest spelling wins.",
+  "partial match": () => "Only part of the search matched, so confidence is low.",
+};
+function explain(d) {
+  const r = d.route, how = (HOW[r.method] || (() => "Nothing in the catalog or past searches is close."))(d);
+  const bars = r.distribution.slice(0, 4).map((x) => `<div class="r">${esc(people(x.title))}<span class="num">${UI.fmt.pct(x.share, 0)}</span><i style="width:${100 * x.share}%"></i></div>`).join("");
+  if (d.kind === "ideas") return `<h3>Why these</h3><p>A need, not a product, so no single page fits${r.distribution.length ? " and past clicks are split" : ""}.</p>
+    <p>Gemini chose categories for common needs once, ahead of time. The shop reads the saved answer, so this search cost nothing and waited for nothing.</p>${bars ? `<div class="sure">${bars}</div>` : ""}`;
+  if (d.kind === "none") return `<h3>Why nothing</h3><p>${how}</p><p>Sending the shopper to a wrong page is worse than an honest answer.</p>`;
+  const sure = UI.fmt.pct(r.confidence, 0);
+  return `<h3>${d.kind === "page" ? "Why this page" : "Why two choices"}</h3><p>${how}</p><div class="sure">${bars}</div>
+    <p class="muted">${d.kind === "page" ? `${sure} sure, after allowing for how many clicks there are. Above 60%, the shopper goes straight there.` : `${sure} sure. Below 60%, the shop offers choices instead of guessing.`}</p>`;
 }
-const drawTree = () => { $("tree").innerHTML = `<ul>${tree.roots.map((r) => treeHtml(r, "")).join("")}</ul>`; };
-
-async function showPage(id) {
-  selected = id; drawTree();
-  const d = await UI.api(`${API}/tiles/${id}`);
-  const legend = Object.values(SIGNALS).map(([label, c]) => `<span class="key small muted"><i style="background:var(${c})"></i>${label}</span>`).join("");
-  const n = nodes.get(id);
-  $("page").innerHTML = `<div class="card" style="margin-bottom:12px"><h2>${UI.esc(d.title)}</h2>
-    <div class="small faint mono">${UI.esc(d.url_path)}</div>
-    ${d.tiles.length ? `<p class="small muted" style="margin:8px 0">${d.tiles.length} tiles over ${d.unique_leaves} unique leaf categories. Bar segments add up to the score.</p><div class="row">${legend}</div>`
-      : `<p class="muted" style="margin-top:8px">A leaf category: it lists products and has no tiles to rank.${n.parents.length > 1 ? ` It appears under ${UI.esc(n.parents.join(" and "))}.` : ""}</p>`}</div>
-    <div class="tiles-list">${d.tiles.map((t) => `<div class="card ctile fade-in">
-      <div class="row"><span class="badge accent">#${t.rank}</span><strong>${UI.esc(t.title)}</strong><span style="flex:1"></span><span class="mono">${t.score.toFixed(3)}</span></div>
-      <div class="stack">${Object.entries(t.contributions).map(([k, v]) => `<i style="width:${v * 100}%;background:var(${SIGNALS[k][1]})" title="${SIGNALS[k][0]}: ${v.toFixed(3)}"></i>`).join("")}</div>
-      <div class="row small muted"><span>${UI.fmt.money(t.signals.sales)} online sales</span><span>${UI.fmt.count(t.signals.orders)} orders</span><span>${UI.fmt.count(t.signals.visits)} visits</span><span>${UI.fmt.pct(t.signals.ctr)} CTR</span><span class="${UI.deltaClass(t.signals.momentum)}">${UI.fmt.change(t.signals.momentum)} vs prior 13 weeks</span></div></div>`).join("")}</div>`;
-}
-
-async function route(q) {
+async function search(q) {
   $("q").value = q;
-  const d = await UI.api(`${API}/search?q=${encodeURIComponent(q)}`);
-  const dest = d.destination;
-  $("result").innerHTML = `<div class="card fade-in"><div class="row"><h2 style="margin:0">${dest ? UI.esc(dest.title) : "No destination"}</h2>
-    <span class="badge ${TONE[d.label]}">${d.label.replace("_", " ")}</span></div>
-    <p class="small faint mono">${dest ? UI.esc(dest.url_path) : "Show ordinary search results"}</p>` +
-    UI.tiles([{ label: "Confidence", value: UI.fmt.pct(d.confidence, 0), sub: "redirect at 60%, suggest at 35%" }, { label: "Evidence", value: d.method }]) +
-    (d.distribution.length ? `<h3 style="margin-top:18px">Where the evidence points</h3>${d.distribution.map((x) => `
-      <div style="margin:10px 0"><div class="row small"><span>${UI.esc(x.title)}</span><span style="flex:1"></span><span>${UI.fmt.pct(x.share)}</span></div>
-      <div class="share" style="width:${Math.max(1, x.share * 100)}%"></div></div>`).join("")}` : "") + `</div>`;
+  document.querySelectorAll("#try button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.q === q));
+  const turn = ++latest;
+  let d;
+  try { d = await UI.api(`${API}/shop?q=${encodeURIComponent(q)}`); }
+  catch { if (turn === latest) $("results").innerHTML = `<p class="muted">The search didn't go through. Try again.</p>`; return; }
+  if (turn !== latest) return;   // a newer search is already on its way
+  const heading = { page: () => esc(people(d.title)), ideas: () => esc(d.title), either: () => "Which did you mean?", none: () => `Nothing here for “${esc(q)}”` }[d.kind]();
+  $("results").innerHTML = `<div class="fade-in"><h2>${heading}</h2>${d.meant ? `<p class="muted">Showing results for “${esc(d.meant)}”</p>` : ""}` +
+    (d.kind === "page" ? goods(d.groups[0].products) : d.kind === "ideas" ? `<div class="needs">${d.groups.map(group).join("")}</div>`
+      : d.kind === "either" ? d.groups.map(group).join("") : `<p class="muted">The shop doesn't sell it, and says so.</p>`) + `</div>`;
+  $("why").innerHTML = explain(d);
 }
 
-async function loadExamples() {
-  const terms = await UI.api(`${API}/search/examples`);
-  $("examples").innerHTML = terms.map((t) => `<button class="pill" data-q="${UI.esc(t)}">${UI.esc(t)}</button>`).join("");
-  await route(terms[0]);
+/* ---- shelves ---- */
+const PARTS = { sales: ["Sales", (s) => UI.fmt.money(s.sales, 1)], orders: ["Orders", (s) => UI.fmt.count(s.orders)], visits: ["Page visits", (s) => UI.fmt.count(s.visits)],
+  ctr: ["Clicks per visit", (s) => UI.fmt.pct(s.ctr)], momentum: ["Growth", (s) => UI.fmt.change(s.momentum)] };
+const WEIGHT = { sales: .35, orders: .2, visits: .2, ctr: .1, momentum: .15 };
+const leaves = (id) => { const kids = tree.children[id] || []; return kids.length ? kids.flatMap((k) => leaves(k.id)) : [nodes.get(id).title]; };
+const FACE = ["Mens Sneakers", "Jackets", "Cookware", "Grills", "Candles", "Patio Furniture"];   // recognisable at a glance
+const faces = (tiles) => { const used = new Set(); return new Map(tiles.map((t) => {   // a different picture for every tile
+  const all = leaves(t.category_id), free = (x) => all.includes(x) && !used.has(x), pick = FACE.find(free) || all.find(free) || all[0];
+  used.add(pick); return [t.category_id, pick]; })); };
+async function page(id) {
+  const d = await UI.api(`${API}/tiles/${id}`);
+  document.querySelectorAll("#pages button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.page === id));
+  $("all-pages").value = PAGES.includes(d.title) ? "" : id;
+  const face = faces(d.tiles);
+  $("order").innerHTML = d.tiles.map((t) => `<button class="slot" data-slot="${t.category_id}" aria-pressed="false">${UI.pic(face.get(t.category_id))}<strong><span class="n num">${t.rank}</span>${esc(people(t.title))}</strong></button>`).join("");
+  const show = (tile) => {
+    document.querySelectorAll(".slot").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.slot === tile.category_id));
+    const strongest = Object.keys(PARTS).sort((a, b) => tile.contributions[b] / WEIGHT[b] - tile.contributions[a] / WEIGHT[a]);
+    const shared = nodes.get(tile.category_id).parents;
+    $("reason").innerHTML = `<div><h3>${esc(people(tile.title))} is number ${tile.rank} of ${d.tiles.length}</h3><p class="muted">Strongest on ${PARTS[strongest[0]][0].toLowerCase()}, weakest on ${PARTS[strongest.at(-1)][0].toLowerCase()}, next to its neighbors on this page.</p>
+      ${shared.length > 1 ? `<p class="muted">It also sits under ${esc(shared.filter((s) => s !== d.title).map(people).join(" and "))}. Its sales still count once.</p>` : ""}</div>
+      <div class="parts">${Object.entries(PARTS).map(([k, [label, f]]) => `<div><span>${label}</span><span class="t"><i style="width:${100 * tile.contributions[k] / WEIGHT[k]}%"></i></span><span class="num">${f(tile.signals)}</span></div>`).join("")}</div>`;
+  };
+  $("order").onclick = (e) => { const b = e.target.closest("[data-slot]"); if (b) show(d.tiles.find((t) => t.category_id === +b.dataset.slot)); };
+  if (d.tiles.length) show(d.tiles[0]);
+}
+async function shelves() {
+  tree = await UI.api(`${API}/tree`); nodes = new Map(tree.nodes.map((n) => [n.id, n]));
+  const parents = tree.nodes.filter((n) => (tree.children[n.id] || []).length), named = PAGES.map((t) => parents.find((n) => n.title === t)).filter(Boolean);
+  $("pages").innerHTML = named.map((n) => `<button data-page="${n.id}">${esc(n.title)}</button>`).join("") +
+    `<select class="input" id="all-pages" aria-label="Another page"><option value="">Another page</option>${parents.filter((n) => !named.includes(n)).map((n) => `<option value="${n.id}">${esc(people(n.title))}</option>`).join("")}</select>`;
+  $("pages").addEventListener("click", (e) => { const b = e.target.closest("[data-page]"); if (b) page(+b.dataset.page); });
+  $("all-pages").addEventListener("change", (e) => { if (e.target.value) page(+e.target.value); });
+  await page(named[0].id);
 }
 
-async function qa() {
-  const m = await UI.api(`${API}/metrics`);
-  const p = m.planted;
-  $("tab-qa").innerHTML = UI.tiles([
-    { label: "Categories", value: String(m.categories), sub: `${m.multi_parent_categories} with several parents` },
-    { label: "Search terms", value: UI.fmt.count(m.search_terms), sub: `${m.labels.redirect} redirect · ${m.labels.suggest} suggest · ${m.labels.no_action} no action` },
-    { label: "Searches redirected", value: UI.fmt.pct(m.redirected_search_share), sub: "weighted by volume" },
-    ...(p ? [{ label: "Top-1 routing accuracy", value: UI.fmt.pct(p.top1_accuracy), sub: `${p.terms} unambiguous terms, target ≥ ${UI.fmt.pct(p.accuracy_threshold, 0)}` }] : []),
-  ]) + `<div class="card" style="margin-top:18px"><h3>Publish gates</h3><div class="row">${Object.entries(m.qa).map(([k, ok]) => `<span class="badge ${ok ? "pos" : "neg"}">${ok ? "✓" : "✗"} ${UI.esc(k.replaceAll("_", " "))}</span>`).join("")}</div>
-    <p class="small muted" style="margin:12px 0 0">Warnings: ${m.warnings.tied_scores} tied scores, ${m.warnings.stale_categories.length} categories without traffic.</p></div>
-    <div class="card" style="margin-top:18px"><h3>Ranking audit</h3><p class="small muted">${m.audit.method === "llm" ? "Reviewed by a language model." : "Rule-based review (no language model key configured)."} Flags are advisory and never reorder tiles.</p>
-    ${m.audit.flags.length ? UI.table([{ key: "page", label: "Page" }, { key: "category", label: "Category" }, { key: "issue", label: "Question for the merchandiser" }], m.audit.flags) : `<p class="muted">No anomalies flagged.</p>`}
-    <p class="small faint" style="margin:12px 0 0">Run ${UI.esc(m.run_id)} · as of ${UI.esc(m.as_of_date)}</p></div>`;
+/* ---- proof ---- */
+async function proof() {
+  const m = await UI.api(`${API}/metrics`), a = m.after_search, p = m.planted;
+  if (a) {
+    $("headline").innerHTML = `<b class="num">${UI.fmt.pct(a.unnamed_searches / a.searches, 0)}</b> of searches don't use a category's name.`;
+    $("lede").textContent = `Shoppers misspell, paste model numbers and describe a need. About $${Math.round(a.unnamed_sales / 1e3)}K of this demo shop's online sales followed those searches in 90 days.`;
+  }
+  const cell = (v, t) => `<div><b class="num">${v}</b><span class="muted">${t}</span></div>`;
+  $("proof").innerHTML = (p ? cell(UI.fmt.pct(p.top1_accuracy, 0), `of ${p.terms} known searches reach the right page. The synthetic clicks make this easy`) : "") +
+    cell(UI.fmt.pct(m.redirected_search_share, 0), "of searches go straight to a page. The rest get choices") +
+    cell(m.multi_parent_categories, `of ${m.categories} categories sit under several pages, and are counted once`);
+  $("method").innerHTML = `<p>Past clicks and orders decide first. Text matching steps in for searches with little history: model numbers, brands, product names, then close spellings. Below 60% confidence the shopper gets choices, and below 35% the search is left alone.</p>
+    <p>The perfect score says more about the data than the method. These synthetic clicks lean clearly towards the right page, and real ones are noisier. Words nobody has searched before are the weak spot.</p>
+    <p>The sales figure multiplies the orders that followed each search by that category's average order value. It shows what passes through search, not what better routing would add.</p>
+    <p>${m.audit.flags.length ? `The ranking check raised ${m.audit.flags.length} question${m.audit.flags.length > 1 ? "s" : ""} for a merchandiser: ${m.audit.flags.map((f) => `${esc(f.category)} on ${esc(f.page)} (${esc(f.issue.toLowerCase())})`).join("; ")}.` : "The ranking check found nothing for a merchandiser to question."}</p>`;
 }
 
-document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-toggle]"), n = e.target.closest("[data-node]"), q = e.target.closest("[data-q]");
-  if (t) { open.has(t.dataset.toggle) ? open.delete(t.dataset.toggle) : open.add(t.dataset.toggle); drawTree(); }
-  if (n) { open.add(n.dataset.key); showPage(Number(n.dataset.node)); }
-  if (q) route(q.dataset.q);
-});
-document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
-  for (const name of ["browse", "search", "qa"]) $(`tab-${name}`).hidden = b.dataset.tab !== name;
-  if (b.dataset.tab === "qa") qa();
-  if (b.dataset.tab === "search" && !$("examples").innerHTML) loadExamples();
-}));
-$("finder").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value.trim(); if (v) route(v); });
-
-(async () => {
-  try {
-    tree = await UI.api(`${API}/tree`);
-    nodes = new Map(tree.nodes.map((n) => [n.id, n]));
-    tree.roots.forEach((r) => open.add(`/${r}`));
-    await showPage(tree.roots[0]);
-  } catch (e) { $("tree").innerHTML = `<div class="callout warn">${UI.esc(e.message)}</div>`; }
-})();
+$("try").innerHTML = EXAMPLES.map(([label, q]) => `<button data-q="${q}">${label}<br><b>${q}</b></button>`).join("");
+$("try").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) search(b.dataset.q); });
+$("finder").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value.trim(); if (v) search(v); });
+search(new URLSearchParams(location.search).get("q")?.slice(0, 80) || EXAMPLES[0][1]);
+shelves().catch(() => { $("order").innerHTML = `<p class="muted">The rankings aren't available. Run the catsearch_rank pipeline.</p>`; });
+proof().catch(console.warn);
 </script>
 </body>
 </html>

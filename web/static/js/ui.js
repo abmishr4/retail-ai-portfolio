@@ -48,21 +48,43 @@
   const saved = localStorage.getItem("theme");
   if (saved) document.documentElement.dataset.theme = saved;
 
-  // ---- suite nav ----
-  UI.nav = async (el) => {
+  // ---- suite nav ---- (links are written here, so the menu works before any data arrives)
+  const WORK = [
+    ["next-purchase", "Next Purchase", "Win back repeat sales before they slip"],
+    ["analyst", "Analyst Agent", "Ask why a number moved"],
+    ["analytics", "Retail Reports", "Find sales missing from the website"],
+    ["also-bought", "Also Bought", "What to show next to each product"],
+    ["category-search", "Category and Search", "Send every search to the right page"],
+    ["demand-forecast", "Demand Forecast", "Plan 120 days of sales"],
+    ["fulfillment-forecast", "Fulfillment Forecast", "Plan online shipments by store"],
+  ];
+  const LOGO = `<svg class="mark" viewBox="102 345 1081 563" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M102 908 417 345H655L841 615 1031 345H1183V908H1031V576L839 840 659 580V908H505V763H320L242 908ZM471 473 372 670H559V664Z"/><path fill="var(--logo-bar)" d="M372 670H559V763H320Z"/></svg>`;
+  UI.nav = (el) => {
     const active = el.dataset.active || "";
-    let products = [];
-    try { products = await UI.api("/api/products"); } catch (e) { /* hub offline */ }
-    const links = products.map((p) => {
-      const cls = [p.slug === active ? "active" : "", p.live ? "" : "soon"].join(" ");
-      return `<a class="${cls}" href="${p.live ? "/" + p.slug + "/" : "/#" + p.slug}" title="${UI.esc(p.title)}: ${UI.esc(p.tagline)}">${UI.esc(p.nav || p.title)}</a>`;
-    }).join("");
-    el.innerHTML = `<nav class="suite-nav"><div class="wrap">
-      <a class="brand" href="/"><span class="logo">RA</span><span class="brand-name">Retail AI Portfolio</span></a>
-      <div class="nav-links">${links}</div><div class="spacer"></div>
-      <button class="icon-btn" title="Toggle theme" aria-label="Toggle theme" onclick="UI.toggleTheme()">◐</button></div></nav>`;
-    const on = el.querySelector(".nav-links a.active");
-    if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - 8;
+    el.innerHTML = `<nav class="suite-nav" aria-label="Main"><div class="wrap">
+      <a class="brand" href="/">${LOGO}Abhishek Mishra</a>
+      <details class="menu"><summary>Work</summary><div class="menu-list">${WORK.map(([slug, name, line]) =>
+        `<a class="${slug === active ? "active" : ""}" href="/${slug}/">${name}<span>${line}</span></a>`).join("")}</div></details>
+      <a class="link opt" href="/#architecture">Architecture</a><a class="link opt" href="/#decisions">Decisions</a><a class="link opt" href="/#about">About</a>
+      <button class="icon-btn" title="Switch light or dark" aria-label="Switch light or dark" data-theme-toggle>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>`;
+    el.querySelector("[data-theme-toggle]").addEventListener("click", UI.toggleTheme);
+    const menu = el.querySelector(".menu");
+    document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+  };
+
+  // ---- product pictures ----
+  const ICON = [[/sneaker|shoe care/i, "shoe"], [/boots|sandals/i, "footprints"], [/socks/i, "footprints"], [/bottoms/i, "pants"],
+    [/tops|polos|dresses|fleece/i, "shirt"], [/jackets|outerwear/i, "wind"], [/rainwear/i, "umbrella"], [/coffee/i, "coffee"], [/filters/i, "droplets"],
+    [/cleaning/i, "spray-can"], [/cookware/i, "cooking-pot"], [/utensils/i, "utensils"], [/appliances/i, "microwave"], [/bedding|pillows/i, "bed"],
+    [/towels/i, "bath"], [/decor/i, "frame"], [/candles/i, "lamp"], [/storage/i, "archive"], [/grill/i, "flame"], [/furniture/i, "armchair"],
+    [/lighting/i, "lightbulb"], [/planters/i, "flower-2"], [/fertilizer/i, "sprout"], [/garden|snow/i, "shovel"], [/coolers/i, "refrigerator"], [/heaters/i, "heater"]];
+  const PHOTOS = new Set("bath-towels bedding candles cleaning-supplies coffee-and-tea cookware coolers dresses fleece garden-tools grill-accessories grill-fuel grills jackets kids-bottoms kids-outerwear kids-sandals kids-sneakers kids-tops kitchen-utensils lawn-fertilizer mens-boots mens-bottoms mens-polos mens-sandals mens-sneakers mens-tops outdoor-lighting patio-decor patio-furniture patio-heaters pillows planters rainwear shoe-care small-appliances snow-tools socks storage wall-decor water-filters womens-boots womens-bottoms womens-sandals womens-sneakers womens-tops".split(" "));
+  const icon = (cls) => `<svg><use href="/static/img/icons.svg#${(ICON.find(([re]) => re.test(cls)) || [0, "package"])[1]}"/></svg>`;
+  UI.pic = (cls) => {   // a photo of the product type, or an icon where there is none
+    const name = cls.toLowerCase().replace(/&amp;|&/g, "and").replace(/[^a-z]+/g, "-");
+    return `<div class="pic" aria-hidden="true">${PHOTOS.has(name) ? `<img src="/static/img/products/${name}.webp" width="480" height="360" alt="" loading="lazy">` : icon(cls)}</div>`;
   };
 
   // ---- components ----
@@ -81,7 +103,18 @@
     return `<div class="table-wrap" style="${opts.maxHeight ? `max-height:${opts.maxHeight}px` : ""}"><table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   };
 
-  /** Plotly wrapper with theme-aware layout. Re-renders on theme change.
+  /** Loads the chart library on first use, so a slow download never holds up a page. */
+  let plotly;
+  const loadPlotly = () => plotly ||= window.Plotly ? Promise.resolve() : new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.plot.ly/plotly-2.35.2.min.js"; s.onload = ok;
+    // The browser refuses the file if its contents ever differ from the version checked here.
+    s.integrity = "sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7"; s.crossOrigin = "anonymous";
+    s.onerror = () => { plotly = null; fail(new Error("chart library")); };
+    document.head.append(s);
+  });
+
+  /** Plotly wrapper with theme-aware layout. Resolves with the element once drawn. Re-renders on theme change.
       Pass traces/layout as functions when they read theme colors, so they are rebuilt too. */
   UI.plot = (el, tracesIn, layoutIn = {}, config = {}) => {
     const val = (v) => (typeof v === "function" ? v() : v);
@@ -99,8 +132,12 @@
       const merged = { ...base, ...layout, xaxis: { ...base.xaxis, ...(layout.xaxis || {}) }, yaxis: { ...base.yaxis, ...(layout.yaxis || {}) } };
       Plotly.react(el, traces, merged, { displayModeBar: false, responsive: true, ...config });
     };
-    draw();
-    document.addEventListener("themechange", draw);
+    return loadPlotly().then(() => {
+      draw();
+      if (el.themeDraw) document.removeEventListener("themechange", el.themeDraw);
+      document.addEventListener("themechange", el.themeDraw = draw);
+      return el;
+    }, () => { el.innerHTML = '<p class="muted small">The chart could not load. The numbers are in the table.</p>'; return el; });
   };
 
   UI.init = () => {

@@ -3,147 +3,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Also-Bought Recommendations</title>
-<link rel="stylesheet" href="/static/css/theme.css">
+<title>Also Bought · Abhishek Mishra</title>
+<meta name="description" content="Explore three-item bundles at a synthetic retailer, compare orders for the same product and see how recommendations fare against bestsellers.">
+<link rel="icon" href="/static/favicon.svg?v=2">
+<link rel="stylesheet" href="/static/css/theme.css?v=2">
 <style>
-  [hidden] { display: none !important; }
-  .searchbox { position: relative; }
-  .suggest { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: 340px; overflow-y: auto; padding: 6px; }
-  .suggest button { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; background: none; color: var(--text); padding: 8px 10px; border-radius: 8px; cursor: pointer; font: inherit; }
-  .suggest button:hover, .suggest button:focus { background: var(--accent-soft); }
-  .anchor { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
-  .thumb { display: grid; place-items: center; aspect-ratio: 4/3; border-radius: 10px; font-weight: 800; font-size: 1.5rem; color: #fff; }
-  .anchor .thumb { width: 130px; }
-  .recs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-  .rec { padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: var(--text); }
-  .rec:hover, .rec:focus-visible { border-color: var(--accent); outline: none; }
-  .bar { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--accent); }
-  .tabs { display: flex; gap: 8px; margin: 18px 0; }
-  .pill.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+main {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main section,main header {padding:56px 0;border-bottom:1px solid var(--border)}
+main header {padding-top:52px}
+.big {font-size:clamp(2.1rem,5vw,3.7rem);line-height:1.04;letter-spacing:-.04em;max-width:17ch;margin:0;text-wrap:balance}
+.big strong {font-weight:600}
+.duel {display:grid;gap:10px}
+.duel div {display:grid;grid-template-columns:105px 1fr 72px;gap:10px;align-items:center;font-size:.93rem}
+.duel i {height:26px;border-radius:3px;background:color-mix(in srgb,var(--text) 17%,var(--bg))}
+.duel .us i {background:var(--accent)}
+.duel span {text-align:right}
+h2 {font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.03em}
+main strong,main output {color:var(--accent)}
+main p,main small {color:var(--text-2)}
+main h1+p{margin-top:16px;font-size:1.08rem;max-width:54ch}.duel+p{margin-top:14px;font-size:.92rem}
+#sock{padding:0 0 48px;max-width:70ch}#sock h2{font-size:1.3rem;letter-spacing:-.02em}
+main small {display:block;margin-top:4px;font-size:.88rem}
+.split {display:grid;grid-template-columns: 4fr 5fr;gap:6%;align-items:center}
+header.split {grid-template-columns: 5fr 4fr}
+
+#browse {display:flex;gap:14px;align-items:center;margin:28px 0;flex-wrap:wrap}
+#examples {display:flex;gap:14px;flex:1}
+#examples .pic{margin-bottom:6px}
+#examples a {flex:1 1 0;min-width:0;max-width:104px;font-size:.82rem;line-height:1.3;color:var(--text-2);border-bottom:3px solid transparent;padding-bottom:5px}
+#examples a:hover,#examples a[aria-current=true]{border-color:var(--accent)}
+main a {color:inherit;text-decoration:none}
+main a:hover {color:var(--accent);text-decoration:underline}
+input[type=search]{padding:12px;width:min(100%,340px);font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:6px}
+#hits a {display:block;padding:8px}
+#product {padding-top:6px}
+#hero .pic {background:var(--accent-soft);color:var(--accent);margin-bottom:18px}
+#hero svg {max-width:180px}
+#hero h2 {margin:0}
+output,#hero b {font-size:1.45rem;font-weight:600}
+.item,.audit {display:grid;grid-template-columns:24px 76px 1fr auto;gap:14px;align-items:center;padding:15px 0;border-top:1px solid var(--border)}
+.item input {width:21px;height:21px;accent-color:var(--accent);cursor:pointer}
+.total {display:flex;align-items:center;justify-content:space-between;border-top:2px solid var(--text);padding:16px 0}
+.options {display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.options a {display:block;border-top:1px solid var(--border);padding-top:14px}
+.audit {grid-template-columns:58px 3fr 1.6fr 2fr}
+.audit em {color:var(--neg);font-style:normal}
+main details {margin-top:22px}
+main summary {cursor:pointer;color:var(--accent)}
+@media(max-width:760px){
+.split,header.split,.options {grid-template-columns:1fr;gap:20px}
+main section,main header {padding:32px 0}
+.item {grid-template-columns:22px 48px 1fr auto;gap:8px;font-size:.91rem}
+.audit {grid-template-columns:44px 1fr;gap:5px 12px}
+.audit>:nth-child(n+3){grid-column:2}
+#examples {flex-basis:100%}
+.split>div {min-width:0}
+}
 </style>
 </head>
 <body>
 <div id="suite-nav" data-active="also-bought"></div>
 <main class="wrap">
-  <section>
-    <h1>Also-Bought Recommendations</h1>
-    <p class="muted">Twelve recommendations for every sellable style, mined from basket co-occurrence, then filtered by business rules that are kept separate from scoring.</p>
-    <div class="searchbox">
-      <input id="q" class="input" placeholder="Search by product name, brand, category or model number" autocomplete="off" aria-label="Search products">
-      <div id="suggest" class="card suggest" hidden></div>
-    </div>
-    <div class="tabs">
-      <button class="pill on" data-tab="recs">Recommendations</button>
-      <button class="pill" data-tab="metrics">Run metrics</button>
-    </div>
-
-    <div id="tab-recs">
-      <div id="anchor" class="card"><div class="skeleton" style="height:90px"></div></div>
-      <h2 style="margin-top:22px">Customers also bought</h2>
-      <div id="recs" class="recs"></div>
-      <div class="card" style="margin-top:22px">
-        <h3>Rules applied</h3>
-        <p class="muted small" id="rules-note"></p>
-        <div id="filtered"></div>
-      </div>
-    </div>
-
-    <div id="tab-metrics" hidden></div>
-  </section>
+<header id="intro" class="split">Loading basket history…</header>
+<div id="browse"><div id="examples"></div>
+<input type="search" id="search" aria-label="Search products" maxlength="80" placeholder="Search by name, brand or model"></div>
+<div id="hits" aria-live="polite"></div>
+<section class="split" id="product"></section>
+<section><h2>Similar options</h2><div id="similar" class="options"></div></section>
+<section><h2>What the model wanted, what the rules allowed</h2>
+<p>In model order. Crossed-out items were held back.</p><div id="audit"></div><aside id="sock" style="padding:40px 0 0"></aside></section>
+<section id="results"></section>
 </main>
-<script src="/static/js/ui.js"></script>
-<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="/static/js/ui.js?v=2"></script>
 <script>
 UI.init();
-const API = "/api/also-bought";
-const $ = (id) => document.getElementById(id);
-const STRATEGY = { co_purchase: ["Bought together", "accent"], class_affinity: ["Category affinity", "pos"], fallback_bestseller: ["Bestseller fallback", "warn"] };
-
-function thumb(item, extra = "") {
-  const initials = item.class_name.split(/\W+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("");
-  const hue = [...item.class_name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  return `<div class="thumb" style="background:linear-gradient(135deg,hsl(${hue} 55% 46%),hsl(${(hue + 45) % 360} 55% 34%));${extra}">${UI.esc(initials)}</div>`;
+const $ = id => document.getElementById(id), e = UI.esc, {money,pct,count} = UI.fmt;
+const api = path => UI.api('/api/also-bought/' + path);
+const link = (x,body) => `<a href="?style=${e(x.style_id)}" title="${e(x.name)}">${body}</a>`;
+const pic = x => UI.pic(e(x.class_name));
+function bars(rows,format) {
+  const max=Math.max(...rows.map(r=>r[1]),0.01);
+  return '<div class="duel">'+rows.map(([label,value],i)=>
+    `<div class="${i?'':'us'}">${e(label)}<i style="width:${100*value/max}%"></i><span>${e(format(value))}</span></div>`
+  ).join('')+'</div>';
 }
-
-async function show(styleId) {
-  $("suggest").hidden = true;
-  const d = await UI.api(`${API}/recs/${styleId}`);
-  const a = d.anchor;
-  history.replaceState(null, "", `?style=${styleId}`);
-  $("anchor").innerHTML = `<div class="anchor fade-in">${thumb(a)}<div>
-    <div class="small faint">${UI.esc(a.division_name)} › ${UI.esc(a.class_name)}</div>
-    <h2>${UI.esc(a.name)}</h2>
-    <div class="row"><strong>${UI.esc(a.price_text)}</strong><span class="badge">${UI.esc(a.tier)} tier</span>
-    <span class="badge pos"><span class="dot"></span>Online</span><span class="badge">${UI.esc(a.dc_units_text)} units in DCs</span></div></div></div>`;
-  const max = Math.max(...d.recs.map((r) => r.score), 0.01);
-  $("recs").innerHTML = d.recs.map((r) => {
-    const [label, tone] = STRATEGY[r.strategy];
-    const stats = r.lift != null ? `<div class="small faint">lift ${r.lift.toFixed(1)} · confidence ${UI.fmt.pct(r.confidence)}</div>` : "";
-    return `<button class="card rec fade-in" data-id="${r.style_id}">${thumb(r)}
-      <div class="row"><span class="badge">#${r.rank}</span><span class="badge ${tone}">${label}</span></div>
-      <strong>${UI.esc(r.name)}</strong><div class="small muted">${UI.esc(r.brand)} · ${UI.esc(r.price_text)}</div>
-      <div class="bar" title="Relative score"><i style="width:${Math.max(4, r.score / max * 100)}%"></i></div>
-      <div class="small">${UI.esc(r.reason)}</div>${stats}</button>`;
-  }).join("");
-  $("rules-note").textContent = `Only items that are active, sold online and stocked in a distribution center are shown, up to ${d.price_ceiling_text} for this anchor, with at most 3 from its own category. These candidates scored well but were removed:`;
-  $("filtered").innerHTML = d.filtered.length ? UI.table([
-    { key: "name", label: "Candidate" }, { key: "class_name", label: "Category" }, { key: "price_text", label: "Price", num: true },
-    { key: "co_count", label: "Orders together", num: true, fmt: (v) => v || "–" }, { key: "blocked_label", label: "Removed because" },
-  ], d.filtered, { maxHeight: 360 }) : `<p class="muted">Nothing was removed for this item.</p>`;
+function overview(m) {
+  const b=m.basket, h=m.holdout, old=m.previous;
+  const rate=x=>pct(x,2);
+  const headline=b.difference>0
+    ? `Orders with a suggested extra averaged <strong>${e(money(b.difference))} more</strong>`
+    : `Suggested extras appeared in <strong>${e(pct(b.rate))}</strong> of product-order cases`;
+  const winner=h.bestseller_baseline>h.hit_rate_at_n?'Bestsellers win.':
+    h.bestseller_baseline===h.hit_rate_at_n?'The lists tie.':'Also Bought wins.';
+  $('intro').innerHTML=`<div><h1 class="big">${headline}</h1>
+    <p>Pick a product to see what goes in the basket with it, and what the rules held back.</p></div>
+    <div><p>Average order for the same product</p>
+    ${bars([['With an extra',b.with_avg],['Without',b.without_avg]],money)}
+    <p>Part of the gap is the extra itself, and bigger orders have more chances to include one. Only a live test could show what a recommendation adds. Demo data.</p></div>`;
+  $('results').innerHTML=`<h2>Does it beat a bestseller list?</h2><div class="split"><div>
+    <p>On held-out orders, the model finds another item in ${e(rate(h.hit_rate_at_n))} of cases. A plain bestseller list finds one in ${e(rate(h.bestseller_baseline))}. <b>${winner}</b></p>
+    ${bars([['Also Bought',h.hit_rate_at_n],['Bestsellers',h.bestseller_baseline]],rate)}
+    <p>Twelve suggestions per product, scored on orders the model never saw. The previous version scored ${e(pct(old.hit))} against ${e(pct(old.baseline))}. The scoring weights were first compared on this same period, so the figure is slightly optimistic.</p></div>
+    <div>${m.planted?`<h2>${e(pct(m.planted.partner_recall,0))}</h2><p>of the ${e(count(m.planted.partner_pairs))} product pairs hidden in the data were found. That is easier than predicting a whole basket, which is where bestsellers are hard to beat.</p>`:''}</div></div>
+    <details><summary>How we measured this</summary>
+    <p>Each online order counts once per product with a bundle. We compare full order sales with and without any of its listed extras, using the same history that produced the list. Products need both groups to contribute to the gap. We weight each difference by the number of orders with an extra. The checkboxes only change the shopping total.</p>
+    <p>We shrink pair lift toward chance and use category matches when evidence is thin. The earlier window ending ${e(h.cutoff)} selected a minimum adjusted lift of ${e(m.min_lift)}.</p>
+    <p>Through ${e(m.as_of_date)}, a hit means another item in the order appeared anywhere in the full list, including alternatives and bestsellers. Both methods use the current catalog snapshot. ${e(count(m.pairs_scored))} pairs scored · ${e(pct(m.coverage))} catalog coverage.</p></details>`;
 }
-
-let timer;
-async function suggest() {
-  const rows = await UI.api(`${API}/styles/search?q=${encodeURIComponent($("q").value)}`);
-  $("suggest").innerHTML = rows.map((r) => `<button data-id="${r.style_id}"><span>${UI.esc(r.name)}</span><span class="spacer" style="flex:1"></span><span class="faint small">${UI.esc(r.class_name)} · ${UI.esc(r.price_text)}</span></button>`).join("") || `<p class="muted small" style="padding:8px">No sellable product matches.</p>`;
-  $("suggest").hidden = false;
-}
-$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(suggest, 180); });
-$("q").addEventListener("focus", suggest);
-document.addEventListener("click", (e) => {
-  const hit = e.target.closest("#suggest button, .rec");
-  if (hit) { show(hit.dataset.id); window.scrollTo({ top: 0, behavior: "smooth" }); }
-  if (!e.target.closest(".searchbox")) $("suggest").hidden = true;
-});
-
-async function metrics() {
-  const m = await UI.api(`${API}/metrics`);
-  const h = m.holdout, p = m.planted;
-  $("tab-metrics").innerHTML = UI.tiles([
-    { label: "Coverage", value: UI.fmt.pct(m.coverage), sub: `${UI.fmt.count(m.anchors)} sellable styles` },
-    { label: "Pairs scored", value: UI.fmt.count(m.pairs_scored), sub: "3 years of online baskets" },
-    { label: "Holdout hit rate@12", value: UI.fmt.pct(h.hit_rate_at_n), sub: `bestseller list: ${UI.fmt.pct(h.bestseller_baseline)}` },
-    { label: "Long-tail hit rate@12", value: UI.fmt.pct(h.long_tail.hit_rate_at_n), sub: `items outside the top ${h.long_tail.head_size}` },
-    ...(p ? [{ label: "Planted partners found", value: UI.fmt.pct(p.partner_recall), sub: `target ≥ ${UI.fmt.pct(p.partner_threshold, 0)}` },
-             { label: "Complement coverage", value: UI.fmt.pct(p.complement_coverage), sub: `target ≥ ${UI.fmt.pct(p.complement_threshold, 0)}` }] : []),
-  ]) + `<div class="callout" style="margin:16px 0">The holdout asks: mined on orders before ${UI.esc(h.cutoff)}, did another item from a later order appear in the anchor's list? On all items one global bestseller list does slightly better, because shoppers often add popular staples whatever they came for. It cannot reach anything outside its own twelve, which is where the pair signal earns its place.</div>
-    <div class="grid cols-2"><div class="card chart-card"><div class="chart-title">Where recommendations come from</div><div id="mix" class="chart"></div></div>
-    <div class="card chart-card"><div class="chart-title">What the rules removed</div><div id="blocked" class="chart"></div></div></div>
-    <div class="card" style="margin-top:18px"><h3>Publish checks</h3><div class="row">${Object.entries(m.qa).map(([k, ok]) => `<span class="badge ${ok ? "pos" : "neg"}">${ok ? "✓" : "✗"} ${UI.esc(k.replaceAll("_", " "))}</span>`).join("")}</div>
-    <p class="small faint" style="margin:12px 0 0">Run ${UI.esc(m.run_id)} · as of ${UI.esc(m.as_of_date)}</p></div>`;
-  const bar = (el, obj, label) => {
-    const e = Object.entries(obj).sort((a, b) => a[1] - b[1]);
-    UI.plot(el, [{ type: "bar", orientation: "h", x: e.map((v) => v[1]), y: e.map((v) => label(v[0])) }], { margin: { l: 130, r: 16, t: 10, b: 40 }, hovermode: "closest" });
+function shop({anchor:a,recs,filtered,basket:b,price_ceiling_text}) {
+  const bundle=recs.filter(x=>x.section==='bundle');
+  $('product').innerHTML=`<div id="hero">${pic(a)}<h2>${e(a.name)}</h2><b>${e(money(a.price))}</b></div>
+    <div><h2>Complete the basket</h2>
+    ${bundle.map(x=>`<div class="item"><input type="checkbox" checked aria-label="Include ${e(x.name)}" value="${e(x.price)}">
+      ${pic(x)}<div>${link(x,e(x.name))}<small>${e(x.reason)}</small></div><b>${e(money(x.price))}</b></div>`).join('')||
+      '<p>No cross-category match cleared the evidence and shopping rules.</p>'}
+    <div class="total">Total including this item <output id="total">${e(money(b?.total??a.price))}</output></div>
+    ${b?`<p>${e(pct(b.rate))} of ${e(count(b.cases))} baskets with this item included a listed extra. Average value was ${e(money(b.with_avg))} with one and ${e(money(b.without_avg))} without.</p>`:''}</div>`;
+  $('product').onchange=()=>{
+    const selected=[...$('product').querySelectorAll('input:checked')];
+    $('total').textContent=money(selected.reduce((s,x)=>s+Number(x.value),a.price));
   };
-  bar("mix", m.strategy_mix, (k) => STRATEGY[k][0]);
-  bar("blocked", m.blocked_by_rule, (k) => k.replaceAll("_", " "));
+  $('similar').innerHTML=recs.filter(x=>x.section==='similar').map(x=>link(x,
+    `${e(x.name)}<small>${e(money(x.price))}${x.price===a.price?'':` · ${e(money(Math.abs(x.price-a.price)))} ${x.price<a.price?'less':'more'}`}</small>`)).join('')||'No eligible alternatives.';
+  const rows=[...recs,...filtered].filter(x=>x.strategy!=='fallback_bestseller')
+    .sort((x,y)=>y.score-x.score||x.style_id-y.style_id);
+  const audit=rows.map(x=>`<div class="audit">${pic(x)}
+    ${x.blocked_by?`<s>${e(x.name)}</s>`:link(x,e(x.name))}
+    <small>${x.co_count?e(count(x.co_count))+' shared orders':'Category evidence'}</small>
+    ${x.blocked_by?`<em>${e(x.blocked_label)}${x.blocked_by==='price_ceiling'?' · '+e(price_ceiling_text):''}</em>`:
+    `<strong>${x.section==='similar'?'Similar option':x.section==='bundle'?'In bundle':'Allowed'}</strong>`}</div>`);
+  $('audit').innerHTML=audit.slice(0,6).join('')+(audit.length>6?`<details><summary>More candidates</summary>${audit.slice(6).join('')}</details>`:'')||'No pair or class matches.';
 }
-
-document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
-  $("tab-recs").hidden = b.dataset.tab !== "recs";
-  $("tab-metrics").hidden = b.dataset.tab !== "metrics";
-  if (b.dataset.tab === "metrics") metrics();
-}));
-
-(async () => {
-  try {
-    const wanted = new URLSearchParams(location.search).get("style");
-    const first = wanted || (await UI.api(`${API}/styles/search?limit=1`))[0].style_id;
-    await show(first);
-  } catch (e) { $("anchor").innerHTML = `<div class="callout warn">${UI.esc(e.message)}</div>`; }
-})();
+$('search').oninput=async event=>{
+  const q=event.target.value;
+  if(!q.trim()){ $('hits').replaceChildren(); return; }
+  try{
+    const hits=await api('styles/search?q='+encodeURIComponent(q));
+    if(q===$('search').value) $('hits').innerHTML=hits.map(x=>link(x,e(x.name))).join('')||'No matches.';
+  }catch{ $('hits').textContent='Search unavailable.'; }
+};
+async function start(){
+  const examples=await api('examples');
+  const id=new URLSearchParams(location.search).get('style')||String(examples[0].style_id);
+  $('examples').innerHTML=examples.map(x=>`<a href="?style=${e(x.style_id)}" aria-current="${String(x.style_id)===id}" title="${e(x.name)}" aria-label="${e(x.class_name)}">${pic(x)}${e(x.class_name)}</a>`).join('');
+  overview(await api('metrics'));
+  api('recs/10531').then(({anchor,filtered})=>{
+    const other=filtered.find(x=>x.style_id===10529);
+    if(other) $('sock').innerHTML=`<h2>High counts can mislead</h2>
+      <p>${link(anchor,e(anchor.name))} shared ${e(count(other.co_count))} orders with ${e(other.name)}.
+      That is a repeat buy, not something that goes with it, so the rules leave it out of the basket.${other.blocked_by==='offline'?' It is also offline today.':''}</p>`;
+  }).catch(()=>$('sock').replaceChildren());
+  try{shop(await api('recs/'+encodeURIComponent(id)))}
+  catch{ $('product').textContent='Product unavailable. Choose an example above.'; }
+}
+start().catch(()=>{$('intro').textContent='Basket history unavailable.'});
 </script>
 </body>
 </html>

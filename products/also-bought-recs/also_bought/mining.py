@@ -9,14 +9,14 @@ import pandas as pd
 _BASKETS = """
 create or replace temp table basket as
 with lines as (
-    select order_id, style_id, any_value(class_id) class_id
+    select order_id, style_id, any_value(class_id) class_id, sum(sales) sales
     from fact_order_lines
     where channel = 'ONLINE' and order_date > ? and order_date <= ?
     group by order_id, style_id
 ), sized as (
     select *, count(*) over (partition by order_id) n_styles from lines
 )
-select order_id, style_id, class_id from sized where n_styles <= ?
+select order_id, style_id, class_id, sales from sized where n_styles <= ?
 """
 
 _STYLE_PAIRS = """

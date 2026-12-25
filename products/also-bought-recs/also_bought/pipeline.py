@@ -12,7 +12,7 @@ import yaml
 
 from retail_core import db
 
-from . import catalog, evaluation, mining, qa, scoring
+from . import basket, catalog, evaluation, mining, qa, scoring
 from .engine import Recommender
 
 CONFIG_PATH = Path(__file__).with_name("config.yaml")
@@ -26,12 +26,17 @@ def out_dir() -> Path:
     return db.artifacts_dir() / "also-bought"
 
 
-def build(con, cat: pd.DataFrame, end, cfg: dict):
+def train(con, cat: pd.DataFrame, end, cfg: dict):
     """Pairs and recommendations using orders up to `end`."""
     m = cfg["mining"]
     start = (pd.Timestamp(end) - pd.DateOffset(years=m["history_years"])).date()
     raw, class_pairs = mining.mine(con, start, end, m["max_basket_styles"], m["min_co_count"])
     pairs = scoring.score_pairs(raw, class_pairs, cat["class_id"], cfg["scoring"])
+    return pairs, class_pairs
+
+
+def build(con, cat, end, cfg):
+    pairs, class_pairs = train(con, cat, end, cfg)
     engine = Recommender(cat, pairs, class_pairs, cfg)
     anchors = cat[catalog.eligible_mask(cat)]["style_id"].tolist()
     recs, filtered = engine.run(anchors)
@@ -45,11 +50,26 @@ def run() -> None:
     cat = catalog.load(con)
 
     cutoff = as_of - timedelta(days=cfg["evaluation"]["holdout_days"])
+    earlier = cutoff - timedelta(days=cfg["evaluation"]["holdout_days"])
+    validation = []
+    early_cat = catalog.load(con, as_of=earlier)
+    early_pairs, classes = train(con, early_cat, earlier, cfg)
+    for threshold in cfg["evaluation"]["lift_thresholds"]:
+        cfg["scoring"]["min_lift"] = threshold
+        engine = Recommender(early_cat, early_pairs, classes, cfg)
+        trial, _ = engine.run(engine.best_overall)
+        rates = evaluation.holdout_hit_rate(con, trial, engine.best_overall, earlier, cutoff,
+                                            cfg["rules"]["n_recs"])
+        validation.append({"min_lift": threshold, **rates})
+    winner = max(validation, key=lambda x: (x["hit_rate_at_n"], x["min_lift"]))
+    cfg["scoring"]["min_lift"] = winner["min_lift"]
+
     _, past_recs, _, _, past_engine = build(con, catalog.load(con, as_of=cutoff), cutoff, cfg)
     holdout = evaluation.holdout_hit_rate(con, past_recs, past_engine.best_overall, cutoff, as_of,
                                           cfg["rules"]["n_recs"])
 
     pairs, recs, filtered, anchors, _ = build(con, cat, as_of, cfg)
+    stats = basket.measure(con, recs, cat)
     checks = qa.run_checks(recs, cat, anchors, cfg)
     if not all(checks.values()):
         raise RuntimeError(f"QA failed, nothing published: {[k for k, ok in checks.items() if not ok]}")
@@ -65,10 +85,18 @@ def run() -> None:
         "strategy_mix": {k: int(v) for k, v in recs["strategy"].value_counts().items()},
         "price_relaxed_rows": int(recs["price_relaxed"].sum()),
         "blocked_by_rule": {k: int(v) for k, v in filtered["blocked_by"].value_counts().items()},
+        "previous": cfg["previous"],
+        "validation": validation,
+        "min_lift": winner["min_lift"],
+        "basket_method": "within_product",
+        "basket": stats.pop("overall"),
+        "bundle_anchors": len(stats),
+        "n_recs": cfg["rules"]["n_recs"],
         "holdout": holdout,
         "qa": checks,
     }
-    publish(out_dir(), {"pairs": pairs, "recs": recs, "filtered": filtered}, metrics)
+    baskets = pd.DataFrame.from_dict(stats, orient="index").rename_axis("anchor").reset_index()
+    publish(out_dir(), {"pairs": pairs, "recs": recs, "filtered": filtered, "basket": baskets}, metrics)
 
 
 def publish(target: Path, tables: dict[str, pd.DataFrame], metrics: dict) -> None:

@@ -10,7 +10,7 @@ from retail_core import db
 from retail_core.formatting import money
 
 from .gate import BLOCK_LABELS
-from .pipeline import out_dir
+from .pipeline import load_config, out_dir
 
 router = APIRouter()
 
@@ -49,6 +49,24 @@ def sample():
     for pick in _json("sample.json"):
         out.append({**_member(pick["customer_id"]), "label": pick["label"]})
     return out
+
+
+@router.get("/personas")
+def personas():
+    """Four members who each show one behaviour clearly. The names are invented."""
+    return [{**_member(p["customer_id"]), "name": p["name"], "label": p["label"], "lead": p["lead"]}
+            for p in load_config()["personas"]]
+
+
+@router.get("/opportunity")
+def opportunity():
+    return _json("opportunity.json")
+
+
+@router.get("/real")
+def real():
+    """The same sizing on a real, public dataset. Null when that dataset isn't bundled."""
+    return _json("real.json")
 
 
 @router.get("/customers/{customer_id}")

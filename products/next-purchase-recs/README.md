@@ -4,7 +4,7 @@ A batch engine that gives every active loyalty member a ranked, deduplicated sla
 
 This is a public, simplified rebuild of a personalization engine I built for production. The code is new, and the retailer and its data are synthetic.
 
-![One member's purchase history and recommendations](docs/member-page.png)
+![Repeat sales that went missing at a real shop](docs/member-page.png)
 
 ## Problem
 "Popular items" ignores what a member already does. The useful answers differ by intent: restock what runs out, add what goes with a recent purchase, step up from an entry-level item, or try something new. Some statistically strong suggestions are still wrong to show.
@@ -31,10 +31,31 @@ flowchart LR
 | Check | Result | Target |
 |---|---|---|
 | Planted replenishers whose item appears as buy-again (8,463) | 96.0% | at least 80% |
-| Planted upgrade journeys anticipated between the two purchases (1,800) | 91.1% | at least 60% |
-| Backtest hit rate@20, 56 days after 2026-10-03 | 40.7% (20,687 returning members) | popularity baseline: 37.6% |
+| Planted upgrade journeys the rules allow, anticipated between the two purchases (1,131) | 89.7% | at least 60% |
+| All planted upgrade journeys, including those withheld on purpose (1,800) | 56.3% | shown for honesty |
+| Backtest hit rate@20, 56 days after 2026-10-03 | 41.5% (20,687 returning members) | popularity baseline: 37.6% |
 
 Run: `python tools/run_pipelines.py next_purchase` (about 11 s, including the backtest), then optionally `python -m next_purchase.planted` for the planted-journey scores.
+
+## What the missing repeats are worth
+`real_opportunity.py` sizes them on [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (Daqing Chen, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), a real UK online gift shop. In the 364 days to 9 December 2011, among identified retail customers:
+
+| Step | Value |
+|---|---|
+| Repeat purchases due | £1.88M |
+| Came back on time (within 125% of the usual gap) | £825K |
+| Came back late, within a full extra gap | £251K |
+| The item was out of season or gone: everyone's purchases of it fell by more than half | £246K |
+| Too recent to tell | £127K |
+| **Missing** | **£428K, 7.2% of sales** |
+
+Of the 1,219 customers behind it whom we could follow for 90 more days, 82% shopped again.
+
+Two early versions of this number were wrong, and the fixes are the interesting part. Counting every overdue repeat included customers who came back late on their own. Counting everyone who stopped included people who had simply reached the end of a season.
+
+`opportunity.py` applies the same rules to the synthetic retailer, plus contact consent and online availability, and finds only $33K missing. Its generated shoppers are more loyal than real ones, so the page leads with the real shop and falls back to the demo figure if the dataset isn't bundled.
+
+Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. None of this shows how much a reminder would win back.
 
 ## Limits
 - Stock is only known on the as-of date, so the backtest ignores inventory and reconstructs online status from `offline_since`.

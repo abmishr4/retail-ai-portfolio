@@ -3,9 +3,12 @@ import json
 import pandas as pd
 from fastapi import APIRouter
 
+from .class_split import with_stock
 from .pipeline import OUT
+from .reorder import reorder
 
 router = APIRouter()
+router.get("/reorder")(reorder)
 
 
 def records(df):
@@ -49,4 +52,4 @@ def backtest(division: str):
 
 @router.get("/class-outlook")
 def outlook():
-    return records(pd.read_parquet(OUT / "class_next4wk.parquet"))
+    return records(with_stock(pd.read_parquet(OUT / "class_next4wk.parquet")))

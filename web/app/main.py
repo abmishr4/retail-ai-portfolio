@@ -8,12 +8,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 
 from retail_core import db
 
+from .guard import Guard
 from .registry import PRODUCTS
 
 log = logging.getLogger("hub")
@@ -34,8 +37,28 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Retail AI Portfolio", version="2.0.0", docs_url="/api/docs", redoc_url=None, lifespan=lifespan)
+class FreshFiles:
+    """Browsers check that pages, styles and scripts are current before reusing them. Otherwise a visitor who
+    came before an update can get new scripts with old styles. Unchanged files answer 304, so this costs little."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        async def tagged(message):
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message).setdefault("Cache-Control", "max-age=86400" if scope["path"].endswith(".webp") else "no-cache")
+            await send(message)
+        await self.app(scope, receive, tagged if scope["type"] == "http" else send)
+
+
+PUBLIC = bool(os.getenv("K_SERVICE"))   # set by Cloud Run; the API browser is for developers only
+app = FastAPI(title="Retail AI Portfolio", version="2.0.0", docs_url=None if PUBLIC else "/api/docs",
+              openapi_url=None if PUBLIC else "/openapi.json", redoc_url=None, lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(FreshFiles)
+# Added last, so it runs first. The pages are read once: restart the server after editing a page's script.
+app.add_middleware(Guard, pages=[WEB / "static" / "index.html", *(REPO / "products" / p.folder / p.package / "static" / "index.html" for p in PRODUCTS)])
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 
 
@@ -55,6 +78,12 @@ def _mount_products() -> None:
 
 
 _mount_products()
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(_, __):
+    """Say no without repeating the input back."""
+    return JSONResponse({"detail": "That request isn't valid."}, 422)
 
 
 @app.get("/health")  # Cloud Run reserves some paths ending in "z"
@@ -87,6 +116,7 @@ def meta():
                          "stats": {k: float(v) for k, v in stats.items()}})
 
 
+@app.head("/", include_in_schema=False)   # link previews and uptime checks ask for this
 @app.get("/", response_class=HTMLResponse)
 def landing():
     return FileResponse(WEB / "static" / "index.html")

@@ -4,7 +4,7 @@ Four SQL reports: a fiscal scorecard, items missing from the online store, short
 
 This is a public, simplified rebuild of scheduled reports I built for production. The code is new, and the retailer and its data are synthetic. Run `python tools/run_pipelines.py analytics_sql` and `python -m pytest products/retail-analytics-sql`. Open /analytics/ to inspect each report and its SQL.
 
-![Fiscal scorecard](docs/scorecard.png)
+![The findings at the top of the reports page](docs/scorecard.png)
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,10 @@ flowchart LR
     SQL --> DuckDB
     SQL --> Dashboard
 ```
+
+## What the page leads with
+
+Reports are read by busy people, so the page opens with three problems, sized in dollars from the same data: products that sell in stores but are missing online, the online category losing the most against last year, and the stores that can't find items they are asked to pick. Any store with fewer than 200 allocated units is left out, because its rate is mostly luck. The amounts cover different periods, so they are never added up.
 
 ## Reporting choices
 
@@ -36,5 +40,5 @@ flowchart LR
 |Enterprise sales|All ten period and vintage totals within zero cents|
 |Coverage and units|Matched TY and LY day counts, no negative units|
 
-The production systems scheduled daily refreshes into reporting tables for operations and executive dashboards. Here a manual run replaces local files. The current stock snapshot cannot reconstruct past assortment states. Store rankings have no minimum volume filter.
+The production systems scheduled daily refreshes into reporting tables for operations and executive dashboards. Here a manual run replaces local files. The current stock snapshot cannot reconstruct past assortment states. The full store ranking has no minimum volume filter; the takeaway does.
 

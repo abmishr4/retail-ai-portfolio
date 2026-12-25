@@ -28,3 +28,62 @@ def test_products_and_landing():
     html = client.get("/").text
     assert "Retail AI Portfolio" in html
     assert client.get("/static/css/theme.css").status_code == 200
+
+
+def test_home_figures_match_the_products():
+    """The home page shows figures as plain text, so they must agree with the published results."""
+    html = client.get("/").text
+    missing = client.get("/api/next-purchase/real").json()["retail"]["still_missing"]
+    gaps = sum(r["missed_sales"] for r in client.get("/api/analytics/assortment-gaps").json()["summary"])
+    basket = client.get("/api/also-bought/metrics").json()["basket"]["difference"]
+    after = client.get("/api/category-search/metrics").json()["after_search"]
+    at_risk = client.get("/api/demand-forecast/reorder").json()["risk"]
+    week = client.get("/api/fulfillment-forecast/staffing").json()["periods"][0]
+    more = week["hours"] / week["usual"] - 1
+    for text in (f"£{missing / 1e3:.0f}K", f"${gaps / 1e3:.0f}K", f"${basket:.2f}", f"{after['unnamed_searches'] / after['searches']:.0%}", f"${at_risk / 1e3:.0f}K", f"+{more:.0%}"):
+        assert f">{text}<" in html or f"{text}." in html, text
+
+
+def test_every_product_is_linked_without_javascript():
+    html = client.get("/").text
+    assert all(f'href="/{p["slug"]}/"' in html for p in client.get("/api/products").json())
+
+
+def test_the_calls_i_made_match_the_products():
+    html = client.get("/").text
+    real = client.get("/api/next-purchase/real").json()["retail"]
+    back = client.get("/api/next-purchase/metrics").json()["backtest"]
+    also = client.get("/api/also-bought/metrics").json()["holdout"]
+    for text in (f"£{(real['due_value'] - real['on_time']) / 1e6:.2f}M headline", f"{back['hit_rate_at_n']:.1%}<", f"list gets {back['popularity_baseline']:.1%}",
+                 f"{also['hit_rate_at_n']:.1%} of the time", f"list gets {also['bestseller_baseline']:.1%}"):
+        assert text in html, text
+    board = client.get("/api/demand-forecast/leaderboard").json()
+    error = {(r["division"], r["model"]): r["selection_wape"] for r in board}
+    single = {r["division"]: r["model"] for r in board if r["published"]}
+    wins = sum(m in ("boost", "forest") and error[d, m] < error[d, "stack"] for d, m in single.items())
+    assert f">{wins} of {len(single)}<" in html
+
+
+def test_every_product_type_has_a_picture():
+    from retail_core import db
+    script = client.get("/static/js/ui.js").text
+    listed = set(script.split('PHOTOS = new Set("')[1].split('"')[0].split())
+    types = {"-".join(c.lower().replace("&", "and").split()) for c in db.query("select distinct class_name from dim_product")["class_name"]}
+    assert listed == types
+    assert all(client.get(f"/static/img/products/{n}.webp").status_code == 200 for n in listed)
+
+
+def test_an_update_never_mixes_old_styles_with_new_scripts():
+    for path in ("/", "/also-bought/", "/static/css/theme.css", "/static/js/ui.js"):
+        r = client.get(path)
+        assert r.headers["cache-control"] == "no-cache", path
+        if path != "/":  # the home page is sent whole each time
+            assert client.get(path, headers={"If-None-Match": r.headers["etag"]}).status_code == 304, path
+    assert "max-age" in client.get("/static/img/products/grills.webp").headers["cache-control"]
+
+
+def test_the_site_does_not_link_to_the_code():
+    """The resume and GitHub point here. This site, on its own, doesn't point back."""
+    pages = ["/", "/static/js/ui.js", "/static/css/theme.css", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]
+    for page in pages:
+        assert "github" not in client.get(page).text.lower(), page

@@ -175,8 +175,12 @@ def build_stores(rng: np.random.Generator, n_stores: int, start: date, end: date
     dma_weights = rng.uniform(0.6, 1.6, len(DMAS))
     dma_idx = rng.choice(len(DMAS), size=n_stores, p=dma_weights / dma_weights.sum())
     dma_idx[: len(DMAS)] = np.arange(len(DMAS))  # every market gets at least one store
+    per_dma: dict[str, int] = {}
     for i in range(n_stores):
         dma, state, region = DMAS[dma_idx[i]]
+        k = per_dma[dma] = per_dma.get(dma, -1) + 1  # nth store in this market: keeps names unique
+        suffix = STORE_SUFFIXES[(int(dma_idx[i]) + k) % len(STORE_SUFFIXES)]
+        suffix += f" {k // len(STORE_SUFFIXES) + 1}" if k >= len(STORE_SUFFIXES) else ""
         open_date = start - timedelta(days=int(rng.integers(500, 6000)))
         close_date = None
         if i >= n_stores - 6:      # six new stores open during the history
@@ -185,7 +189,7 @@ def build_stores(rng: np.random.Generator, n_stores: int, start: date, end: date
             close_date = start + timedelta(days=int(rng.integers(400, span - 60)))
         rows.append({
             "store_id": 101 + i,
-            "store_name": f"{dma} {STORE_SUFFIXES[i % len(STORE_SUFFIXES)]}",
+            "store_name": f"{dma} {suffix}",
             "dma": dma, "state": state, "region": region,
             "dc_zone": "West" if region == "West" else "East",
             "size_tier": rng.choice(["small", "medium", "large"], p=[0.3, 0.45, 0.25]),

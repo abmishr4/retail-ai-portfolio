@@ -243,7 +243,7 @@ async function proof() {
   $("duel").innerHTML = bars([["Next Purchase", b.hit_rate_at_n, UI.fmt.pct(b.hit_rate_at_n), 1], ["Bestseller list", b.popularity_baseline, UI.fmt.pct(b.popularity_baseline)]], b.hit_rate_at_n);
   const k = m.blocked_by_reason, group = k.kids_no_history + k.womens_no_history + k.mens_no_history;
   $("rules-text").textContent = "Suggestions stopped by a business rule before anyone saw them.";
-  $("rules").innerHTML = bars([["Wrong department", group, UI.fmt.count(group)], ["Not for sale online", k.not_sellable, UI.fmt.count(k.not_sellable)], ["Just bought it", k.recently_bought || 0, UI.fmt.count(k.recently_bought || 0)]], Math.max(group, k.not_sellable));
+  $("rules").innerHTML = bars([["Wrong department", group, UI.fmt.count(group)], ["Already owns one", k.already_has_one || 0, UI.fmt.count(k.already_has_one)], ["Not for sale online", k.not_sellable, UI.fmt.count(k.not_sellable)]], Math.max(group, k.not_sellable, k.already_has_one || 0));
 }
 
 $("history-box").addEventListener("toggle", (e) => { if (e.target.open) drawTimeline(); });

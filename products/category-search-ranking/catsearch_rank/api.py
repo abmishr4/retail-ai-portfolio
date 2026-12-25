@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from .pipeline import load_config, out_dir
 from .routing import Router
+from .shop import Shop, load_ideas, load_products
 from .taxonomy import Taxonomy
 
 router = APIRouter()
@@ -28,6 +29,11 @@ def _taxonomy() -> Taxonomy:
 @lru_cache(maxsize=1)
 def _router() -> Router:
     return Router.load(_taxonomy(), load_config()["routing"])
+
+
+@lru_cache(maxsize=1)
+def _shop() -> Shop:
+    return Shop(_taxonomy(), _router(), load_products(), load_ideas())
 
 
 @router.get("/tree")
@@ -56,6 +62,11 @@ def tiles(category_id: int):
 @router.get("/search")
 def search(q: str = Query(..., min_length=1, max_length=80)):
     return _router().route(q)
+
+
+@router.get("/shop")
+def shop(q: str = Query(..., min_length=1, max_length=80)):
+    return _shop().search(q)
 
 
 @router.get("/search/examples")

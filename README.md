@@ -10,7 +10,7 @@ Seven retail AI products I built and ran in production, **rebuilt at demo scale*
 |---|---|---|
 | [Retail Analyst Agent](products/retail-analyst-agent) | Answers plain-English business questions with charts, drivers and the SQL behind them | Names all 3 planted causes of a sales decline |
 | [Also-Bought Recommendations](products/also-bought-recs) | Product-page recommendations from baskets, with a separate rules layer | Finds 100% of planted product pairs, but trails a bestseller list on later baskets (15.6% vs 17.1%) |
-| [Next-Purchase Recommendations](products/next-purchase-recs) | Buy-again, complement and upgrade ideas per customer, behind a safety gate | 40.7% hit rate vs 37.6% for bestsellers |
+| [Next-Purchase Recommendations](products/next-purchase-recs) | Buy-again, complement and upgrade ideas per customer, behind a safety gate | 41.5% hit rate vs 37.6% for bestsellers |
 | [Category & Search Ranking](products/category-search-ranking) | Ranks a browse taxonomy with shared categories and routes search terms | All 438 clear search terms routed correctly |
 | [Demand Forecasting](products/demand-forecasting) | Daily sales by division, split down to classes | Beats the seasonal baseline in 4 of 4 divisions, though XGBoost alone beats the stacked model |
 | [Fulfillment Forecasting](products/fulfillment-forecasting) | Units shipped per day at chain, region and store level | Chain error 6.9% vs 8.0% for the baseline |

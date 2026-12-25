@@ -31,8 +31,9 @@ flowchart LR
 | Check | Result | Target |
 |---|---|---|
 | Planted replenishers whose item appears as buy-again (8,463) | 96.0% | at least 80% |
-| Planted upgrade journeys anticipated between the two purchases (1,800) | 91.1% | at least 60% |
-| Backtest hit rate@20, 56 days after 2026-10-03 | 40.7% (20,687 returning members) | popularity baseline: 37.6% |
+| Planted upgrade journeys the rules allow, anticipated between the two purchases (1,131) | 89.7% | at least 60% |
+| All planted upgrade journeys, including those withheld on purpose (1,800) | 56.3% | shown for honesty |
+| Backtest hit rate@20, 56 days after 2026-10-03 | 41.5% (20,687 returning members) | popularity baseline: 37.6% |
 
 Run: `python tools/run_pipelines.py next_purchase` (about 11 s, including the backtest), then optionally `python -m next_purchase.planted` for the planted-journey scores.
 

@@ -40,7 +40,11 @@ def upgrade_cases(truth: list[dict]) -> pd.DataFrame:
 
 
 def upgrade_recall(cfg: dict, truth: list[dict], cutoffs: list[date]) -> dict:
-    """Replay the engine at `cutoffs`; each case is judged once, at the cutoff nearest its midpoint."""
+    """Replay the engine at `cutoffs`; each case is judged once, at the cutoff nearest its midpoint.
+
+    Some journeys are left alone on purpose: a second grill, or a step up days after buying. `upgrade_recall`
+    judges the journeys the rules allow; `upgrade_recall_all` keeps every journey, so the cost stays visible.
+    """
     cases = upgrade_cases(truth)
     cases["cutoff"] = None
     midpoint = cases["d0"] + (cases["d1"] - cases["d0"]) / 2
@@ -52,18 +56,21 @@ def upgrade_recall(cfg: dict, truth: list[dict], cutoffs: list[date]) -> dict:
         distance[inside] = (midpoint - ts).abs()[inside]
     product = db.query("select distinct style_id, class_name, tier from dim_product")
 
-    hits = total = 0
+    judged = []
     con = db.connect()
     for cutoff, group in cases.dropna(subset=["cutoff"]).groupby("cutoff"):
         graph = pairs.mine(con, cutoff, cfg["complement"]["min_co_count"])
         run = engine.score(cutoff, cfg, graph, customers=group["customer_id"].unique().tolist())
         up = run.recs[run.recs["intent"] == "upgrade"].merge(product, on="style_id")
-        found = group.merge(up[up["tier"] != "good"][["customer_id", "class_name"]].drop_duplicates(),
-                            on=["customer_id", "class_name"])
-        scored = group["customer_id"].isin(run.recs["customer_id"])
-        hits += len(found)
-        total += int(scored.sum())
-    return {"upgrade_recall": round(hits / total, 4), "upgrade_cases": total, "upgrade_threshold": 0.60}
+        found = up[up["tier"] != "good"][["customer_id", "class_name"]].drop_duplicates().assign(found=True)
+        scored = group[group["customer_id"].isin(run.recs["customer_id"])]
+        judged.append(scored.merge(found, on=["customer_id", "class_name"], how="left"))
+    all_cases = pd.concat(judged)
+    hit = all_cases["found"].eq(True)
+    waited = (pd.to_datetime(all_cases["cutoff"]) - all_cases["d0"]).dt.days >= cfg["upgrade"]["min_days"]
+    allowed = waited & ~all_cases["class_name"].isin(cfg["gate"]["one_is_enough"]["classes"])
+    return {"upgrade_recall": round(hit[allowed].mean(), 4), "upgrade_cases": int(allowed.sum()), "upgrade_threshold": 0.60,
+            "upgrade_recall_all": round(hit.mean(), 4), "upgrade_cases_all": len(all_cases)}
 
 
 def every_n_days(step: int, start: date = date(2023, 3, 15)) -> list[date]:

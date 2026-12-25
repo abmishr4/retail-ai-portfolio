@@ -16,6 +16,7 @@ complement:
   min_lift: 1.2
   min_co_count: 3
 upgrade:
+  min_days: 30               # let people use what they just bought first
   lookback_days: 365
   styles_per_class: 3
 discover:
@@ -24,6 +25,10 @@ discover:
   overall: 25
 gate:
   recent_days: 30            # do not re-suggest a durable item bought this recently
+  one_is_enough:             # a home needs one of these: owning one blocks the whole category for a while
+    days: 365
+    classes: [Grills, Patio Furniture, Patio Heaters, Small Appliances, Cookware, Coolers, Grill Accessories,
+              Garden Tools, Snow Tools, Patio Decor]
   sensitive_groups:          # only recommended to members who have bought from the group
     kids: [Kids Apparel, Kids Footwear]
     womens: [Womens Apparel, Womens Footwear]

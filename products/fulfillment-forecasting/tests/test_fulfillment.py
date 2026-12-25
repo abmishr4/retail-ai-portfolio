@@ -56,3 +56,21 @@ def test_staffing():
         rows = pd.DataFrame(period["stores"]).set_index("series_id")
         assert rows.extra.is_monotonic_decreasing
         np.testing.assert_allclose(rows.extra, extra[rows.index])
+
+        np.testing.assert_allclose(period["hours"], expected.sum())
+        np.testing.assert_allclose(period["change"], expected.sum() / (expected - extra).sum() - 1)
+    hours = daily.groupby("date").forecast.sum().head(28) / 30
+    np.testing.assert_allclose([r["hours"] for r in default["daily"]], hours)
+    assert default["peak"] == hours.idxmax().date().isoformat()
+    assert default["combined_error"] < default["store_error"]
+
+
+def test_same_region_spares():
+    from fulfillment_forecast.staffing import same_region_spares
+
+    plan = pd.DataFrame(
+        dict(region=["East", "West", "East", "East"], extra=[3, -5, -1, 0], store_name=["A", "B", "C", "D"])
+    )
+    assert [r["store_name"] for r in same_region_spares(plan)] == ["C"]
+    assert same_region_spares(plan.iloc[:2]) == []
+    assert same_region_spares(plan.assign(extra=1)) == []

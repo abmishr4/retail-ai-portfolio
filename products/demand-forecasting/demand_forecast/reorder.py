@@ -1,30 +1,61 @@
 import pandas as pd
 
+from retail_core import db
+
+from .class_split import with_stock
 from .pipeline import OUT
 
 
-def reorder():
-    weekly = pd.read_parquet(OUT / "class_weekly.parquet").sort_values("week_end")
-    weeks = weekly.week_end.nunique()
-    rows = []
-    for name, g in weekly.groupby("class_name"):
-        stock = g.on_hand_units.iloc[0] * g.aur.iloc[0]
-        cumulative = g.forecast.cumsum()
+def summarize(weekly):
+    rows, excluded = [], []
+    for name, g in weekly.sort_values("week_end").groupby("class_name"):
+        if g.week_end.nunique() != 8 or len(g) != 8:
+            raise ValueError(f"Incomplete eight-week forecast for {name}")
+        first = g.iloc[0]
+        cumulative = g.stock_units.cumsum()
+        total = cumulative.iloc[-1]
+        if total < 1:
+            excluded.append(name)
+            continue
+        stock = first.on_hand_units
         hit = g[cumulative >= stock]
-        supply = weeks * stock / cumulative.iloc[-1]
+        supply = 8 * stock / total
         end = None
         if not hit.empty:
             week = hit.iloc[0]
             end = week.week_end.date().isoformat()
-            supply = len(g) - len(hit) + 1 - (cumulative.loc[week.name] - stock) / week.forecast
+            supply = 9 - len(hit) - (cumulative.loc[week.name] - stock) / week.stock_units
         rows.append(
             dict(
                 class_name=name,
                 weeks_supply=float(supply),
                 week_end=end,
-                risk=float(max(0, cumulative.iloc[-1] - stock)),
+                on_hand_units=int(stock),
+                vendor_share=float(first.vendor_share),
+                risk=float(max(0, total - stock) * first.aur),
+                weekly_risk=float(max(0, total - first.weekly_units) * first.aur),
             )
         )
     rows.sort(key=lambda r: r["weeks_supply"])
-    exposed = [r for r in rows if r["week_end"]]
-    return dict(weeks=weeks, risk=sum(r["risk"] for r in exposed), classes=exposed or rows[:6])
+    return dict(
+        weeks=8,
+        risk=sum(r["risk"] for r in rows),
+        weekly_risk=sum(r["weekly_risk"] for r in rows),
+        count=sum(r["week_end"] is not None for r in rows),
+        classes=rows,
+        excluded=excluded,
+    )
+
+
+def reorder():
+    weekly = with_stock(pd.read_parquet(OUT / "class_weekly.parquet"))
+    check = db.query(
+        """select class_name,on_hand_units weekly_units
+        from fact_inventory_weekly join dim_class using(class_id)
+        where week_end=(select max(week_end) from fact_inventory_weekly where week_end<=?)""",
+        [db.as_of_date()],
+    )
+    weekly = weekly.merge(check, on="class_name", how="left", validate="many_to_one")
+    if weekly.weekly_units.isna().any():
+        raise ValueError("Incomplete weekly sensitivity data")
+    return summarize(weekly)

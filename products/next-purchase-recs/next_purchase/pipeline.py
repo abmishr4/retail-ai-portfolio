@@ -11,7 +11,7 @@ import yaml
 
 from retail_core import db
 
-from . import backtest, engine, pairs
+from . import backtest, engine, opportunity, pairs
 
 CONFIG_PATH = Path(__file__).with_name("config.yaml")
 
@@ -81,7 +81,7 @@ def run() -> None:
         "qa": checks,
     }
     publish(out_dir(), {"recs": recs, "blocked": live.blocked, "customers": live.customers},
-            {"metrics": metrics, "sample": sample_members(live)})
+            {"metrics": metrics, "sample": sample_members(live), "opportunity": opportunity.size(as_of, cfg["opportunity"])})
 
 
 def publish(target: Path, tables: dict[str, pd.DataFrame], documents: dict) -> None:

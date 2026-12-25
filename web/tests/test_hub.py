@@ -28,3 +28,21 @@ def test_products_and_landing():
     html = client.get("/").text
     assert "Retail AI Portfolio" in html
     assert client.get("/static/css/theme.css").status_code == 200
+
+
+def test_home_figures_match_the_products():
+    """The home page shows figures as plain text, so they must agree with the published results."""
+    html = client.get("/").text
+    won = client.get("/api/next-purchase/opportunity").json()["outcomes"]["winnable"]
+    gaps = sum(r["missed_sales"] for r in client.get("/api/analytics/assortment-gaps").json()["summary"])
+    pairs = client.get("/api/also-bought/metrics").json()["pairs_scored"]
+    routed = client.get("/api/category-search/metrics").json()["redirected_search_share"]
+    days = len(client.get("/api/demand-forecast/forecast/Footwear").json()["forecast"])
+    chain = next(r for r in client.get("/api/fulfillment-forecast/leaderboard").json() if r["level"] == "chain")
+    for text in (f"${won / 1e3:.0f}K", f"${gaps / 1e3:.0f}K", f"{pairs:,}", f"{routed:.1%}", f"{days} days", f"{chain['stack']:.1%}", f"{chain['naive']:.1%}"):
+        assert f">{text}<" in html or f"{text}." in html, text
+
+
+def test_every_product_is_linked_without_javascript():
+    html = client.get("/").text
+    assert all(f'href="/{p["slug"]}/"' in html for p in client.get("/api/products").json())

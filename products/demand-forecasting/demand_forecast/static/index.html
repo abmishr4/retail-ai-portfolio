@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demand Forecasting</title><link rel="stylesheet" href="/static/css/theme.css">
+<title>Demand Forecasting</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css">
 <style>.card{margin:1rem 0;overflow:auto}main.wrap{padding-top:30px;padding-bottom:56px}main h1{line-height:1.15}.card h2{font-size:1.12rem}.card p,.note{color:var(--text-2);font-size:.88rem}select{max-width:100%;padding:.55rem .7rem;border-radius:10px;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border)}.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:14px 0}.pill[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}.chart{min-width:0}</style>
 <div id="suite-nav" data-active="demand-forecast"></div><main class="wrap"><h1>Demand Forecasting</h1>
 <p class="muted">Daily sales by division for the next 120 days, stores and online together, then split down to merchandise classes for the next four weeks.</p><select id="division" aria-label="Division"></select>
@@ -8,7 +9,7 @@
 <section class="card"><h2>What the XGBoost model relies on</h2><div class="chart" id="bars"></div></section>
 <section class="card"><h2>Four-week class outlook</h2><p>Peak weeks exceed the trailing eight-week average by more than 25%.</p><div id="classes"></div></section>
 <p id="error" role="alert"></p></main>
-<script src="/static/js/ui.js"></script><script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="/static/js/ui.js"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/demand-forecast/'+p)

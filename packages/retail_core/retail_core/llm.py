@@ -1,22 +1,40 @@
-"""Optional Gemini client with rate limits and a deterministic fallback.
+"""Optional Gemini client: spending limits, cost tracking and a deterministic fallback.
 
-Every caller passes a `fallback` callable. If no key is configured, the
-budget is spent, or the call fails for any reason, the fallback result is
-returned and `used_llm` is False. The demos never depend on the LLM.
+Two ways to connect, both without a key in the code:
+- on Google Cloud, set GOOGLE_CLOUD_PROJECT and the service's own account is used (Vertex AI);
+- elsewhere, set GEMINI_API_KEY.
+
+`generate` never raises: if nothing is configured, a limit is reached or the call fails, the
+caller's fallback is used. `chat` is for agents that call tools; it raises `Unavailable` and
+the caller decides what to do. The demos never depend on the LLM.
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import logging
 import os
+import subprocess
 import threading
 import time
 from collections import defaultdict, deque
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 log = logging.getLogger(__name__)
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# US dollars per million tokens (input, output), checked 2026-12-25. Unknown models are priced high on purpose.
+PRICES = {"gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.8-flash": (1.50, 7.50)}
+UNKNOWN_PRICE = (2.00, 12.00)
+
+
+class Unavailable(Exception):
+    """No model can be used right now. `reason` is safe to log."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
 
 
 @dataclass
@@ -27,44 +45,125 @@ class LLMResult:
 
 
 class _Budget:
-    """Per-IP sliding-window limit plus a global daily cap."""
+    """Per-visitor hourly limit, a daily number of questions and a daily spend limit.
 
-    def __init__(self, per_ip_per_hour: int = 30, daily_cap: int = 800):
-        self.per_ip, self.cap = per_ip_per_hour, daily_cap
+    Kept in memory: the site runs as a single instance, and a restart only resets the day's count.
+    The Google Cloud spend cap is the hard stop.
+    """
+
+    def __init__(self, per_ip_per_hour: int = 30, daily_cap: int = 800, daily_usd: float = 0.50):
+        self.per_ip, self.cap, self.usd = per_ip_per_hour, daily_cap, daily_usd
         self.hits: dict[str, deque] = defaultdict(deque)
-        self.day, self.today = time.strftime("%Y-%m-%d"), 0
+        self.day, self.today, self.spent = "", 0, 0.0
         self.lock = threading.Lock()
+
+    def _roll(self) -> None:
+        day = time.strftime("%Y-%m-%d")
+        if day != self.day:
+            self.day, self.today, self.spent = day, 0, 0.0
+            self.hits.clear()
 
     def allow(self, ip: str) -> bool:
         with self.lock:
-            now = time.time()
-            d = time.strftime("%Y-%m-%d")
-            if d != self.day:
-                self.day, self.today = d, 0
-            q = self.hits[ip]
+            self._roll()
+            now, q = time.time(), self.hits[ip]
             while q and now - q[0] > 3600:
                 q.popleft()
-            if len(q) >= self.per_ip or self.today >= self.cap:
+            if len(q) >= self.per_ip or self.today >= self.cap or self.spent >= self.usd:
                 return False
             q.append(now)
             self.today += 1
             return True
 
+    def spend(self, usd: float) -> None:
+        with self.lock:
+            self._roll()
+            self.spent += usd
 
-BUDGET = _Budget(int(os.getenv("LLM_PER_IP_PER_HOUR", "30")), int(os.getenv("LLM_DAILY_CAP", "800")))
+    def left(self) -> bool:
+        with self.lock:
+            self._roll()
+            return self.spent < self.usd
+
+
+BUDGET = _Budget(int(os.getenv("LLM_PER_IP_PER_HOUR", "30")), int(os.getenv("LLM_DAILY_CAP", "800")),
+                 float(os.getenv("LLM_DAILY_USD", "0.50")))
 _client = None
+_client_lock = threading.Lock()
 
 
 def available() -> bool:
-    return bool(os.getenv("GEMINI_API_KEY"))
+    return bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_CLOUD_PROJECT"))
+
+
+def visitor(headers: Any, peer: str | None) -> str:
+    """The visitor's address. Cloud Run appends the real one last; anything before it can be forged."""
+    chain = [p.strip() for p in (headers.get("x-forwarded-for") or "").split(",") if p.strip()]
+    return chain[-1] if chain and os.getenv("K_SERVICE") else (peer or "unknown")
+
+
+def _developer_credentials(gcloud: str):
+    """For a developer's computer: borrow the signed-in gcloud account instead of storing a key."""
+    from google.oauth2.credentials import Credentials
+
+    def refresh(_request, scopes):
+        token = subprocess.run([gcloud, "auth", "print-access-token"], capture_output=True, text=True, check=True,
+                               timeout=60).stdout.strip()
+        return token, dt.datetime.now(dt.UTC).replace(tzinfo=None) + dt.timedelta(minutes=45)
+
+    token, expiry = refresh(None, None)
+    return Credentials(token=token, expiry=expiry, refresh_handler=refresh)
 
 
 def _get_client():
     global _client
-    if _client is None:
-        from google import genai
-        _client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    return _client
+    with _client_lock:
+        if _client is None:
+            from google import genai
+            project = os.getenv("GOOGLE_CLOUD_PROJECT")
+            if project:
+                gcloud = os.getenv("LLM_LOCAL_GCLOUD")
+                _client = genai.Client(vertexai=True, project=project, location=os.getenv("GOOGLE_CLOUD_LOCATION", "global"),
+                                       credentials=_developer_credentials(gcloud) if gcloud else None)
+            else:
+                _client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+        return _client
+
+
+def cost_usd(model: str, response: Any) -> float:
+    use = getattr(response, "usage_metadata", None)
+    if use is None:
+        return 0.0
+    price_in, price_out = PRICES.get(model, UNKNOWN_PRICE)
+    out = (use.candidates_token_count or 0) + (use.thoughts_token_count or 0)
+    return ((use.prompt_token_count or 0) * price_in + out * price_out) / 1e6
+
+
+def chat(contents: list, *, system: str, tools: list | None = None, model: str | None = None, schema: Any = None,
+         temperature: float = 0.0, timeout_s: float = 25.0, max_tokens: int = 1500) -> tuple[Any, float]:
+    """One model call for an agent loop. Returns (response, cost in dollars).
+
+    Call `BUDGET.allow(visitor)` once per question first; this only checks the day's spend.
+    """
+    if not available():
+        raise Unavailable("not_configured")
+    if not BUDGET.left():
+        raise Unavailable("daily_spend")
+    from google.genai import types
+    name = model or MODEL
+    cfg = types.GenerateContentConfig(
+        temperature=temperature, system_instruction=system, max_output_tokens=max_tokens, tools=tools,
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+        response_mime_type="application/json" if schema else None, response_schema=schema,
+        http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+    try:
+        response = _get_client().models.generate_content(model=name, contents=contents, config=cfg)
+    except Exception as e:
+        log.warning("model call failed: %s", e)
+        raise Unavailable(f"error:{type(e).__name__}") from e
+    usd = cost_usd(name, response)
+    BUDGET.spend(usd)
+    return response, usd
 
 
 def generate(prompt: str, fallback: Callable[[], Any], *, system: str = "", as_json: bool = False,
@@ -74,17 +173,17 @@ def generate(prompt: str, fallback: Callable[[], Any], *, system: str = "", as_j
     if not BUDGET.allow(ip):
         return LLMResult(fallback(), False, "rate_limited")
     try:
-        from google.genai import types
-        cfg = types.GenerateContentConfig(
-            temperature=temperature, system_instruction=system or None,
-            response_mime_type="application/json" if as_json else None,
-            http_options=types.HttpOptions(timeout=int(timeout_s * 1000)),
-        )
-        resp = _get_client().models.generate_content(model=MODEL, contents=prompt, config=cfg)
-        text = (resp.text or "").strip()
+        response, _ = chat([prompt], system=system or "You are a careful retail analyst.", temperature=temperature,
+                           timeout_s=timeout_s)
+        text = (response.text or "").strip()
         if not text:
             return LLMResult(fallback(), False, "empty")
-        return LLMResult(json.loads(text) if as_json else text, True)
-    except Exception as e:  # any failure -> deterministic path
+        if as_json:
+            text = text.removeprefix("```json").removeprefix("```").removesuffix("```")
+            return LLMResult(json.loads(text), True)
+        return LLMResult(text, True)
+    except Unavailable as e:
+        return LLMResult(fallback(), False, e.reason)
+    except Exception as e:  # any other failure -> deterministic path
         log.warning("LLM fallback: %s", e)
         return LLMResult(fallback(), False, f"error:{type(e).__name__}")

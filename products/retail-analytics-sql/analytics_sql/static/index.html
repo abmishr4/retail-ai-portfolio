@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retail Analytics Reports</title><link rel="stylesheet" href="/static/css/theme.css">
+<title>Retail Analytics Reports</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css">
 <style>.card{margin:1rem 0;overflow:auto}main.wrap{padding-top:30px;padding-bottom:56px}main h1{line-height:1.15}.card h2{font-size:1.12rem}.card p,.note{color:var(--text-2);font-size:.88rem}select{max-width:100%;padding:.55rem .7rem;border-radius:10px;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border)}.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:14px 0}.pill[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}.chart{min-width:0}</style>
 <div id="suite-nav" data-active="analytics"></div><main class="wrap"><h1>Retail Analytics Reports</h1>
 <p class="muted">Four scheduled SQL reports of the kind that sit behind executive and operations dashboards. Open any report's query to see how it works.</p>
@@ -7,7 +8,7 @@
 <details class="card" id="source"><summary style="cursor:pointer">View SQL</summary><pre style="overflow:auto;max-height:420px;background:#102238;color:#eef2ff;padding:1rem"><code id="sql"></code></pre></details>
 <div id="report" aria-live="polite"></div>
 <p id="error" role="alert"></p></main>
-<script src="/static/js/ui.js"></script><script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="/static/js/ui.js"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/analytics/'+p)
@@ -56,8 +57,7 @@ function picks(d){
   $('items').innerHTML=table([['sku_id','SKU'],...units,['inventory_short','Inventory missing',count],['ly_short_units','LY short',count]],d.items.filter(r=>String(r.store_id)===$('store').value))
  }
  $('store').onchange=refresh;refresh()
- UI.plot($('plot'),[{type:'bar',x:d.stores.map(r=>r.store_name),y:d.stores.map(r=>r.rate)}],{yaxis:{tickformat:'.0%'},xaxis:{type:'category',automargin:true}})
- $('plot').on('plotly_click',e=>{$('store').selectedIndex=e.points[0].pointNumber;refresh()})
+ UI.plot($('plot'),[{type:'bar',x:d.stores.map(r=>r.store_name),y:d.stores.map(r=>r.rate)}],{yaxis:{tickformat:'.0%'},xaxis:{type:'category',automargin:true}}).then(el=>el.on?.('plotly_click',e=>{$('store').selectedIndex=e.points[0].pointNumber;refresh()}))
 }
 function allocation(d){
  d=d.map(r=>({...r,fulfillment_type:FT[r.fulfillment_type]||r.fulfillment_type,week_end:r.week_end.slice(0,10)}))

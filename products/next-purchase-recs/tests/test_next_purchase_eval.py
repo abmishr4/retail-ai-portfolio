@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from next_purchase import engine, pipeline, planted
+from next_purchase import engine, opportunity, pipeline, planted
 from retail_core import db
 
 
@@ -91,3 +91,25 @@ def test_api(run_dir, recs):
     assert client.get(f"/recs/{cid}").json()["recs"]
     assert client.get("/metrics").json()["members"] > 0
     assert client.get("/customers/1").status_code == 404
+
+
+def test_opportunity_adds_up(run_dir):
+    o = json.loads((run_dir / "opportunity.json").read_text())
+    assert sum(o["outcomes"].values()) == pytest.approx(o["due_value"], abs=1)
+    assert sum(c["value"] for c in o["by_class"]) == pytest.approx(o["outcomes"]["winnable"], abs=1)
+    assert 0 < o["winnable_after_full_extra_cycle"] < o["outcomes"]["winnable"] < o["due_value"]
+
+
+def test_opportunity_never_counts_one_purchase_twice():
+    as_of, cfg = db.as_of_date(), pipeline.load_config()["opportunity"]
+    events = opportunity._year(as_of, cfg, cfg["grace_cycles"])
+    purchases = db.scalar("select count(*) from (select distinct customer_id, style_id, order_date "
+                          "from fact_order_lines where customer_id is not null)")
+    assert 0 < len(events) < purchases
+    assert set(events["outcome"]) <= set(opportunity.OUTCOMES)
+
+
+def test_personas_lead_with_the_behaviour_they_show(recs):
+    top = recs[recs["rank"] == 1].set_index("customer_id")["intent"]
+    for p in pipeline.load_config()["personas"]:
+        assert top[p["customer_id"]] == p["lead"], p

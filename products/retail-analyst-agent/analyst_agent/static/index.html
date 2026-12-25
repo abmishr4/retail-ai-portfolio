@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retail Analyst Agent</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css">
 <style>
   body { min-height: 100vh; display: flex; flex-direction: column; }
@@ -69,8 +68,6 @@
     <button class="btn" id="send">Ask</button></form>
   <p id="foot">Synthetic data</p>
 </div>
-
-<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 <script src="/static/js/ui.js"></script>
 <script>
 UI.init();
@@ -144,7 +141,7 @@ async function ask(text) {
       const card = document.createElement("div"); card.className = "card flat chart-card";
       card.innerHTML = `<div class="chart-title">${esc(e.title)}</div><div class="chart-sub">${esc(e.subtitle)}</div><div class="chart"></div>`;
       charts.append(card);
-      if (window.Plotly) drawChart(card.querySelector(".chart"), e); else card.querySelector(".chart").textContent = "The chart library did not load. The table has the same numbers.";
+      drawChart(card.querySelector(".chart"), e);
     },
     table(e) {
       on.rest?.();

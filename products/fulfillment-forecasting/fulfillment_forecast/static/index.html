@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fulfillment Forecasting</title><link rel="stylesheet" href="/static/css/theme.css">
+<title>Fulfillment Forecasting</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css">
 <style>.card{margin:1rem 0;overflow:auto}main.wrap{padding-top:30px;padding-bottom:56px}main h1{line-height:1.15}.card h2{font-size:1.12rem}.card p,.note{color:var(--text-2);font-size:.88rem}select{max-width:100%;padding:.55rem .7rem;border-radius:10px;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border)}.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:14px 0}.pill[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}.chart{min-width:0}</style>
 <div id="suite-nav" data-active="fulfillment-forecast"></div><main class="wrap"><h1>Fulfillment Forecasting</h1>
 <p class="muted">Units shipped per day for the next eight weeks, at chain, region and store level, for staffing and transport planning.</p>
@@ -8,7 +9,7 @@
 <section class="card"><h2>Stores by region</h2><p>Next eight weeks vs previous eight weeks. Select a store to inspect shipments.</p><div id="grid"></div></section>
 <section class="card"><h2>New stores</h2><p>Stores under a year old use a regional profile adjusted for size and time since opening.</p><p id="new"></p></section>
 <p id="error" role="alert"></p></main>
-<script src="/static/js/ui.js"></script><script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="/static/js/ui.js"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/fulfillment-forecast/'+p)

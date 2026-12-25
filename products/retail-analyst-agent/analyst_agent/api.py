@@ -62,7 +62,7 @@ def suggestions():
 @router.post("/ask")
 def ask(body: Ask, request: Request):
     sid = body.session_id or uuid.uuid4().hex
-    ip = request.client.host if request.client else "unknown"
+    ip = llm.visitor(request.headers, request.client.host if request.client else None)
 
     def stream():
         try:

@@ -35,7 +35,7 @@ Run: `python tools/run_pipelines.py next_purchase` (about 11 s, including the ba
 ## Limits
 - Stock is only known on the as-of date, so the backtest ignores inventory and reconstructs online status from `offline_since`.
 - Blend weights and quotas are hand set, not learned.
-- The backtest counts any purchase of a recommended style. It cannot say the recommendation caused it, and much of the lift over the baseline comes from replenishment, which members would likely do anyway.
+- The backtest counts any purchase of a recommended style. It cannot say the recommendation caused it, and buy-again is the largest single source of hits, which members might well have bought anyway.
 - The planted journeys are cleaner than real behaviour, so those two scores are upper bounds.
 - The gate uses department groups only; a real one would be broader and owned with legal and merchandising.
 

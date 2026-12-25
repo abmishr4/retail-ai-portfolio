@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Category and Search Ranking</title>
+<link rel="stylesheet" href="/static/css/theme.css">
+<style>
+  [hidden] { display: none !important; }
+  .tabs { display: flex; gap: 8px; margin: 18px 0; flex-wrap: wrap; }
+  .pill.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .split { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 800px) { .split { grid-template-columns: minmax(0, 1fr); } #tree { max-height: 320px; } }
+  #tree { max-height: 75vh; overflow: auto; padding: 10px; }
+  #tree ul { list-style: none; margin: 0; padding-left: 16px; }
+  #tree > ul { padding-left: 0; }
+  .node { display: flex; align-items: center; gap: 6px; }
+  .node button.name { flex: 1; text-align: left; background: none; border: 0; color: var(--text); font: inherit; font-size: .88rem; padding: 4px 8px; border-radius: 7px; cursor: pointer; }
+  .node button.name:hover { background: var(--surface-2); }
+  .node button.name.on { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+  .toggle { width: 20px; border: 0; background: none; color: var(--text-3); cursor: pointer; font: inherit; }
+  .multi { font-size: .68rem; }
+  .tiles-list { display: flex; flex-direction: column; gap: 10px; }
+  .ctile { padding: 14px 16px; }
+  .stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); margin: 8px 0; }
+  .stack i { display: block; height: 100%; }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+  .share { height: 8px; border-radius: 4px; background: var(--accent); }
+  .finder { display: flex; gap: 10px; }
+</style>
+</head>
+<body>
+<div id="suite-nav" data-active="category-search"></div>
+<main class="wrap">
+  <section>
+    <h1>Category and Search Ranking</h1>
+    <p class="muted">Orders the tiles on every browse page of a taxonomy where categories have several parents, and routes search terms, typos and model numbers to a landing page with a graded confidence.</p>
+    <div class="tabs"><button class="pill on" data-tab="browse">Browse ranking</button><button class="pill" data-tab="search">Search routing</button><button class="pill" data-tab="qa">QA and audit</button></div>
+
+    <div id="tab-browse" class="split">
+      <div id="tree" class="card"><div class="skeleton" style="height:200px"></div></div>
+      <div id="page"></div>
+    </div>
+
+    <div id="tab-search" hidden>
+      <form class="finder" id="finder"><input id="q" class="input" placeholder="Try a product, a typo or a model number" aria-label="Search term" autocomplete="off"><button class="btn">Route</button></form>
+      <div class="row" id="examples" style="margin:12px 0"></div>
+      <div id="result"></div>
+    </div>
+
+    <div id="tab-qa" hidden></div>
+  </section>
+</main>
+<script src="/static/js/ui.js"></script>
+<script>
+UI.init();
+const API = "/api/category-search";
+const $ = (id) => document.getElementById(id);
+const SIGNALS = { sales: ["Sales", "--c1"], orders: ["Orders", "--c2"], visits: ["Page visits", "--c3"], ctr: ["Click-through", "--c4"], momentum: ["Momentum", "--c5"] };
+const TONE = { redirect: "pos", suggest: "warn", no_action: "" };
+let tree, nodes, open = new Set(), selected;
+
+function treeHtml(id, path) {
+  const n = nodes.get(id), kids = tree.children[id] || [], key = `${path}/${id}`;
+  const expanded = open.has(key);
+  return `<li><div class="node">${kids.length ? `<button class="toggle" data-toggle="${key}" aria-label="Expand" aria-expanded="${expanded}">${expanded ? "▾" : "▸"}</button>` : `<span class="toggle"></span>`}
+    <button class="name ${id === selected ? "on" : ""}" data-node="${id}" data-key="${key}">${UI.esc(n.title)}</button>
+    ${n.parents.length > 1 ? `<span class="badge warn multi" title="Listed under ${UI.esc(n.parents.join(" and "))}">${n.parents.length} parents</span>` : ""}</div>
+    ${expanded && kids.length ? `<ul>${kids.map((k) => treeHtml(k.id, key)).join("")}</ul>` : ""}</li>`;
+}
+const drawTree = () => { $("tree").innerHTML = `<ul>${tree.roots.map((r) => treeHtml(r, "")).join("")}</ul>`; };
+
+async function showPage(id) {
+  selected = id; drawTree();
+  const d = await UI.api(`${API}/tiles/${id}`);
+  const legend = Object.values(SIGNALS).map(([label, c]) => `<span class="key small muted"><i style="background:var(${c})"></i>${label}</span>`).join("");
+  const n = nodes.get(id);
+  $("page").innerHTML = `<div class="card" style="margin-bottom:12px"><h2>${UI.esc(d.title)}</h2>
+    <div class="small faint mono">${UI.esc(d.url_path)}</div>
+    ${d.tiles.length ? `<p class="small muted" style="margin:8px 0">${d.tiles.length} tiles over ${d.unique_leaves} unique leaf categories. Bar segments add up to the score.</p><div class="row">${legend}</div>`
+      : `<p class="muted" style="margin-top:8px">A leaf category: it lists products and has no tiles to rank.${n.parents.length > 1 ? ` It appears under ${UI.esc(n.parents.join(" and "))}.` : ""}</p>`}</div>
+    <div class="tiles-list">${d.tiles.map((t) => `<div class="card ctile fade-in">
+      <div class="row"><span class="badge accent">#${t.rank}</span><strong>${UI.esc(t.title)}</strong><span style="flex:1"></span><span class="mono">${t.score.toFixed(3)}</span></div>
+      <div class="stack">${Object.entries(t.contributions).map(([k, v]) => `<i style="width:${v * 100}%;background:var(${SIGNALS[k][1]})" title="${SIGNALS[k][0]}: ${v.toFixed(3)}"></i>`).join("")}</div>
+      <div class="row small muted"><span>${UI.fmt.money(t.signals.sales)} online sales</span><span>${UI.fmt.count(t.signals.orders)} orders</span><span>${UI.fmt.count(t.signals.visits)} visits</span><span>${UI.fmt.pct(t.signals.ctr)} CTR</span><span class="${UI.deltaClass(t.signals.momentum)}">${UI.fmt.change(t.signals.momentum)} vs prior 13 weeks</span></div></div>`).join("")}</div>`;
+}
+
+async function route(q) {
+  $("q").value = q;
+  const d = await UI.api(`${API}/search?q=${encodeURIComponent(q)}`);
+  const dest = d.destination;
+  $("result").innerHTML = `<div class="card fade-in"><div class="row"><h2 style="margin:0">${dest ? UI.esc(dest.title) : "No destination"}</h2>
+    <span class="badge ${TONE[d.label]}">${d.label.replace("_", " ")}</span></div>
+    <p class="small faint mono">${dest ? UI.esc(dest.url_path) : "Show ordinary search results"}</p>` +
+    UI.tiles([{ label: "Confidence", value: UI.fmt.pct(d.confidence, 0), sub: "redirect at 60%, suggest at 35%" }, { label: "Evidence", value: d.method }]) +
+    (d.distribution.length ? `<h3 style="margin-top:18px">Where the evidence points</h3>${d.distribution.map((x) => `
+      <div style="margin:10px 0"><div class="row small"><span>${UI.esc(x.title)}</span><span style="flex:1"></span><span>${UI.fmt.pct(x.share)}</span></div>
+      <div class="share" style="width:${Math.max(1, x.share * 100)}%"></div></div>`).join("")}` : "") + `</div>`;
+}
+
+async function loadExamples() {
+  const terms = await UI.api(`${API}/search/examples`);
+  $("examples").innerHTML = terms.map((t) => `<button class="pill" data-q="${UI.esc(t)}">${UI.esc(t)}</button>`).join("");
+  await route(terms[0]);
+}
+
+async function qa() {
+  const m = await UI.api(`${API}/metrics`);
+  const p = m.planted;
+  $("tab-qa").innerHTML = UI.tiles([
+    { label: "Categories", value: String(m.categories), sub: `${m.multi_parent_categories} with several parents` },
+    { label: "Search terms", value: UI.fmt.count(m.search_terms), sub: `${m.labels.redirect} redirect · ${m.labels.suggest} suggest · ${m.labels.no_action} no action` },
+    { label: "Searches redirected", value: UI.fmt.pct(m.redirected_search_share), sub: "weighted by volume" },
+    ...(p ? [{ label: "Top-1 routing accuracy", value: UI.fmt.pct(p.top1_accuracy), sub: `${p.terms} unambiguous terms, target ≥ ${UI.fmt.pct(p.accuracy_threshold, 0)}` }] : []),
+  ]) + `<div class="card" style="margin-top:18px"><h3>Publish gates</h3><div class="row">${Object.entries(m.qa).map(([k, ok]) => `<span class="badge ${ok ? "pos" : "neg"}">${ok ? "✓" : "✗"} ${UI.esc(k.replaceAll("_", " "))}</span>`).join("")}</div>
+    <p class="small muted" style="margin:12px 0 0">Warnings: ${m.warnings.tied_scores} tied scores, ${m.warnings.stale_categories.length} categories without traffic.</p></div>
+    <div class="card" style="margin-top:18px"><h3>Ranking audit</h3><p class="small muted">${m.audit.method === "llm" ? "Reviewed by a language model." : "Rule-based review (no language model key configured)."} Flags are advisory and never reorder tiles.</p>
+    ${m.audit.flags.length ? UI.table([{ key: "page", label: "Page" }, { key: "category", label: "Category" }, { key: "issue", label: "Question for the merchandiser" }], m.audit.flags) : `<p class="muted">No anomalies flagged.</p>`}
+    <p class="small faint" style="margin:12px 0 0">Run ${UI.esc(m.run_id)} · as of ${UI.esc(m.as_of_date)}</p></div>`;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-toggle]"), n = e.target.closest("[data-node]"), q = e.target.closest("[data-q]");
+  if (t) { open.has(t.dataset.toggle) ? open.delete(t.dataset.toggle) : open.add(t.dataset.toggle); drawTree(); }
+  if (n) { open.add(n.dataset.key); showPage(Number(n.dataset.node)); }
+  if (q) route(q.dataset.q);
+});
+document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
+  for (const name of ["browse", "search", "qa"]) $(`tab-${name}`).hidden = b.dataset.tab !== name;
+  if (b.dataset.tab === "qa") qa();
+  if (b.dataset.tab === "search" && !$("examples").innerHTML) loadExamples();
+}));
+$("finder").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value.trim(); if (v) route(v); });
+
+(async () => {
+  try {
+    tree = await UI.api(`${API}/tree`);
+    nodes = new Map(tree.nodes.map((n) => [n.id, n]));
+    tree.roots.forEach((r) => open.add(`/${r}`));
+    await showPage(tree.roots[0]);
+  } catch (e) { $("tree").innerHTML = `<div class="callout warn">${UI.esc(e.message)}</div>`; }
+})();
+</script>
+</body>
+</html>

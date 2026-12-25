@@ -1,0 +1,25 @@
+ranking:
+  window_weeks: 13            # current window; compared with the window before it
+  weights: {sales: 0.35, orders: 0.20, visits: 0.20, ctr: 0.10, momentum: 0.15}
+  momentum_cap: 0.5           # growth beyond +/-50% earns nothing extra
+routing:
+  order_weight: 5             # one order after a search says as much as five clicks
+  volume_prior: 20            # clicks needed before the top share is half trusted
+  min_clicks: 40              # below this, text matching is consulted as well
+  redirect_at: 0.6
+  suggest_at: 0.35
+  fuzzy_cutoff: 0.72          # minimum string similarity to count as a match
+  fuzzy_trust: 0.8            # a text match is weaker evidence than behaviour
+audit:
+  top_n: 5
+  declining_momentum: -0.25
+  thin_traffic_ratio: 0.2     # top tile with under this share of its best sibling's visits
+  # Months in which each season profile is in demand.
+  season_months:
+    summer: [4, 5, 6, 7, 8]
+    winter: [10, 11, 12, 1, 2]
+    spring: [2, 3, 4, 5]
+    bts: [7, 8, 9]
+    holiday: [10, 11, 12]
+lock:
+  stale_after_minutes: 60

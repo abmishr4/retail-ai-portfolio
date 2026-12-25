@@ -1,0 +1,19 @@
+"""Reason codes graded by the evidence actually behind a row: never claim more than the data shows."""
+from __future__ import annotations
+
+from .rules import Candidate
+
+
+def reason_for(c: Candidate, anchor: dict, item: dict, cfg: dict) -> str:
+    if c.strategy == "co_purchase":
+        if c.co_count >= cfg["frequent_min_orders"]:
+            text = f"Frequently bought together, {c.co_count} orders"
+        elif c.co_count >= cfg["often_min_orders"]:
+            text = f"Often bought with this item, {c.co_count} orders"
+        else:
+            text = f"Also bought together in {c.co_count} orders"
+    elif c.strategy == "class_affinity":
+        text = f"Popular {item['class_name']}, a category often bought with {anchor['class_name']}"
+    else:
+        text = f"{item['class_name']} bestseller"
+    return text + (" (above the usual price range)" if c.price_relaxed else "")

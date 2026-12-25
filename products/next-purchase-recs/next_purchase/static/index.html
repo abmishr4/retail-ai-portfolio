@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next-Purchase Recommendations</title>
+<link rel="stylesheet" href="/static/css/theme.css">
+<style>
+  [hidden] { display: none !important; }
+  .finder { display: flex; gap: 10px; }
+  .finder .input { max-width: 260px; }
+  .picks { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .tabs { display: flex; gap: 8px; margin: 18px 0; }
+  .pill.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .intent { margin-top: 24px; }
+  .recs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .rec { padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .stack { display: flex; flex-direction: column; gap: 18px; }
+  #timeline { min-height: 260px; }
+</style>
+</head>
+<body>
+<div id="suite-nav" data-active="next-purchase"></div>
+<main class="wrap">
+  <section>
+    <h1>Next-Purchase Recommendations</h1>
+    <p class="muted">What each loyalty member is likely to want next: replenishment timed to their own cadence, companions to recent purchases, step-ups and discovery. Every slate passes a safety gate.</p>
+    <form class="finder" id="finder"><input id="cid" class="input" inputmode="numeric" placeholder="Member ID, e.g. 1000123" aria-label="Member ID"><button class="btn">Show</button></form>
+    <div class="picks" id="picks"></div>
+    <div class="tabs"><button class="pill on" data-tab="member">Member</button><button class="pill" data-tab="metrics">Backtest and metrics</button></div>
+
+    <div id="tab-member" class="stack">
+      <div id="profile" class="card"><div class="skeleton" style="height:80px"></div></div>
+      <div class="card chart-card"><div class="chart-title">Purchase timeline</div><div class="chart-sub">Last two years; bubble size is spend</div><div id="timeline" class="chart"></div></div>
+      <div id="recs"></div>
+      <div class="card"><h3>Safety gate</h3><p class="muted small" id="gate-note"></p><div id="blocked"></div></div>
+    </div>
+    <div id="tab-metrics" hidden></div>
+  </section>
+</main>
+<script src="/static/js/ui.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+UI.init();
+const API = "/api/next-purchase";
+const $ = (id) => document.getElementById(id);
+const INTENT = { buy_again: ["Buy again", "pos"], complement: ["Goes with your purchases", "accent"], upgrade: ["Step up", "warn"], discover: ["Discover", ""] };
+const day = (s) => new Date(s + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+let timeline = [];
+
+function drawTimeline() {
+  const divisions = [...new Set(timeline.map((t) => t.division_name))].sort();
+  const max = Math.max(...timeline.map((t) => t.sales), 1);
+  const traces = divisions.map((d) => {
+    const rows = timeline.filter((t) => t.division_name === d);
+    return { type: "scatter", mode: "markers", name: d, x: rows.map((r) => r.date), y: rows.map((r) => r.class_name),
+             marker: { size: rows.map((r) => 8 + 18 * Math.sqrt(r.sales / max)), opacity: .8 },
+             text: rows.map((r) => `${UI.esc(r.style_name)}<br>${r.units} unit(s), ${r.sales_text}`), hovertemplate: "%{x}<br>%{text}<extra></extra>" };
+  });
+  const classes = new Set(timeline.map((t) => t.class_name)).size;
+  $("timeline").style.height = `${Math.max(260, classes * 16 + 90)}px`;
+  UI.plot($("timeline"), traces, { hovermode: "closest", margin: { l: 120, r: 10, t: 30, b: 40 }, legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom" }, yaxis: { automargin: true } });
+}
+
+async function show(id) {
+  document.querySelectorAll("#picks .pill").forEach((p) => p.classList.toggle("on", p.dataset.id == id));
+  try {
+    const [c, r] = await Promise.all([UI.api(`${API}/customers/${id}`), UI.api(`${API}/recs/${id}`)]);
+    const p = c.profile;
+    history.replaceState(null, "", `?member=${id}`);
+    $("profile").innerHTML = `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Member ${p.customer_id}</h2>
+      <span class="badge accent">${UI.esc(p.loyalty_tier)}</span><span class="badge">${UI.esc(p.region)}</span></div>` +
+      UI.tiles([
+        { label: "Recency", value: `${p.recency_days} d`, sub: "since last purchase" },
+        { label: "Frequency", value: String(p.frequency), sub: "purchase days, 12 months" },
+        { label: "Monetary", value: p.monetary_text, sub: "spend, 12 months" },
+        { label: "Top division", value: p.preferred_divisions[0].division, sub: p.preferred_divisions.slice(0, 3).map((d) => `${d.division} ${UI.fmt.pct(d.share, 0)}`).join(" · ") },
+      ]);
+    timeline = c.timeline; drawTimeline();
+    $("recs").innerHTML = Object.entries(INTENT).map(([key, [label, tone]]) => {
+      const rows = r.recs.filter((x) => x.intent === key);
+      if (!rows.length) return "";
+      return `<div class="intent"><h2>${label} <span class="faint small">${rows.length}</span></h2><div class="recs">${rows.map((x) => `
+        <div class="card rec fade-in"><div class="row"><span class="badge ${tone}">#${x.rank}</span><span class="badge">${UI.esc(x.class_name)}</span>
+        ${x.due_date ? `<span class="badge ${x.due_date <= c.as_of_date ? "warn" : "pos"}">${x.due_date <= c.as_of_date ? "Due since" : "Due"} ${day(x.due_date)}</span>` : ""}</div>
+        <strong>${UI.esc(x.name)}</strong><div class="small muted">${UI.esc(x.brand)} · ${UI.esc(x.price_text)} · ${UI.esc(x.tier)}</div>
+        <div class="small">${UI.esc(x.reason)}</div></div>`).join("")}</div></div>`;
+    }).join("");
+    $("gate-note").textContent = `Strong candidates that were withheld from this member (highest scoring first). A further ${r.not_sellable_count} were dropped because they are not available online right now.`;
+    $("blocked").innerHTML = r.blocked.length ? UI.table([
+      { key: "name", label: "Candidate" }, { key: "class_name", label: "Category" },
+      { key: "intent", label: "Intent", fmt: (v) => INTENT[v][0] }, { key: "blocked_label", label: "Withheld because" },
+    ], r.blocked, { maxHeight: 340 }) : `<p class="muted">Nothing else was withheld.</p>`;
+  } catch (e) {
+    $("profile").innerHTML = `<div class="callout warn">${e.message.startsWith("404") ? "No active member with that ID. Try one of the examples above." : UI.esc(e.message)}</div>`;
+    $("recs").innerHTML = $("blocked").innerHTML = $("timeline").innerHTML = $("gate-note").textContent = "";
+  }
+}
+
+async function metrics() {
+  const m = await UI.api(`${API}/metrics`);
+  const b = m.backtest, p = m.planted;
+  $("tab-metrics").innerHTML = UI.tiles([
+    { label: "Hit rate@20", value: UI.fmt.pct(b.hit_rate_at_n), sub: `popularity list: ${UI.fmt.pct(b.popularity_baseline)}` },
+    { label: "Members scored", value: UI.fmt.count(m.members), sub: "active in 365 days" },
+    { label: "Returned in window", value: UI.fmt.count(b.members_who_returned), sub: `${b.horizon_days} days after ${b.cutoff}` },
+    ...(p ? [{ label: "Replenishment found", value: UI.fmt.pct(p.replenishment_recall), sub: `target ≥ ${UI.fmt.pct(p.replenishment_threshold, 0)}` },
+             { label: "Upgrades anticipated", value: UI.fmt.pct(p.upgrade_recall), sub: `target ≥ ${UI.fmt.pct(p.upgrade_threshold, 0)}` }] : []),
+  ]) + `<div class="callout" style="margin:16px 0">The backtest rebuilds features and the pair graph using only data up to ${UI.esc(b.cutoff)}, then checks whether each returning member bought any of their 20 recommendations. The baseline gives everyone the same 20 bestsellers.</div>
+  <div class="grid cols-2"><div class="card chart-card"><div class="chart-title">Slots by intent</div><div id="mix" class="chart"></div></div>
+  <div class="card chart-card"><div class="chart-title">Gate blocks by reason</div><div id="gates" class="chart"></div></div></div>
+  <p class="small faint" style="margin-top:14px">Run ${UI.esc(m.run_id)} · as of ${UI.esc(m.as_of_date)} · pair graph: ${UI.esc(m.pair_graph)}</p>`;
+  const bar = (el, obj, label) => {
+    const e = Object.entries(obj).sort((a, b) => a[1] - b[1]);
+    UI.plot(el, [{ type: "bar", orientation: "h", x: e.map((v) => v[1]), y: e.map((v) => label(v[0])) }], { margin: { l: 130, r: 16, t: 10, b: 40 }, hovermode: "closest", yaxis: { automargin: true } });
+  };
+  bar("mix", m.intent_mix, (k) => INTENT[k][0]);
+  bar("gates", m.blocked_by_reason, (k) => k.replaceAll("_", " "));
+}
+
+document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
+  $("tab-member").hidden = b.dataset.tab !== "member";
+  $("tab-metrics").hidden = b.dataset.tab !== "metrics";
+  if (b.dataset.tab === "metrics") metrics(); else if (timeline.length) drawTimeline();
+}));
+$("finder").addEventListener("submit", (e) => { e.preventDefault(); const v = $("cid").value.trim(); if (/^\d+$/.test(v)) show(v); });
+
+(async () => {
+  try {
+    const picks = await UI.api(`${API}/customers/sample`);
+    $("picks").innerHTML = picks.map((p) => `<button class="pill" data-id="${p.customer_id}">${UI.esc(p.label)} · ${p.customer_id}</button>`).join("");
+    $("picks").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) show(b.dataset.id); });
+    await show(new URLSearchParams(location.search).get("member") || picks[0].customer_id);
+  } catch (e) { $("profile").innerHTML = `<div class="callout warn">${UI.esc(e.message)}</div>`; }
+})();
+</script>
+</body>
+</html>

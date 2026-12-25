@@ -4,8 +4,10 @@ import pandas as pd
 from fastapi import APIRouter
 
 from .pipeline import OUT
+from .staffing import staffing
 
 router = APIRouter()
+router.get("/staffing")(staffing)
 
 
 def records(df):

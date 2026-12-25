@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About the data · Retail AI Portfolio</title>
+<link rel="stylesheet" href="/static/css/theme.css">
+</head>
+<body>
+<div id="suite-nav" data-active="about-data"></div>
+<main class="wrap" style="max-width:760px;padding-block:48px;line-height:1.65">
+  <h1>About the data</h1>
+  <p>Every demo uses the same fictional business. Its stores, products, prices, customers and orders are invented. The photos are AI-generated and show the product type, not the exact item.</p>
+  <section class="card" style="margin-block:24px">
+    <h2>How the shop works</h2>
+    <p>A program builds a catalog, stores and shoppers. It simulates purchases over time, taking seasons and promotions into account. It also generates stock records, shipments and website visits. A fixed starting value for the random choices makes the simulation repeatable.</p>
+    <h2>What was put there on purpose?</h2>
+    <p>Some shoppers regularly buy the same item. Others buy pairs of products together. A cold snap boosts demand for boots and outerwear. Some items sell in stores but disappear from the website.</p>
+    <p>The generator records these patterns separately so tests can check which ones the models find.</p>
+  </section>
+  <h2>What is real?</h2>
+  <p>The code, models and tests run on the sample records. When live AI is enabled, it can answer new Analyst questions about those records. The Analyst can also use saved answers or built-in rules.</p>
+  <h2>What can the results tell us?</h2>
+  <p>We can check forecasts against later sample sales. We cannot tell how accurate they would be at another shop, or whether a recommendation caused a purchase. Sales at risk are estimates. A reorder might save only part of that amount.</p>
+  <a href="/">Back to the portfolio</a>
+</main>
+<script src="/static/js/ui.js"></script>
+<script>UI.init();</script>
+</body>
+</html>

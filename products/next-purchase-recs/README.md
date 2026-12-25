@@ -4,7 +4,6 @@ A batch engine that gives every active loyalty member a ranked, deduplicated sla
 
 This is a public, simplified rebuild of a personalization engine I built for production. The code is new, and the retailer and its data are synthetic.
 
-![Repeat sales that went missing at a real shop](docs/member-page.png)
 
 ## Problem
 "Popular items" ignores what a member already does. The useful answers differ by intent: restock what runs out, add what goes with a recent purchase, step up from an entry-level item, or try something new. Some statistically strong suggestions are still wrong to show.
@@ -38,7 +37,10 @@ flowchart LR
 Run: `python tools/run_pipelines.py next_purchase` (about 11 s, including the backtest), then optionally `python -m next_purchase.planted` for the planted-journey scores.
 
 ## What the missing repeats are worth
-`real_opportunity.py` sizes them on [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (Daqing Chen, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), a real UK online gift shop. In the 364 days to 9 December 2011, among identified retail customers:
+The page uses `opportunity.py` on the invented retailer. After checking for similar purchases, contact consent and online availability, it estimates $32,788.69 in missing repeats over 364 days. This is not a forecast of recoverable revenue.
+
+## Separate check of the method on real orders
+`real_opportunity.py` checks the timing and season rules on [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (Daqing Chen, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), a real UK online gift shop. In the 364 days to 9 December 2011, among identified retail customers:
 
 | Step | Value |
 |---|---|
@@ -53,7 +55,6 @@ Of the 1,219 customers behind it whom we could follow for 90 more days, 82% shop
 
 Two early versions of this number were wrong, and the fixes are the interesting part. Counting every overdue repeat included customers who came back late on their own. Counting everyone who stopped included people who had simply reached the end of a season.
 
-`opportunity.py` applies the same rules to the synthetic retailer, plus contact consent and online availability, and finds only $33K missing. Its generated shoppers are more loyal than real ones, so the page leads with the real shop and falls back to the demo figure if the dataset isn't bundled.
 
 Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. None of this shows how much a reminder would win back.
 

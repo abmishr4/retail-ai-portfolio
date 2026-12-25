@@ -64,8 +64,8 @@ COST_RATIO = {"Apparel": 0.46, "Footwear": 0.52, "Home & Kitchen": 0.55, "Outdoo
 BRANDS = {
     "Apparel": ["Larkspur Lane", "Northvale", "Juniper Row", "Saltmarsh"],
     "Footwear": ["Stridewell", "Pebblestep", "Ridgeway Works", "Bounce Lab"],
-    "Home & Kitchen": ["Hearthfield", "Linenwood", "Kettle & Crumb", "Brightnest"],
-    "Outdoor & Garden": ["Emberline", "Greenhollow", "Patio Haus", "Frostguard"],
+    "Home & Kitchen": ["Hearthfield", "Linenwood", "Kettle & Crumb", "Brindlecot"],
+    "Outdoor & Garden": ["Emberline", "Greenhollow", "Patio Haus", "Frostnettle"],
 }
 PRIVATE_LABEL = "House Basics"
 TIERS = {"good": 0.7, "better": 1.0, "best": 1.55}

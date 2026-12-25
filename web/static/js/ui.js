@@ -80,7 +80,12 @@
     [/cleaning/i, "spray-can"], [/cookware/i, "cooking-pot"], [/utensils/i, "utensils"], [/appliances/i, "microwave"], [/bedding|pillows/i, "bed"],
     [/towels/i, "bath"], [/decor/i, "frame"], [/candles/i, "lamp"], [/storage/i, "archive"], [/grill/i, "flame"], [/furniture/i, "armchair"],
     [/lighting/i, "lightbulb"], [/planters/i, "flower-2"], [/fertilizer/i, "sprout"], [/garden|snow/i, "shovel"], [/coolers/i, "refrigerator"], [/heaters/i, "heater"]];
-  UI.pic = (cls) => `<div class="pic" aria-hidden="true"><svg><use href="/static/img/icons.svg#${(ICON.find(([re]) => re.test(cls)) || [0, "package"])[1]}"/></svg></div>`;
+  const PHOTOS = new Set("bath-towels bedding candles cleaning-supplies coffee-and-tea cookware coolers dresses fleece garden-tools grill-accessories grill-fuel grills jackets kids-bottoms kids-outerwear kids-sandals kids-sneakers kids-tops kitchen-utensils lawn-fertilizer mens-boots mens-bottoms mens-polos mens-sandals mens-sneakers mens-tops outdoor-lighting patio-decor patio-furniture patio-heaters pillows planters rainwear shoe-care small-appliances snow-tools socks storage water-filters womens-boots womens-bottoms womens-sandals womens-sneakers womens-tops".split(" "));
+  const icon = (cls) => `<svg><use href="/static/img/icons.svg#${(ICON.find(([re]) => re.test(cls)) || [0, "package"])[1]}"/></svg>`;
+  UI.pic = (cls) => {   // a photo of the product type, or an icon where there is none
+    const name = cls.toLowerCase().replace(/&amp;|&/g, "and").replace(/[^a-z]+/g, "-");
+    return `<div class="pic" aria-hidden="true">${PHOTOS.has(name) ? `<img src="/static/img/products/${name}.webp" width="480" height="360" alt="" loading="lazy">` : icon(cls)}</div>`;
+  };
 
   // ---- components ----
   UI.tiles = (items) => `<div class="tiles">${items.map((t) => `

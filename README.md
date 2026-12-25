@@ -47,7 +47,7 @@ Deployment to Google Cloud Run: [docs/DEPLOY.md](docs/DEPLOY.md).
 On Windows without `make`, see the commands in [AGENTS.md](AGENTS.md#commands-windows-run-from-repo-root-with-the-venv).
 
 ## Honesty notes
-The retailer is synthetic and every name in it is fictional. The one real dataset is [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) by Daqing Chen, from the UCI Machine Learning Repository, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and cleaned by `tools/build_online_retail.py`. No employer data, code, schemas or business rules are included. Evaluation numbers on the synthetic retailer describe recovery of planted patterns in synthetic data. They are not claims about production impact.
+The retailer is synthetic and every name in it is fictional. The one real dataset is [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) by Daqing Chen, from the UCI Machine Learning Repository, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and cleaned by `tools/build_online_retail.py`. Product pictures are AI-generated. No employer data, code, schemas or business rules are included. Evaluation numbers on the synthetic retailer describe recovery of planted patterns in synthetic data. They are not claims about production impact.
 
 The original two Streamlit demos are kept in [`archive/`](archive) for history.
 

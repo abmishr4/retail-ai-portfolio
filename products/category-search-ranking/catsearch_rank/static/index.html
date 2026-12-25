@@ -27,6 +27,9 @@
   .results { padding: 24px 20px 28px; min-height: 420px; }
   .results h2 { margin-bottom: 4px; }
   .goods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 16px; margin-top: 18px; }
+  .same { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; margin-top: 18px; align-items: start; } .same ul { list-style: none; margin: 0; padding: 0; }
+  .same li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: .92rem; } .same li:first-child { padding-top: 0; } .same li strong { font-weight: 500; }
+  .needs .same { grid-template-columns: 1fr; gap: 12px; }
   .good strong { display: block; font-weight: 500; font-size: .92rem; line-height: 1.35; margin-top: 9px; }
   .group + .group { margin-top: 30px; } .group h3 { margin: 0; }
   .needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 26px; margin-top: 22px; }
@@ -45,7 +48,7 @@
   .order { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px 18px; }
   .slot { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
   .slot strong { display: block; font-weight: 600; margin-top: 9px; } .slot .n { color: var(--text-3); font-weight: 400; margin-right: 5px; }
-  .slot[aria-pressed=true] .pic { box-shadow: inset 0 0 0 2px var(--accent); }
+  .slot[aria-pressed=true] .pic { outline: 2px solid var(--accent); outline-offset: 2px; }
   .reason { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; margin-top: 34px; }
   .reason h3 { font-size: 1.25rem; }
   .parts { display: grid; gap: 9px; } .parts div { display: grid; grid-template-columns: 120px 1fr 112px; gap: 12px; align-items: center; font-size: .92rem; }
@@ -60,7 +63,7 @@
     .order { grid-template-columns: repeat(3, minmax(0, 1fr)); } .proof { grid-template-columns: 1fr; gap: 26px; } .results { min-height: 0; }
   }
   @media (max-width: 620px) {
-    section { padding: 40px 0; } .goods, .order { grid-template-columns: 1fr 1fr; } .needs { grid-template-columns: minmax(0, 1fr); }
+    section { padding: 40px 0; } .goods, .order { grid-template-columns: 1fr 1fr; } .same { grid-template-columns: minmax(0, 1fr); gap: 16px; } .needs { grid-template-columns: minmax(0, 1fr); }
     .pages select { margin: 8px 0 12px; } .parts div { grid-template-columns: 92px 1fr 96px; }
   }
 </style>
@@ -104,7 +107,8 @@ const price = (x) => `$${x.toFixed(2)}`;
 let nodes, tree, latest = 0;
 
 /* ---- the shop ---- */
-const goods = (rows) => `<div class="goods">${rows.map((p) => `<div class="good">${UI.pic(p.class_name)}<strong>${esc(p.name)}</strong><span class="muted num">${price(p.price)}</span></div>`).join("")}</div>`;
+const goods = (rows) => rows.length > 2 && rows.every((p) => p.class_name === rows[0].class_name) ?   // one type of product: show its picture once
+  `<div class="same">${UI.pic(rows[0].class_name)}<ul>${rows.map((p) => `<li><strong>${esc(p.name)}</strong><span class="muted num">${price(p.price)}</span></li>`).join("")}</ul></div>` : `<div class="goods">${rows.map((p) => `<div class="good">${UI.pic(p.class_name)}<strong>${esc(p.name)}</strong><span class="muted num">${price(p.price)}</span></div>`).join("")}</div>`;
 const group = (g) => `<div class="group"><h3>${esc(people(g.title))}</h3>${g.why ? `<span class="muted small">${esc(g.why)}</span>` : ""}${goods(g.products)}</div>`;
 
 const HOW = {
@@ -147,12 +151,17 @@ async function search(q) {
 const PARTS = { sales: ["Sales", (s) => UI.fmt.money(s.sales, 1)], orders: ["Orders", (s) => UI.fmt.count(s.orders)], visits: ["Page visits", (s) => UI.fmt.count(s.visits)],
   ctr: ["Clicks per visit", (s) => UI.fmt.pct(s.ctr)], momentum: ["Growth", (s) => UI.fmt.change(s.momentum)] };
 const WEIGHT = { sales: .35, orders: .2, visits: .2, ctr: .1, momentum: .15 };
-const leafUnder = (id) => { let n = id; while ((tree.children[n] || []).length) n = tree.children[n][0].id; return nodes.get(n).title; };
+const leaves = (id) => { const kids = tree.children[id] || []; return kids.length ? kids.flatMap((k) => leaves(k.id)) : [nodes.get(id).title]; };
+const FACE = ["Mens Sneakers", "Jackets", "Cookware", "Grills", "Candles", "Patio Furniture"];   // recognisable at a glance
+const faces = (tiles) => { const used = new Set(); return new Map(tiles.map((t) => {   // a different picture for every tile
+  const all = leaves(t.category_id), free = (x) => all.includes(x) && !used.has(x), pick = FACE.find(free) || all.find(free) || all[0];
+  used.add(pick); return [t.category_id, pick]; })); };
 async function page(id) {
   const d = await UI.api(`${API}/tiles/${id}`);
   document.querySelectorAll("#pages button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.page === id));
   $("all-pages").value = PAGES.includes(d.title) ? "" : id;
-  $("order").innerHTML = d.tiles.map((t) => `<button class="slot" data-slot="${t.category_id}" aria-pressed="false">${UI.pic(leafUnder(t.category_id))}<strong><span class="n num">${t.rank}</span>${esc(people(t.title))}</strong></button>`).join("");
+  const face = faces(d.tiles);
+  $("order").innerHTML = d.tiles.map((t) => `<button class="slot" data-slot="${t.category_id}" aria-pressed="false">${UI.pic(face.get(t.category_id))}<strong><span class="n num">${t.rank}</span>${esc(people(t.title))}</strong></button>`).join("");
   const show = (tile) => {
     document.querySelectorAll(".slot").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.slot === tile.category_id));
     const strongest = Object.keys(PARTS).sort((a, b) => tile.contributions[b] / WEIGHT[b] - tile.contributions[a] / WEIGHT[a]);

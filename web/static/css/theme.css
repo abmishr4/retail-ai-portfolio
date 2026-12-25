@@ -106,8 +106,9 @@ section { padding: 34px 0; }
             place-items: center; cursor: pointer; }
 .icon-btn:hover { color: var(--text); background: var(--surface-2); }
 
-/* ---------- product picture (icon stands in until product photos exist) ---------- */
-.pic { display: grid; place-items: center; border-radius: 8px; background: var(--surface-2); color: var(--text); aspect-ratio: 4 / 3; }
+/* ---------- product picture (a photo, or an icon where there is none) ---------- */
+.pic { display: grid; place-items: center; border-radius: 8px; background: var(--surface-2); color: var(--text); aspect-ratio: 4 / 3; overflow: hidden; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pic svg { width: 42%; max-width: 76px; aspect-ratio: 1; fill: none; stroke: currentColor; stroke-width: .85; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- surfaces ---------- */

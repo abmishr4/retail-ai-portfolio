@@ -71,3 +71,12 @@ def test_every_product_type_has_a_picture():
     types = {"-".join(c.lower().replace("&", "and").split()) for c in db.query("select distinct class_name from dim_product")["class_name"]}
     assert types - listed <= {"wall-decor"} and listed <= types  # wall decor still uses its icon
     assert all(client.get(f"/static/img/products/{n}.webp").status_code == 200 for n in listed)
+
+
+def test_an_update_never_mixes_old_styles_with_new_scripts():
+    for path in ("/", "/also-bought/", "/static/css/theme.css", "/static/js/ui.js"):
+        r = client.get(path)
+        assert r.headers["cache-control"] == "no-cache", path
+        if path != "/":  # the home page is sent whole each time
+            assert client.get(path, headers={"If-None-Match": r.headers["etag"]}).status_code == 304, path
+    assert "max-age" in client.get("/static/img/products/grills.webp").headers["cache-control"]

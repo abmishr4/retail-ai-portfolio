@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 
 from retail_core import db
 
@@ -34,8 +35,24 @@ async def lifespan(_: FastAPI):
     yield
 
 
+class FreshFiles:
+    """Browsers check that pages, styles and scripts are current before reusing them. Otherwise a visitor who
+    came before an update can get new scripts with old styles. Unchanged files answer 304, so this costs little."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        async def tagged(message):
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message).setdefault("Cache-Control", "max-age=86400" if scope["path"].endswith(".webp") else "no-cache")
+            await send(message)
+        await self.app(scope, receive, tagged if scope["type"] == "http" else send)
+
+
 app = FastAPI(title="Retail AI Portfolio", version="2.0.0", docs_url="/api/docs", redoc_url=None, lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(FreshFiles)
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 
 

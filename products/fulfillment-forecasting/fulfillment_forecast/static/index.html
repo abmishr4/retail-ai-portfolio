@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fulfillment Forecast · Abhishek Mishra</title>
 <meta name="description" content="Plan store packing hours for a synthetic retailer with daily workload forecasts and store rankings."><link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css">
+<link rel="stylesheet" href="/static/css/theme.css?v=2">
 <style>
   section { padding: 56px 0; border-top: 1px solid var(--border); }
   section:first-child { border: 0; padding-top: 52px; }
@@ -55,7 +55,7 @@ main label{display:block;margin-top:20px}
 <p id="new"></p>
 <p>Recent workload stands in for staff availability. Check schedules and travel distances before moving staff.</p></details></section>
 <p class="small faint" style="margin-top:26px">Synthetic data. The retailer is invented, and smaller than a real chain, so its hours are too.</p><p id="error" role="alert"></p></main>
-<script src="/static/js/ui.js"></script>
+<script src="/static/js/ui.js?v=2"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/fulfillment-forecast/'+p)

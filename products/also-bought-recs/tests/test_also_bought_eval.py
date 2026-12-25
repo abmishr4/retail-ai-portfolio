@@ -81,7 +81,7 @@ def test_bundle_contract_and_cutoffs(run_dir, recs):
     assert (bundle.anchor_style_id.map(classes) != bundle.rec_style_id.map(classes)).all()
     assert bundle["rank"].max() <= 3
     fallback = bundle[bundle.strategy == "class_affinity"]
-    assert len(fallback) and fallback.reason.str.startswith("Class match").all()
+    assert len(fallback) and fallback.reason.str.contains(" often sells with ").all()
 
 
 def test_shop_examples(run_dir):

@@ -9,7 +9,6 @@ from fastapi import APIRouter, HTTPException, Query
 
 from retail_core.formatting import count, money
 
-from . import basket as basket_metrics
 from . import catalog
 from .pipeline import load_config, out_dir
 from .rules import BLOCK_LABELS
@@ -25,9 +24,6 @@ def _load(folder: str, version: float):
     filtered = pd.read_parquet(base / "filtered.parquet")
     metrics = json.loads((base / "metrics.json").read_text(encoding="utf-8"))
     basket = pd.read_parquet(base / "basket.parquet").set_index("anchor")
-    # Older exports have per-product averages but a pooled headline.
-    if "basket_method" not in metrics:
-        metrics["basket"].update(basket_metrics.comparison(basket))
     stats = json.loads(basket.to_json(orient="index"))
     return (catalog.load(), {k: g for k, g in recs.groupby("anchor_style_id")},
             {k: g for k, g in filtered.groupby("anchor_style_id")}, metrics, stats)

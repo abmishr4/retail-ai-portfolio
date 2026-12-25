@@ -15,7 +15,7 @@ def reason_for(c: Candidate, anchor: dict, item: dict, cfg: dict) -> str:
         else:
             text = f"Also bought together in {count(c.co_count)} orders"
     elif c.strategy == "class_affinity":
-        text = f"Class match based on {anchor['class_name']} and {item['class_name']} orders"
+        text = f"{item['class_name']} often sells with {anchor['class_name']}"
     else:
         text = f"{item['class_name']} bestseller"
     return text + (" (above the usual price range)" if c.price_relaxed else "")

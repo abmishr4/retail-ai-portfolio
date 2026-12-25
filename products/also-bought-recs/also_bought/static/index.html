@@ -21,13 +21,16 @@ main header {padding-top:52px}
 h2 {font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.03em}
 main strong,main output {color:var(--accent)}
 main p,main small {color:var(--text-2)}
+main h1+p{margin-top:16px;font-size:1.08rem;max-width:54ch}.duel+p{margin-top:14px;font-size:.92rem}
+#sock{padding:0 0 48px;max-width:70ch}#sock h2{font-size:1.3rem;letter-spacing:-.02em}
 main small {display:block;margin-top:4px;font-size:.88rem}
 .split {display:grid;grid-template-columns: 4fr 5fr;gap:6%;align-items:center}
 header.split {grid-template-columns: 5fr 4fr}
 
 #browse {display:flex;gap:14px;align-items:center;margin:28px 0;flex-wrap:wrap}
-#examples {display:flex;gap:10px;flex:1}
-#examples a {width:min(16vw,78px);border-bottom:3px solid transparent;padding-bottom:5px}
+#examples {display:flex;gap:14px;flex:1}
+#examples .pic{margin-bottom:6px}
+#examples a {width:min(17vw,104px);font-size:.82rem;line-height:1.3;color:var(--text-2);border-bottom:3px solid transparent;padding-bottom:5px}
 #examples a:hover,#examples a[aria-current=true]{border-color:var(--accent)}
 main a {color:inherit;text-decoration:none}
 main a:hover {color:var(--accent);text-decoration:underline}
@@ -66,10 +69,9 @@ main section,main header {padding:32px 0}
 <input type="search" id="search" aria-label="Search products" maxlength="80" placeholder="Search by name, brand or model"></div>
 <div id="hits" aria-live="polite"></div>
 <section class="split" id="product"></section>
-<aside id="sock"></aside>
 <section><h2>Similar options</h2><div id="similar" class="options"></div></section>
 <section><h2>What the model wanted, what the rules allowed</h2>
-<p>In model order. Crossed-out items were held back.</p><div id="audit"></div></section>
+<p>In model order. Crossed-out items were held back.</p><div id="audit"></div><aside id="sock" style="padding:40px 0 0"></aside></section>
 <section id="results"></section>
 </main>
 <script src="/static/js/ui.js"></script>
@@ -93,18 +95,16 @@ function overview(m) {
     : `Suggested extras appeared in <strong>${e(pct(b.rate))}</strong> of product-order cases`;
   const winner=h.bestseller_baseline>h.hit_rate_at_n?'Bestsellers win.':
     h.bestseller_baseline===h.hit_rate_at_n?'The lists tie.':'Also Bought wins.';
-  $('intro').innerHTML=`<div>Also Bought · Synthetic retailer
-    <h1 class="big">${headline}</h1>
-    <p>We compared orders for the same product, giving more weight to products with more orders that included an extra.</p></div>
-    <div><p>Average online order at the synthetic retailer</p>
+  $('intro').innerHTML=`<div><h1 class="big">${headline}</h1>
+    <p>Pick a product to see what goes in the basket with it, and what the rules held back.</p></div>
+    <div><p>Average order for the same product</p>
     ${bars([['With an extra',b.with_avg],['Without',b.without_avg]],money)}
-    <p>Larger baskets have more chances to include an extra. This gap doesn’t measure sales caused by recommendations.</p></div>`;
-  $('results').innerHTML=`<h2>Which list finds more items in the same order?</h2><div class="split"><div>
+    <p>Part of the gap is the extra itself, and bigger orders have more chances to include one. Only a live test could show what a recommendation adds. Demo data.</p></div>`;
+  $('results').innerHTML=`<h2>Does it beat a bestseller list?</h2><div class="split"><div>
     <p>On held-out orders, the model finds another item in ${e(rate(h.hit_rate_at_n))} of cases. A plain bestseller list finds one in ${e(rate(h.bestseller_baseline))}. <b>${winner}</b></p>
     ${bars([['Also Bought',h.hit_rate_at_n],['Bestsellers',h.bestseller_baseline]],rate)}
-    <p>Top ${e(count(m.n_recs))} hit rate on later baskets. The previous model scored ${e(pct(old.hit))} against ${e(pct(old.baseline))}.</p></div>
-    <div><b>Planted pair recall</b><h2>${e(pct(old.recall))} → ${m.planted?e(pct(m.planted.partner_recall)):'Pending'}</h2>
-    ${m.planted?e(count(m.planted.partner_pairs))+' eligible synthetic pairs.':''} Recovering known pairs is easier than predicting a whole basket.</div></div>
+    <p>Twelve suggestions per product, scored on orders the model never saw. The previous version scored ${e(pct(old.hit))} against ${e(pct(old.baseline))}. The scoring weights were first compared on this same period, so the figure is slightly optimistic.</p></div>
+    <div>${m.planted?`<h2>${e(pct(m.planted.partner_recall,0))}</h2><p>of the ${e(count(m.planted.partner_pairs))} product pairs hidden in the data were found. That is easier than predicting a whole basket, which is where bestsellers are hard to beat.</p>`:''}</div></div>
     <details><summary>How we measured this</summary>
     <p>Each online order counts once per product with a bundle. We compare full order sales with and without any of its listed extras, using the same history that produced the list. Products need both groups to contribute to the gap. We weight each difference by the number of orders with an extra. The checkboxes only change the shopping total.</p>
     <p>We shrink pair lift toward chance and use category matches when evidence is thin. The earlier window ending ${e(h.cutoff)} selected a minimum adjusted lift of ${e(m.min_lift)}.</p>
@@ -129,7 +129,7 @@ function shop({anchor:a,recs,filtered,basket:b,price_ceiling_text}) {
     .sort((x,y)=>y.score-x.score||x.style_id-y.style_id);
   const audit=rows.map(x=>`<div class="audit">${pic(x)}
     ${x.blocked_by?`<s>${e(x.name)}</s>`:link(x,e(x.name))}
-    <small>${x.co_count?e(count(x.co_count))+' shared orders':'Class match'}</small>
+    <small>${x.co_count?e(count(x.co_count))+' shared orders':'Category evidence'}</small>
     ${x.blocked_by?`<em>${e(x.blocked_label)}${x.blocked_by==='price_ceiling'?' · '+e(price_ceiling_text):''}</em>`:
     `<strong>${x.section==='similar'?'Similar option':x.section==='bundle'?'In bundle':'Allowed'}</strong>`}</div>`);
   $('audit').innerHTML=audit.slice(0,6).join('')+(audit.length>6?`<details><summary>More candidates</summary>${audit.slice(6).join('')}</details>`:'')||'No pair or class matches.';
@@ -145,13 +145,13 @@ $('search').oninput=async event=>{
 async function start(){
   const examples=await api('examples');
   const id=new URLSearchParams(location.search).get('style')||String(examples[0].style_id);
-  $('examples').innerHTML=examples.map(x=>`<a href="?style=${e(x.style_id)}" aria-current="${String(x.style_id)===id}" title="${e(x.name)}" aria-label="${e(x.class_name)}">${pic(x)}</a>`).join('');
+  $('examples').innerHTML=examples.map(x=>`<a href="?style=${e(x.style_id)}" aria-current="${String(x.style_id)===id}" title="${e(x.name)}" aria-label="${e(x.class_name)}">${pic(x)}${e(x.class_name)}</a>`).join('');
   overview(await api('metrics'));
   api('recs/10531').then(({anchor,filtered})=>{
     const other=filtered.find(x=>x.style_id===10529);
-    if(other) $('sock').innerHTML=`<h2>Why skip another sock pack?</h2>
+    if(other) $('sock').innerHTML=`<h2>High counts can mislead</h2>
       <p>${link(anchor,e(anchor.name))} shared ${e(count(other.co_count))} orders with ${e(other.name)}.
-      We treat another pack of socks as a repeat buy, not a basket builder. That pack is also offline.</p>`;
+      That is a repeat buy, not something that goes with it, so the rules leave it out of the basket.${other.blocked_by==='offline'?' It is also offline today.':''}</p>`;
   }).catch(()=>$('sock').replaceChildren());
   try{shop(await api('recs/'+encodeURIComponent(id)))}
   catch{ $('product').textContent='Product unavailable. Choose an example above.'; }

@@ -1,6 +1,6 @@
-﻿# Also Bought
+# Also Bought
 
-[Open the shop](/also-bought/) or [inspect the sock decision](/also-bought/?style=10531). A shopper considering a product can pick extras, change the total and explore alternatives. A merchant can inspect which candidates the rules rejected.
+The page lives at `/also-bought/`. A shopper considering a product can pick extras, change the total and explore alternatives. A merchant can inspect which candidates the rules rejected.
 
 ## What the baskets show
 
@@ -35,7 +35,7 @@ flowchart LR
 - Require active online stock, enforce the 1.5× price ceiling, remove near duplicates and penalize repeated brands. The full 12-item export also includes remaining matches and popularity fills. Generic bestsellers never qualify as extras. No price exceptions were needed.
 - Of 916 sellable products, 694 have three extras, seven have one or two, and 215 have none. The sock example has no qualifying extra. Another sock pack shared 615 orders with it. We treat that as a repeat buy, not a basket builder. The other pack is also offline.
 
-We set `prior_orders` (15), `min_pair_orders` (12) and `per_class_candidates` (30) by hand. Only the adjusted lift threshold was selected on validation data.
+We set `prior_orders` (15), `min_pair_orders` (12) and `per_class_candidates` (30) by hand. Only the adjusted lift threshold was selected on validation data. The scoring weights were first compared on the latest window, so treat its figure as slightly optimistic.
 
 ## Evaluation through 2026-11-28
 
@@ -61,6 +61,12 @@ python -m pytest products/also-bought-recs products/next-purchase-recs
 ~~~
 
 Settings and frozen previous results live in config.yaml. The batch writes pairs, recommendations, filtered candidates, basket summaries and metrics under artifacts/also-bought/. Under /api/also-bought/, GET examples returns the illustrated shortcuts, styles/search?q= searches the catalog, style/{style_id} returns details, recs/{style_id} includes section labels and basket statistics, and metrics reports the run and evaluation. A missing bundle returns a null basket.
+
+## Limits
+
+- The data is synthetic with pairs planted in it, so planted-pattern scores are an upper bound.
+- The model trails a bestseller list on later baskets.
+- Almost a quarter of products have no bundle, because no pair clears the evidence and price rules.
 
 ## What the production version did differently
 

@@ -1,6 +1,6 @@
 # Retail AI Portfolio
 
-Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. These are public, sanitized versions of work I did for a former employer, which I leave unnamed: the code is newly written and the data is synthetic. They keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo.
+Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. These are public, sanitized versions of work I did for a former employer, which I leave unnamed: the code is newly written and nothing comes from the employer's data. They keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo. One section of Next Purchase repeats its sizing on a real public dataset.
 
 **[Open the live demo](https://retail-ai-portfolio-7lqwqoyzma-uc.a.run.app)**. The first visit can take about 20 seconds while the site wakes up.
 
@@ -47,7 +47,7 @@ Deployment to Google Cloud Run: [docs/DEPLOY.md](docs/DEPLOY.md).
 On Windows without `make`, see the commands in [AGENTS.md](AGENTS.md#commands-windows-run-from-repo-root-with-the-venv).
 
 ## Honesty notes
-All data is synthetic and every name is fictional. No employer data, code, schemas or business rules are included. Evaluation numbers describe recovery of planted patterns in synthetic data. They are not claims about production impact.
+The retailer is synthetic and every name in it is fictional. The one real dataset is [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) by Daqing Chen, from the UCI Machine Learning Repository, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and cleaned by `tools/build_online_retail.py`. No employer data, code, schemas or business rules are included. Evaluation numbers on the synthetic retailer describe recovery of planted patterns in synthetic data. They are not claims about production impact.
 
 The original two Streamlit demos are kept in [`archive/`](archive) for history.
 

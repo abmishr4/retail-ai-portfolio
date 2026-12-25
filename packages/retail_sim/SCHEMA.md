@@ -52,6 +52,6 @@ These patterns were put into the data on purpose, so each demo can be evaluated 
 - `upgrades`: customers who move from a good-tier to a better/best-tier style in a class.
 - `online_assortment_gaps`: styles sold in stores but missing online for the last 90 days (missed-sales report).
 - `short_picks`: 5 hot-spot stores (~11% short-pick rate vs ~3% baseline) and 2 hot classes.
-- `yoy_driver`: in the last 6 weeks, online Small Appliances is down ~26% YoY (units down, coupon-driven trade-down in AUR) and Email traffic is down ~40%. Total online is still up ~4%.
+- `yoy_driver`: in the last 6 weeks, online Small Appliances is down ~26% YoY (units down, coupon-driven trade-down in AUR) and Email traffic is down ~34% YoY (planted as a 40% cut). Total online is still up ~4%.
 - `cold_snap`: Nov 2–15 of the latest year in Midwest and Northeast; outerwear and boots spike.
 - `promo_elasticity`, `search_terms` (term → intended class; three ambiguous gift queries).

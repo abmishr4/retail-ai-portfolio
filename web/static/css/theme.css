@@ -14,6 +14,7 @@
   --text-3: #7c8498;
   --accent: #3b5bdb;
   --accent-soft: #e8edff;
+  --on-accent: #ffffff;
   --pos: #12805c;
   --pos-soft: #e3f5ee;
   --neg: #c2364b;
@@ -32,7 +33,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0d1117; --surface: #151b24; --surface-2: #1b2330; --border: #273142;
     --text: #e8ecf4; --text-2: #aab3c5; --text-3: #7d879b;
-    --accent: #7c95ff; --accent-soft: #1c2647;
+    --accent: #7c95ff; --accent-soft: #1c2647; --on-accent: #0b1020;
     --pos: #3ccf91; --pos-soft: #10291f; --neg: #ff6b81; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
     --c1: #7c95ff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #adb5bd;
@@ -41,7 +42,7 @@
 :root[data-theme="dark"] {
   --bg: #0d1117; --surface: #151b24; --surface-2: #1b2330; --border: #273142;
   --text: #e8ecf4; --text-2: #aab3c5; --text-3: #7d879b;
-  --accent: #7c95ff; --accent-soft: #1c2647;
+  --accent: #7c95ff; --accent-soft: #1c2647; --on-accent: #0b1020;
   --pos: #3ccf91; --pos-soft: #10291f; --neg: #ff6b81; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
   --c1: #7c95ff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #adb5bd;
@@ -79,16 +80,18 @@ section { padding: 34px 0; }
 .suite-nav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--surface) 86%, transparent);
              backdrop-filter: saturate(160%) blur(10px); border-bottom: 1px solid var(--border); }
 .suite-nav .wrap { display: flex; align-items: center; gap: 18px; height: 58px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 750; color: var(--text); letter-spacing: -.01em; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 750; color: var(--text); letter-spacing: -.01em;
+         flex-shrink: 0; white-space: nowrap; }
 .brand:hover { text-decoration: none; }
-.brand .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--c1), var(--c5));
+.brand .logo { flex: none; width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--c1), var(--c5));
                display: grid; place-items: center; color: #fff; font-size: .8rem; font-weight: 800; }
-.nav-links { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.nav-links { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+@media (max-width: 720px) { .brand-name { display: none; } .suite-nav .wrap { gap: 10px; padding: 0 16px; } }
 .nav-links a { color: var(--text-2); padding: 6px 10px; border-radius: 8px; font-size: .88rem; white-space: nowrap; }
 .nav-links a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
 .nav-links a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .nav-links a.soon { opacity: .55; }
-.icon-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 9px;
+.icon-btn { flex: none; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 9px;
             width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer; }
 .icon-btn:hover { color: var(--text); background: var(--surface-2); }
 
@@ -114,7 +117,7 @@ section { padding: 34px 0; }
 .pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 /* ---------- buttons / inputs ---------- */
-.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; background: var(--accent); color: #fff;
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; background: var(--accent); color: var(--on-accent);
        border-radius: 10px; padding: 9px 16px; font-weight: 600; font-size: .9rem; cursor: pointer; font-family: inherit; }
 .btn:hover { filter: brightness(1.07); text-decoration: none; }
 .btn.ghost { background: var(--surface); color: var(--text); border-color: var(--border); }

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Analyst Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/theme.css">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  main { flex: 1; width: 100%; max-width: 940px; margin: 0 auto; padding: 28px 20px 150px; }
+  .intro { padding: 5vh 0 8px; }
+  .intro h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+  .intro p { max-width: 62ch; }
+  .starters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+  .starter { text-align: left; background: var(--surface); border: 1px solid var(--border); color: var(--text); font: inherit;
+             font-size: .92rem; border-radius: var(--radius-sm); padding: 13px 15px; cursor: pointer; }
+  .starter:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .question { margin: 34px 0 12px auto; width: fit-content; max-width: 85%; background: var(--accent-soft); color: var(--text);
+              border-radius: 14px 14px 4px 14px; padding: 10px 15px; overflow-wrap: anywhere; }
+  .answer { display: flex; flex-direction: column; gap: 16px; }
+  .headline { font-size: 1.16rem; line-height: 1.45; font-weight: 600; letter-spacing: -.01em; margin: 0; max-width: 68ch; }
+  .status { color: var(--text-3); font-size: .86rem; }
+  .tiles { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+  .findings { display: grid; gap: 0; margin: 0; }
+  .finding { display: grid; grid-template-columns: 210px 1fr; gap: 6px 20px; padding: 11px 0; border-top: 1px solid var(--border); }
+  .finding dt { font-weight: 600; font-size: .92rem; }
+  .finding dt.pos { color: var(--pos); } .finding dt.neg { color: var(--neg); }
+  .finding dd { margin: 0; color: var(--text-2); font-size: .92rem; }
+  .next ul { margin: 6px 0 0; padding-left: 18px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+  .charts .card { padding: 16px; min-width: 0; }
+  .chart { min-height: 0; height: 290px; }
+  .work { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+  .work summary { cursor: pointer; padding: 10px 14px; font-size: .86rem; color: var(--text-2); }
+  .work .body { padding: 4px 14px 14px; border-top: 1px solid var(--border); font-size: .86rem; }
+  .work ol { margin: 10px 0; padding-left: 20px; } .work li { margin: 4px 0; }
+  .work pre { margin: 4px 0 12px; background: var(--surface-2); border-radius: 8px; padding: 12px; overflow-x: auto;
+              font-family: var(--mono); font-size: .76rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .composer { position: fixed; inset: auto 0 0 0; background: linear-gradient(transparent, var(--bg) 28%); padding: 30px 20px 16px; }
+  .composer form { max-width: 900px; margin: 0 auto; display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--border);
+                   border-radius: 14px; padding: 7px; box-shadow: var(--shadow); }
+  .composer form:focus-within { border-color: var(--accent); }
+  .composer input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; padding: 8px 10px; outline: none; }
+  .composer p { max-width: 900px; margin: 7px auto 0; text-align: center; font-size: .76rem; color: var(--text-3); }
+  @media (max-width: 640px) {
+    .starters { grid-template-columns: 1fr; } .finding { grid-template-columns: 1fr; gap: 2px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile .value { font-size: 1.25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+</style>
+</head>
+<body>
+<div id="suite-nav" data-active="analyst"></div>
+<main>
+  <section class="intro" id="intro">
+    <h1>Ask the business a question</h1>
+    <p class="muted">Get the number, what drove it, and the queries behind it. The retailer is fictional and its data is synthetic,
+      with a few real-looking problems hidden inside. Try to find them.</p>
+    <div class="starters" id="starters"></div>
+  </section>
+  <div id="thread" aria-live="polite"></div>
+</main>
+<div class="composer">
+  <form id="form"><label for="q" style="position:absolute;left:-9999px">Your question</label>
+    <input id="q" maxlength="500" autocomplete="off" placeholder="Why did footwear sales change last month?">
+    <button class="btn" id="send">Ask</button></form>
+  <p id="foot">Synthetic data</p>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script src="/static/js/ui.js"></script>
+<script>
+UI.init();
+const $ = (id) => document.getElementById(id), esc = UI.esc;
+let session = null, busy = false;
+
+const axis = (unit) => unit === "pct" ? { tickformat: ".1%" } : (unit === "money" || unit === "ratio_money") ? { tickformat: unit === "money" ? "$~s" : "$,.2f" } : { tickformat: "~s" };
+const short = (s) => s.length > 17 ? s.slice(0, 16) + "…" : s;
+
+/** Traces and layout for one chart. Rebuilt on theme change so the colors follow. */
+function chartSpec(c) {
+  const v = UI.cssVar, ty = v("--c1"), ly = v("--c7"), pos = v("--pos"), neg = v("--neg");
+  const y = axis(c.unit || "money"), hover = c.unit === "pct" ? "%{y:.2%}" : (c.unit || "money").includes("money") ? "$%{y:,.0f}" : "%{y:,.0f}";
+  if (c.kind === "line") {
+    const tr = [{ x: c.x, y: c.ty, name: "This year", mode: "lines", line: { color: ty, width: 2.5 }, hovertemplate: hover }];
+    if (c.ly.length) tr.unshift({ x: c.x, y: c.ly, name: "Last year", mode: "lines", line: { color: ly, width: 1.6, dash: "dot" }, hovertemplate: hover });
+    return [tr, { yaxis: { ...y, rangemode: "tozero" } }];
+  }
+  if (c.kind === "bars") {
+    const x = c.x.map(short), tr = [{ x, y: c.ty, name: "This year", type: "bar", marker: { color: ty }, hovertemplate: hover }];
+    if (c.ly.some((d) => d != null)) tr.unshift({ x, y: c.ly, name: "Last year", type: "bar", marker: { color: ly, opacity: .55 }, hovertemplate: hover });
+    return [tr, { barmode: "group", yaxis: y, xaxis: { tickangle: x.length > 5 ? -35 : 0, automargin: true }, legend: { orientation: "h", y: 1.12 } }];
+  }
+  if (c.kind === "waterfall") {
+    return [[{ type: "waterfall", x: c.labels.map((l) => l.replaceAll(" ", "<br>")), y: c.values, measure: c.values.map((_, i) => i === 0 || i === c.values.length - 1 ? "absolute" : "relative"),
+      connector: { line: { color: v("--border") } }, increasing: { marker: { color: pos } }, decreasing: { marker: { color: neg } }, totals: { marker: { color: ty } },
+      text: c.values.map((d, i) => (i && i < c.values.length - 1 && d > 0 ? "+" : "") + (Math.abs(d) < 1000 ? (d < 0 ? "-$" : "$") + Math.abs(d).toFixed(0) : UI.fmt.money(d, 1))), textposition: "outside", cliponaxis: false, hoverinfo: "x+text" }],
+      { yaxis: { ...y, rangemode: "tozero" }, showlegend: false, xaxis: { tickangle: 0, showgrid: false }, margin: { l: 56, r: 16, t: 24, b: 56 } }];
+  }
+  if (c.kind === "contrib") {
+    return [[{ type: "bar", orientation: "h", y: c.x.map(short), x: c.values, marker: { color: c.values.map((d) => d < 0 ? neg : pos) }, hovertemplate: "$%{x:,.0f}<extra></extra>" }],
+      { hovermode: "closest", xaxis: y, yaxis: { automargin: true, tickprefix: "", tickformat: "" }, showlegend: false }];
+  }
+  if (c.kind === "rank") {
+    return [[{ type: "bar", x: c.x.map(short), y: c.values, marker: { color: c.values.map((d) => d > 2 * c.ref ? neg : ty) }, hovertemplate: hover + "<extra></extra>" }],
+      { yaxis: y, xaxis: { tickangle: -35, automargin: true }, hovermode: "closest", showlegend: false,
+        shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: c.ref, y1: c.ref, line: { dash: "dot", color: v("--text-3") } }] }];
+  }
+}
+function drawChart(el, c) { UI.plot(el, () => chartSpec(c)[0], () => chartSpec(c)[1]); }
+
+const chips = (items) => `<div class="chips fade-in">${items.map((s) => `<button class="pill" data-ask="${esc(s)}">${esc(s)}</button>`).join("")}</div>`;
+
+async function ask(text) {
+  if (busy || !text.trim()) return;
+  busy = true; $("send").disabled = true; $("intro").hidden = true; $("q").value = "";
+  document.querySelectorAll("#thread .chips").forEach((c) => c.remove());
+  const q = document.createElement("div"); q.className = "question"; q.textContent = text;
+  const box = document.createElement("div"); box.className = "answer";
+  box.innerHTML = `<div class="status">Reading the question…</div>`;
+  $("thread").append(q, box); q.scrollIntoView({ behavior: "smooth", block: "start" });
+  const add = (html) => { const d = document.createElement("div"); d.className = "fade-in"; d.innerHTML = html; box.append(d); return d; };
+  const status = () => box.querySelector(".status"), steps = [];
+  let charts = null;
+
+  const on = {
+    trace(e) { steps.push(e); if (status()) status().textContent = `${e.step}…`; },
+    narrative(e) {
+      status()?.remove();
+      add(`<p class="headline">${esc(e.headline)}</p>${e.notes.map((n) => `<p class="faint small" style="margin:8px 0 0">${esc(n)}</p>`).join("")}`);
+      on.rest = () => {
+        if (e.findings.length) add(`<dl class="findings">${e.findings.map((f) => `<div class="finding"><dt class="${f.tone}">${esc(f.title)}</dt><dd>${esc(f.text)}</dd></div>`).join("")}</dl>`);
+        if (e.next.length) add(`<div class="callout next"><b>Where to look next</b><ul>${e.next.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`);
+        on.rest = null;
+      };
+    },
+    tiles(e) { add(UI.tiles(e.items)).style.setProperty("--cols", e.items.length > 4 && e.items.length !== 5 ? 3 : e.items.length === 1 ? 3 : e.items.length); },
+    chart(e) {
+      on.rest?.();
+      if (!charts) { charts = add(""); charts.className = "charts"; }
+      const card = document.createElement("div"); card.className = "card flat chart-card";
+      card.innerHTML = `<div class="chart-title">${esc(e.title)}</div><div class="chart-sub">${esc(e.subtitle)}</div><div class="chart"></div>`;
+      charts.append(card);
+      if (window.Plotly) drawChart(card.querySelector(".chart"), e); else card.querySelector(".chart").textContent = "The chart library did not load. The table has the same numbers.";
+    },
+    table(e) {
+      on.rest?.();
+      const cols = e.columns.map((c) => c.signed ? { ...c, html: true, fmt: (v) => `<span class="${/^\+/.test(v) ? "pos" : /^-/.test(v) ? "neg" : ""}">${esc(v)}</span>` } : c);
+      add(`<h3>${esc(e.title)}</h3>${UI.table(cols, e.rows, { maxHeight: 380 })}`);
+    },
+    evidence(e) {
+      on.rest?.();
+      const ok = e.checks.filter((c) => c.ok).length;
+      add(`<details class="work"><summary>How I got this: ${e.sql.length} ${e.sql.length === 1 ? "query" : "queries"}${e.checks.length ? `, ${ok} of ${e.checks.length} checks passed` : ""}</summary><div class="body">
+        <ol>${steps.map((s) => `<li><b>${esc(s.step)}.</b> ${esc(s.detail)} <span class="faint">(${s.ms} ms)</span></li>`).join("")}</ol>
+        ${e.checks.length ? `<ul>${e.checks.map((c) => `<li class="${c.ok ? "" : "neg"}">${c.ok ? "Passed" : "Failed"}: ${esc(c.label)}</li>`).join("")}</ul>` : ""}
+        ${e.sql.map((s) => `<b>${esc(s.name)}</b><pre>${esc(s.sql)}</pre>`).join("")}</div></details>`);
+    },
+    message(e) { status()?.remove(); add(`<p class="headline">${esc(e.text)}</p>`); add(chips(e.suggestions)); },
+    suggestions(e) { add(chips(e.items)); },
+    error(e) { status()?.remove(); add(`<div class="callout warn">${esc(e.text)}</div>`); },
+    done(e) { session = e.session_id || session; },
+  };
+
+  try {
+    const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text, session_id: session }) });
+    if (!r.ok) throw new Error(r.status);
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      buf += dec.decode(value || new Uint8Array(), { stream: !done });
+      const lines = buf.split("\n"); buf = lines.pop();
+      for (const l of lines) if (l.trim()) { const e = JSON.parse(l); on[e.type]?.(e); }
+      if (done) break;
+    }
+  } catch (err) {
+    console.error(err);
+    on.error({ text: "The answer did not come through. Check your connection and ask again." });
+  } finally { busy = false; $("send").disabled = false; }
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").value); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-ask]"); if (b) ask(b.dataset.ask); });
+UI.api("/api/analyst/suggestions").then((s) => {
+  $("starters").innerHTML = s.items.map((t) => `<button class="starter" data-ask="${esc(t)}">${esc(t)}</button>`).join("");
+  const d = new Date(s.as_of_date + "T00:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+  $("foot").textContent = `Synthetic data, complete through ${d}. ${s.llm ? "Summaries may be worded by an LLM and are checked against the evidence." : "Answers are written by rules, with no LLM connected."}`;
+  const preset = new URLSearchParams(location.search).get("q"); if (preset) ask(preset);
+}).catch(console.error);
+</script>
+</body>
+</html>

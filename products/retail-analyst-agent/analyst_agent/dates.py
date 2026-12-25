@@ -1,0 +1,159 @@
+"""Resolve business date phrases to fiscal periods.
+
+The business clock is the dataset's as-of date (the latest complete day), never
+the system clock. Every period carries its last-year counterpart (same weekday,
+364 days back), so comparisons always match weekday for weekday.
+"""
+from __future__ import annotations
+
+import difflib
+import re
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from retail_core import db, fiscal
+from retail_core.fiscal import Period
+
+NUM_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+             "ten": 10, "twelve": 12, "couple": 2, "few": 3}
+DATE_VOCAB = ["yesterday", "today", "week", "weeks", "month", "months", "quarter", "year", "day", "days", "last",
+              "this", "past", "since", "date", "friday", "monday", "thanksgiving", "christmas", "january", "february",
+              "march", "april", "june", "july", "august", "september", "october", "november", "december", "weekend"]
+NOT_TYPOS = {"weekly", "monthly", "quarterly", "yearly", "years", "match", "matches", "thirst"}
+MONTHS = ["february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+          "december", "january"]
+EVENT_ALIASES = {"black friday": "Black Friday", "cyber monday": "Cyber Monday", "thanksgiving": "Thanksgiving Day",
+                 "memorial day": "Memorial Day Weekend", "labor day": "Labor Day Weekend",
+                 "july 4": "Independence Day", "4th of july": "Independence Day", "fourth of july": "Independence Day",
+                 "independence day": "Independence Day", "christmas": "Christmas Day", "easter": "Easter Sunday",
+                 "back to school": "Back-to-School Peak", "back-to-school": "Back-to-School Peak"}
+
+
+@dataclass
+class DateMatch:
+    period: Period
+    phrase: str | None      # None = default used
+    note: str = ""
+
+
+def fix_typos(text: str) -> str:
+    """Correct near-miss date words ('yestrday', 'lsat weeek') without touching other words."""
+    out = []
+    for w in re.findall(r"[a-z0-9']+|[^a-z0-9']+", text.lower()):
+        if w.isalpha() and len(w) >= 4 and w not in DATE_VOCAB and w not in NOT_TYPOS:
+            m = difflib.get_close_matches(w, DATE_VOCAB, n=1, cutoff=0.8)
+            out.append(m[0] if m and abs(len(m[0]) - len(w)) <= 2 else w)
+        else:
+            out.append(w)
+    return "".join(out)
+
+
+def default_period() -> Period:
+    """The latest complete fiscal week."""
+    a = db.as_of_date()
+    wtd = fiscal.resolve("wtd", a)
+    if wtd.days < 7:
+        return fiscal.resolve("last_week", a)
+    r = fiscal._row(a)
+    return fiscal.make(f"Week {r['fiscal_week']}, FY{r['fiscal_year']}", wtd.start, wtd.end)
+
+
+def _latest_event(name: str, a: date) -> tuple[date, date] | None:
+    from .data import events_in
+    evs = [e for e in events_in(a - timedelta(days=400), a) if e["name"] == name and e["start"] <= str(a)]
+    if not evs:
+        return None
+    e = max(evs, key=lambda x: x["start"])
+    return date.fromisoformat(e["start"]), min(date.fromisoformat(e["end"]), a)
+
+
+def resolve(text: str) -> DateMatch:
+    """Resolve a phrase, then keep the period inside the data that exists."""
+    d = _resolve(text)
+    first = fiscal._d(db.scalar("select min(order_date) from fact_orders"))
+    if d.period.start < first <= d.period.end:
+        p = fiscal.make(f"Since {first:%B} {first.day}, {first.year}", first, d.period.end)
+        return DateMatch(p, d.phrase, f"History starts on {first:%B} {first.day}, {first.year}, so the period begins there.")
+    return d
+
+
+def _resolve(text: str) -> DateMatch:
+    t = fix_typos(text)
+    a = db.as_of_date()
+    R = fiscal.resolve
+
+    def m(kind, phrase, n=None, note=""):
+        return DateMatch(R(kind, a, n), phrase, note)
+
+    # "last/past N weeks|days|months"
+    g = re.search(r"\b(?:last|past|previous|trailing)\s+(\d{1,3}|" + "|".join(NUM_WORDS) + r")\s+(week|day|month)s?\b", t)
+    if g:
+        n = int(g.group(1)) if g.group(1).isdigit() else NUM_WORDS[g.group(1)]
+        unit = g.group(2)
+        if unit == "week":
+            return m("last_n_weeks", g.group(0), n)
+        if unit == "day":
+            return m("last_n_days", g.group(0), n)
+        return DateMatch(fiscal.make(f"Last {n} months", a - timedelta(days=round(30.4 * n) - 1), a), g.group(0))
+
+    # "since <event>" / "<event>"
+    for alias, name in EVENT_ALIASES.items():
+        if alias in t:
+            span = _latest_event(name, a)
+            if span:
+                s, e = span
+                if re.search(r"\bsince\b[^.?]*" + re.escape(alias), t):
+                    return DateMatch(fiscal.make(f"Since {name} ({s:%b} {s.day})", s, a), f"since {alias}")
+                return DateMatch(fiscal.make(f"{name} {s.year}", s, e), alias)
+
+    if re.search(r"\byesterday\b|\blatest day\b", t):
+        return m("yesterday", "yesterday")
+    if re.search(r"\btoday\b", t):
+        return m("yesterday", "today", note="Data is complete through the as-of date, so 'today' is the latest complete day.")
+    if re.search(r"\b(week[- ]to[- ]date|wtd|this week)\b", t):
+        return m("wtd", "week to date")
+    if re.search(r"\blast week\b", t):
+        d = default_period()
+        return DateMatch(d, "last week") if d.end == a else m("last_week", "last week")
+    if re.search(r"\b(month[- ]to[- ]date|mtd|this month)\b", t):
+        return m("mtd", "month to date")
+    if re.search(r"\blast month\b", t):
+        return m("last_month", "last month")
+    if re.search(r"\b(quarter[- ]to[- ]date|qtd|this quarter)\b", t):
+        return m("qtd", "quarter to date")
+    if re.search(r"\b(year[- ]to[- ]date|ytd|this year|so far this year)\b", t):
+        return m("ytd", "year to date")
+    if re.search(r"\blast quarter\b", t):
+        cur = R("qtd", a)
+        prev_end = cur.start - timedelta(days=1)
+        r = R("qtd", prev_end)
+        return DateMatch(fiscal.make(r.label.replace(" QTD", ""), r.start, prev_end), "last quarter")
+    if re.search(r"\blast year\b|\bprior year\b|\bfull year\b", t) and not re.search(r"\b(vs|versus|compared|than|from|against)\b.*\blast year\b", t):
+        cur = R("ytd", a)
+        end = cur.start - timedelta(days=1)
+        return DateMatch(fiscal.make(f"FY{fiscal._row(end)['fiscal_year']}", R("ytd", end).start, end), "last year")
+
+    g = re.search(r"\b(?:fy|fiscal(?: year)?)\s*'?(20)?(\d{2})\b", t)
+    if g:
+        fy = 2000 + int(g.group(2))
+        row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year = ?", [fy]).iloc[0]
+        s, e = fiscal._d(row.s), min(fiscal._d(row.e), a)
+        if s <= a:
+            return DateMatch(fiscal.make(f"FY{fy}" + ("" if e == fiscal._d(row.e) else " YTD"), s, e), g.group(0))
+
+    g = re.search(r"\bq([1-4])\b", t)
+    if g:
+        qn = int(g.group(1))
+        cur = fiscal._row(a)
+        fy = cur["fiscal_year"] if qn <= cur["fiscal_quarter"] else cur["fiscal_year"] - 1
+        row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year=? and fiscal_quarter=?", [fy, qn]).iloc[0]
+        return DateMatch(fiscal.make(f"Q{qn} FY{fy}", row.s, min(fiscal._d(row.e), a)), g.group(0))
+
+    for i, name in enumerate(MONTHS, start=1):
+        if re.search(rf"\b{name}\b", t) and not (name == "may" and not re.search(r"\b(in|for|during|of|this|last)\s+may\b", t)):
+            cur = fiscal._row(a)
+            fy = cur["fiscal_year"] if i <= cur["fiscal_month"] else cur["fiscal_year"] - 1
+            row = db.query("select min(date) s, max(date) e from dim_calendar where fiscal_year=? and fiscal_month=?", [fy, i]).iloc[0]
+            return DateMatch(fiscal.make(f"Fiscal {name.title()} FY{fy}", row.s, min(fiscal._d(row.e), a)), name)
+
+    return DateMatch(default_period(), None, "No period given, so I used the latest complete fiscal week.")

@@ -46,6 +46,11 @@ def healthz():
     return {"ok": True, "as_of_date": db.as_of_date().isoformat(), "live": [p.slug for p in PRODUCTS if p.live]}
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(WEB / "static" / "favicon.svg", media_type="image/svg+xml")
+
+
 @app.get("/api/products")
 def products():
     return [p.as_dict() for p in PRODUCTS]

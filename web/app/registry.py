@@ -16,6 +16,7 @@ class Product:
     production: str      # what the production system did (generic, no employer detail)
     highlights: list[str] = field(default_factory=list)
     stack: list[str] = field(default_factory=list)
+    nav: str = ""        # short label for the suite nav
     live: bool = False
 
     def as_dict(self) -> dict:
@@ -87,3 +88,8 @@ PRODUCTS: list[Product] = [
         ["SQL", "DuckDB", "Plotly"],
     ),
 ]
+
+NAV = {"analyst": "Analyst Agent", "also-bought": "Also-Bought", "next-purchase": "Next Purchase", "category-search": "Category & Search",
+       "demand-forecast": "Demand", "fulfillment-forecast": "Fulfillment", "analytics": "Reports"}
+for _p in PRODUCTS:
+    _p.nav = NAV.get(_p.slug, _p.title)

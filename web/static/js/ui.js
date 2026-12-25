@@ -55,12 +55,14 @@
     try { products = await UI.api("/api/products"); } catch (e) { /* hub offline */ }
     const links = products.map((p) => {
       const cls = [p.slug === active ? "active" : "", p.live ? "" : "soon"].join(" ");
-      return `<a class="${cls}" href="${p.live ? "/" + p.slug + "/" : "/#" + p.slug}" title="${UI.esc(p.tagline)}">${UI.esc(p.title)}</a>`;
+      return `<a class="${cls}" href="${p.live ? "/" + p.slug + "/" : "/#" + p.slug}" title="${UI.esc(p.title)}: ${UI.esc(p.tagline)}">${UI.esc(p.nav || p.title)}</a>`;
     }).join("");
     el.innerHTML = `<nav class="suite-nav"><div class="wrap">
-      <a class="brand" href="/"><span class="logo">RA</span><span>Retail AI Portfolio</span></a>
+      <a class="brand" href="/"><span class="logo">RA</span><span class="brand-name">Retail AI Portfolio</span></a>
       <div class="nav-links">${links}</div><div class="spacer"></div>
-      <button class="icon-btn" title="Toggle theme" onclick="UI.toggleTheme()">◐</button></div></nav>`;
+      <button class="icon-btn" title="Toggle theme" aria-label="Toggle theme" onclick="UI.toggleTheme()">◐</button></div></nav>`;
+    const on = el.querySelector(".nav-links a.active");
+    if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - 8;
   };
 
   // ---- components ----
@@ -79,9 +81,12 @@
     return `<div class="table-wrap" style="${opts.maxHeight ? `max-height:${opts.maxHeight}px` : ""}"><table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   };
 
-  /** Plotly wrapper with theme-aware layout. Re-renders on theme change. */
-  UI.plot = (el, traces, layout = {}, config = {}) => {
+  /** Plotly wrapper with theme-aware layout. Re-renders on theme change.
+      Pass traces/layout as functions when they read theme colors, so they are rebuilt too. */
+  UI.plot = (el, tracesIn, layoutIn = {}, config = {}) => {
+    const val = (v) => (typeof v === "function" ? v() : v);
     const draw = () => {
+      const traces = val(tracesIn), layout = val(layoutIn);
       const pal = UI.palette();
       const base = {
         paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",

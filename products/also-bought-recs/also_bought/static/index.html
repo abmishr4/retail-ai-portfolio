@@ -45,7 +45,7 @@ output,#hero b {font-size:1.45rem;font-weight:600}
 .item input {width:21px;height:21px;accent-color:var(--accent);cursor:pointer}
 .total {display:flex;align-items:center;justify-content:space-between;border-top:2px solid var(--text);padding:16px 0}
 .options {display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.options a {display:grid;grid-template-columns:30% 1fr;gap:12px;align-items:center}
+.options a {display:block;border-top:1px solid var(--border);padding-top:14px}
 .audit {grid-template-columns:58px 3fr 1.6fr 2fr}
 .audit em {color:var(--neg);font-style:normal}
 main details {margin-top:22px}
@@ -124,7 +124,7 @@ function shop({anchor:a,recs,filtered,basket:b,price_ceiling_text}) {
     $('total').textContent=money(selected.reduce((s,x)=>s+Number(x.value),a.price));
   };
   $('similar').innerHTML=recs.filter(x=>x.section==='similar').map(x=>link(x,
-    pic(x)+`<span>${e(x.name)}<small>${e(money(x.price))}</small></span>`)).join('')||'No eligible alternatives.';
+    `${e(x.name)}<small>${e(money(x.price))}${x.price===a.price?'':` · ${e(money(Math.abs(x.price-a.price)))} ${x.price<a.price?'less':'more'}`}</small>`)).join('')||'No eligible alternatives.';
   const rows=[...recs,...filtered].filter(x=>x.strategy!=='fallback_bestseller')
     .sort((x,y)=>y.score-x.score||x.style_id-y.style_id);
   const audit=rows.map(x=>`<div class="audit">${pic(x)}

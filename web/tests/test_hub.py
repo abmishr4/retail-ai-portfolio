@@ -69,7 +69,7 @@ def test_every_product_type_has_a_picture():
     script = client.get("/static/js/ui.js").text
     listed = set(script.split('PHOTOS = new Set("')[1].split('"')[0].split())
     types = {"-".join(c.lower().replace("&", "and").split()) for c in db.query("select distinct class_name from dim_product")["class_name"]}
-    assert types - listed <= {"wall-decor"} and listed <= types  # wall decor still uses its icon
+    assert listed == types
     assert all(client.get(f"/static/img/products/{n}.webp").status_code == 200 for n in listed)
 
 

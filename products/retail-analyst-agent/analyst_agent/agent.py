@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from collections.abc import Iterator
 
@@ -200,6 +201,16 @@ def _texts(value) -> list[str]:
     return [str(x).strip()[:300] for x in value if str(x).strip()] if isinstance(value, list) else []
 
 
+UP, DOWN = r"(?:up|rose|grew|gained|increased|climbed)", r"(?:down|fell|dropped|declined|decreased|lost)"
+
+
+def tidy(text: str) -> str:
+    """The direction is said once: "up +$34K" and "(+ $34K)" become "up $34K" and "(+$34K)"."""
+    text = re.sub(r"\(([+-])\s+(?=[$\d])", r"(\1", text)
+    text = re.sub(rf"\b({UP}(?: by)?) \+(?=[$\d])", r"\1 ", text, flags=re.I)
+    return re.sub(rf"\b({DOWN}(?: by)?) -(?=[$\d])", r"\1 ", text, flags=re.I)
+
+
 def _close(question: str, c, r: _Run) -> tuple[str | None, list[dict]]:
     """Check a finish or decline. Returns (problem, []) or (None, final events)."""
     args = c.args or {}
@@ -220,6 +231,8 @@ def _close(question: str, c, r: _Run) -> tuple[str | None, list[dict]]:
         return "no result supports this answer yet; look something up or decline", []
     if not headline:
         return "headline is missing", []
+    headline, steps = tidy(headline), [tidy(s) for s in steps]
+    findings = [{**x, "title": tidy(x["title"]), "text": tidy(x["text"])} for x in findings]
     words = "\n".join([headline, *steps, *(f"{x['title']}\n{x['text']}" for x in findings)])
     bad = untraced(words, r.facts())
     if bad:

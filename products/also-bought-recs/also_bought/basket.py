@@ -9,10 +9,9 @@ def comparison(stats):
     weights = paired.matches
     if not weights.sum():
         return dict(with_avg=None, without_avg=None, difference=None)
-    yes = float(paired.with_avg.dot(weights) / weights.sum())
-    no = float(paired.without_avg.dot(weights) / weights.sum())
-    gap = float((paired.with_avg - paired.without_avg).dot(weights) / weights.sum())
-    return dict(with_avg=round(yes, 2), without_avg=round(no, 2), difference=round(gap, 2))
+    yes = round(float(paired.with_avg.dot(weights) / weights.sum()), 2)
+    no = round(float(paired.without_avg.dot(weights) / weights.sum()), 2)
+    return dict(with_avg=yes, without_avg=no, difference=round(yes - no, 2))  # the gap of the two figures shown
 
 
 def measure(con, recs, cat):

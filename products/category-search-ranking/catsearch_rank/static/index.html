@@ -130,7 +130,7 @@ function explain(d) {
   if (d.kind === "none") return `<h3>Why nothing</h3><p>${how}</p><p>Sending the shopper to a wrong page is worse than an honest answer.</p>`;
   const sure = UI.fmt.pct(r.confidence, 0);
   return `<h3>${d.kind === "page" ? "Why this page" : "Why two choices"}</h3><p>${how}</p><div class="sure">${bars}</div>
-    <p class="muted">${d.kind === "page" ? `${sure} sure. Above 60%, the shopper goes straight there.` : `${sure} sure. Below 60%, the shop offers choices instead of guessing.`}</p>`;
+    <p class="muted">${d.kind === "page" ? `${sure} sure, after allowing for how many clicks there are. Above 60%, the shopper goes straight there.` : `${sure} sure. Below 60%, the shop offers choices instead of guessing.`}</p>`;
 }
 async function search(q) {
   $("q").value = q;
@@ -166,7 +166,7 @@ async function page(id) {
     document.querySelectorAll(".slot").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.slot === tile.category_id));
     const strongest = Object.keys(PARTS).sort((a, b) => tile.contributions[b] / WEIGHT[b] - tile.contributions[a] / WEIGHT[a]);
     const shared = nodes.get(tile.category_id).parents;
-    $("reason").innerHTML = `<div><h3>${esc(people(tile.title))} is number ${tile.rank} of ${d.tiles.length}</h3><p class="muted">Strongest on ${PARTS[strongest[0]][0].toLowerCase()}, weakest on ${PARTS[strongest.at(-1)][0].toLowerCase()}, next to its neighbours on this page.</p>
+    $("reason").innerHTML = `<div><h3>${esc(people(tile.title))} is number ${tile.rank} of ${d.tiles.length}</h3><p class="muted">Strongest on ${PARTS[strongest[0]][0].toLowerCase()}, weakest on ${PARTS[strongest.at(-1)][0].toLowerCase()}, next to its neighbors on this page.</p>
       ${shared.length > 1 ? `<p class="muted">It also sits under ${esc(shared.filter((s) => s !== d.title).map(people).join(" and "))}. Its sales still count once.</p>` : ""}</div>
       <div class="parts">${Object.entries(PARTS).map(([k, [label, f]]) => `<div><span>${label}</span><span class="t"><i style="width:${100 * tile.contributions[k] / WEIGHT[k]}%"></i></span><span class="num">${f(tile.signals)}</span></div>`).join("")}</div>`;
   };

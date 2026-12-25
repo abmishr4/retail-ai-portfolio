@@ -198,7 +198,7 @@ function drawHabit(dates, due, asOf, label) {
     s += `<path d="M${prev} ${y} Q${(p + prev) / 2} ${y - Math.min(56, Math.abs(p - prev) * .7)} ${p} ${y}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3"/>
       <circle cx="${p}" cy="${y}" r="8" fill="var(--bg)" stroke="var(--accent)" stroke-width="2.500"/><text x="${Math.min(p + 10, W - 2)}" y="${y - 52}" text-anchor="end" font-size="13.500" font-weight="600" fill="var(--accent)">Due ${day(due)}</text>`;
   }
-  s += `<text x="0" y="${H - 6}" font-size="12.500" fill="var(--text-3)">${day(new Date(first))}</text>`;
+  s += `<text x="0" y="${H - 6}" font-size="12.500" fill="var(--text-3)">${new Date(first).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</text>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("aria-label", label); svg.innerHTML = s;
 }
 
@@ -237,7 +237,11 @@ async function show(id) {
     <strong>${esc(short(top.name))}</strong><div class="muted">${esc(top.price_text)}</div><span class="buy">${repeat ? "Reorder" : "Take a look"}</span>`;
 
   const seen = new Set(), best = [];   // the strongest pick of each kind first, then whatever ranks next
-  for (const x of r.recs) if (!seen.has(x.intent)) { seen.add(x.intent); best.push(x); }
+  for (const x of r.recs) if (!seen.has(x.intent)) {
+    seen.add(x.intent);   // a kind whose top pick repeats a product type already shown gives its next one
+    const shown = best.map((b) => b.class_name);
+    best.push(r.recs.find((y) => y.intent === x.intent && !shown.includes(y.class_name)) || x);
+  }
   for (const x of r.recs) if (best.length < 4 && !best.includes(x)) best.push(x);
   $("picks").innerHTML = best.sort((a, b) => a.rank - b.rank).map((x) => `<div class="pick">${UI.pic(x.class_name)}<div class="kind">${KIND[x.intent]}</div>
     <strong>${esc(short(x.name))}</strong><span class="muted num">${esc(x.price_text)}</span><p>${esc(fix(x.reason.replace(/ [A-Z]{2}\d+/, "")))}</p></div>`).join("");

@@ -81,7 +81,7 @@ def test_bundle_contract_and_cutoffs(run_dir, recs):
     assert (bundle.anchor_style_id.map(classes) != bundle.rec_style_id.map(classes)).all()
     assert bundle["rank"].max() <= 3
     fallback = bundle[bundle.strategy == "class_affinity"]
-    assert len(fallback) and fallback.reason.str.contains(" often sells with ").all()
+    assert len(fallback) and fallback.reason.str.startswith("Often sold with ").all()
 
 
 def test_shop_examples(run_dir):
@@ -97,6 +97,9 @@ def test_shop_examples(run_dir):
         extras = [r for r in page["recs"] if r["section"] == "bundle"]
         assert len(extras) == 3
         assert page["basket"]["total"] == pytest.approx(page["anchor"]["price"] + sum(r["price"] for r in extras))
+    patio, grill = ([r["class_name"] for r in client.get(f"/recs/{i}").json()["recs"] if r["section"] == "bundle"] for i in (examples[0]["style_id"], examples[2]["style_id"]))
+    assert len(set(patio)) == 3  # one per category while another fits
+    assert set(grill) == {"Grill Accessories", "Grill Fuel"}  # and nothing that merely shares the season
     sock = client.get("/recs/10531").json()
     assert any(r["co_count"] == 615 and r["blocked_by"] == "offline" for r in sock["filtered"])
     assert all(r["class_name"] != "Socks" for r in sock["recs"] if r["section"] == "bundle")

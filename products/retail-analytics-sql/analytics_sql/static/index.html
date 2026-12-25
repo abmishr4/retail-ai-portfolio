@@ -104,28 +104,28 @@ function scorecard(d){
   const ty=find('TY'),ly=find('LY')
   $('tiles').outerHTML=UI.tiles([['enterprise','Enterprise sales',money],['store_sales','Store sales',money],['online_sales','Online demand',money],['online_units','Online units',count],['online_orders','Online orders',count],['visits','Visits',count],['conversion','Conversion',pct],['margin','Gross margin',money],['gm_rate','GM %',pct]].map(([k,label,fmt])=>{
    const d=ty[k]-ly[k]
-   return {label,value:fmt(ty[k]),delta:(fmt===pct?F.bps(d):F.change(ty[k]/ly[k]-1))+' vs LY',deltaClass:d>=0?'pos':'neg',sub:'LY '+fmt(ly[k])}
+   return {label,value:fmt(ty[k]),delta:(fmt===pct?F.bps(d):F.change(ty[k]/ly[k]-1))+' vs last year',deltaClass:d>=0?'pos':'neg',sub:'Was '+fmt(ly[k])}
   })).replace('class="tiles"','class="tiles" id="tiles"')
   const rows=d.departments.filter(r=>r.period===p)
   const current=rows.filter(r=>r.vintage==='TY').map(r=>({...r,source:CH[r.source],ly:rows.find(t=>t.vintage==='LY'&&r.source===t.source&&t.department_name===r.department_name)?.enterprise}))
-  $('departments').innerHTML=table([['department_name','Department'],['source','Channel'],['enterprise','Sales',money],['ly','LY',money],['delta','Change',(_,r)=>F.change(r.enterprise/r.ly-1)]],current)
+  $('departments').innerHTML=table([['department_name','Department'],['source','Channel'],['enterprise','Sales',money],['ly','Last year',money],['delta','Change',(_,r)=>F.change(r.enterprise/r.ly-1)]],current)
  }
  $('period').onchange=refresh;refresh()
  UI.plot($('plot'),['TY','LY'].map(name=>{
   const rows=d.trend.filter(r=>r.vintage===name)
   return {name:name==='TY'?'This year':'Last year',x:rows.map(r=>r.trend_date),y:rows.map(r=>r.enterprise),mode:'lines',line:name==='TY'?{color:UI.cssVar('--accent'),width:2}:{color:UI.cssVar('--c7'),width:1.3,dash:'dot'}}
- }))
+ }),{yaxis:{tickprefix:'$'}})
 }
 function gaps(d){
  put(card('Missed online sales by class, last 90 days',table([['class_name','Class'],['skus','SKUs',count],['missed_sales','Opportunity',money]],d.summary))+
  card('Worklist, biggest first','<p>Store sales × class online-to-store sales ratio. Review vendor and clearance items separately.</p>'+table([['priority','Rank',count],['queue','Queue'],['sku_id','SKU'],['style_name','Style'],['stock','On hand',count],['store_sales','Store sales',money],['missed_sales','Estimate',money]],d.items)))
 }
 function picks(d){
- put(card('Share of units not found, by store, last eight weeks',plot+table([['store_name','Store'],...units,['inventory_short','Inventory missing',count],['rate','Rate',pct],['ly_rate','LY rate',pct]],d.stores))+
+ put(card('Share of units not found, by store, last eight weeks',plot+table([['store_name','Store'],...units,['inventory_short','Inventory missing',count],['rate','Rate',pct],['ly_rate','Last year',pct]],d.stores))+
  card('Top items by short units','<label>Store <select id="store"></select></label><div id="items"></div>'))
  $('store').replaceChildren(...d.stores.map(r=>new Option(r.store_name,r.store_id)))
  function refresh(){
-  $('items').innerHTML=table([['sku_id','SKU'],...units,['inventory_short','Inventory missing',count],['ly_short_units','LY short',count]],d.items.filter(r=>String(r.store_id)===$('store').value))
+  $('items').innerHTML=table([['sku_id','SKU'],...units,['inventory_short','Inventory missing',count],['ly_short_units','Short last year',count]],d.items.filter(r=>String(r.store_id)===$('store').value))
  }
  $('store').onchange=refresh;refresh()
  UI.plot($('plot'),[{type:'bar',marker:{color:UI.cssVar('--accent')},x:d.stores.map(r=>r.store_name),y:d.stores.map(r=>r.rate)}],{yaxis:{tickformat:'.0%'},xaxis:{type:'category',automargin:true}}).then(el=>el.on?.('plotly_click',e=>{$('store').selectedIndex=e.points[0].pointNumber;refresh()}))

@@ -13,7 +13,7 @@ select,input{font:inherit;color:inherit;background:var(--surface);accent-color:v
 select{padding:8px;border:1px solid var(--border);border-radius:6px}
 main details{margin-top:20px}
 main summary{cursor:pointer;color:var(--accent);width:fit-content}
-.table-wrap+p{margin-top:12px}
+.table-wrap+p,#scores+p{margin-top:12px}
 .row{display:grid;grid-template-columns:52px 1fr 2fr 136px;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
 .store{grid-template-columns:1fr 1.5fr 110px}
 .row strong{text-align:right}
@@ -83,7 +83,7 @@ function chart({actual,forecast},test=[]){
  if(test.length)traces.push(line(test,'published','Last-window test',{line:{dash:'dot',color:UI.cssVar('--c3')}}))
  traces.push(line(forecast,'forecast','Forecast',{line:{color:accent,width:2.5}}))
  return traces
- },{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
+ },{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45},yaxis:{tickprefix:'$'}})
 }
 
 const shortDate=value=>new Date(value.slice(0,10)+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})
@@ -119,5 +119,5 @@ async function draw(){
  $('classes').innerHTML=table([['week_end','Week ending',shortDate],['class_name','Category'],['peak','Signal',v=>v?'Peak':''],['forecast','Sales',v=>F.money(v)],['planned','vs plan',(v,r)=>F.change(v?r.forecast/v-1:null)],['ly','vs last year',(v,r)=>F.change(r.forecast/v-1)]],rows.filter(r=>r.division===d))
  await chart(series,test)
 }
-get('divisions').then(ds=>{options('division',ds);$('division').onchange=draw;return draw()})
+get('divisions').then(ds=>{options('division',ds);if(ds.includes('Home & Kitchen'))$('division').value='Home & Kitchen';$('division').onchange=draw;return draw()})
 </script></html>

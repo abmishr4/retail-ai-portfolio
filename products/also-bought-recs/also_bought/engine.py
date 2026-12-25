@@ -58,8 +58,11 @@ class Recommender:
         similar = [c for c in direct if self.items[c.style_id]["class_id"] == cls]
         related = self._class_affinity(cls)
         size = sel.rules["bundle_size"]
-        sel.add(cross, limit=size)
-        sel.add(related, limit=size - len(sel.chosen))
+        # One item per category first, so a basket doesn't offer two of the same thing while another fits.
+        # Category matches must share the division: grills and dresses sell together only because it is summer.
+        near = [c for c in related if self.items[c.style_id]["division_name"] == anchor["division_name"]]
+        for source, spread in ((cross, True), (near, True), (cross, False), (near, False), (related, False)):
+            sel.add(source, limit=size - len(sel.chosen), one_per_class=spread)
         sel.add(similar)
         sel.add(self._bestsellers(self.best_by_class.get(cls, [])), limit=sel.rules["max_same_class"])
         sel.add(cross)

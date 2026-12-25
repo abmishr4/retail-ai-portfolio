@@ -359,7 +359,7 @@ class Answer:
             gap = s["yoy"] - sib["yoy"]
             shared = abs(gap) < 0.04
             self.findings.append(finding(
-                "Shared with its neighbours" if shared else "Specific to these products",
+                "Shared with its neighbors" if shared else "Specific to these products",
                 f"The rest of {sib['parent']} was {moved(sib)}" + (", so this looks like a wider trend." if shared else ", so most of this is specific to these products.")))
         if oth and oth["yoy"] is not None:
             same = (oth["yoy"] < 0) == down and abs(oth["yoy"]) > abs(s["yoy"]) / 2

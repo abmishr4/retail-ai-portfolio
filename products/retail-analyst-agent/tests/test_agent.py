@@ -488,3 +488,9 @@ def test_scorer_supports_every_number_the_rules_and_tools_write():
         res = tools.call(ds, name, {"period": "last 6 weeks", **args.get(name, {})})
         said = "\n".join([res.data["summary"], *res.data["findings"], *res.data.get("figures", [])])
         assert not run_eval.untraced(said, run_eval.evidence(res.analysis)), name
+
+
+def test_direction_is_said_once():
+    from analyst_agent.agent import tidy
+    assert tidy("up 28.9% (+ $34.4K), grew +$17.0K, fell by -4%") == "up 28.9% (+$34.4K), grew $17.0K, fell by 4%"
+    assert tidy("a change of -4% (-$2K), from +1% to -3%") == "a change of -4% (-$2K), from +1% to -3%"

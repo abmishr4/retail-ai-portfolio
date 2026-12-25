@@ -517,17 +517,17 @@
    },
    {
     "type": "narrative",
-    "headline": "Jackets grew the most in sales over the last 4 weeks, up 28.9% (+ $34.4K) to $153.4K.",
+    "headline": "Jackets grew the most in sales over the last 4 weeks, up 28.9% (+$34.4K) to $153.4K.",
     "wording": "gemini",
     "findings": [
      {
       "title": "Jackets lead growth",
-      "text": "Jackets grew the most in dollar terms, up +$34.4K (+28.9%) to $153.4K over the last 4 fiscal weeks.",
+      "text": "Jackets grew the most in dollar terms, up $34.4K (+28.9%) to $153.4K over the last 4 fiscal weeks.",
       "tone": "pos"
      },
      {
       "title": "Boots and Bottoms grow",
-      "text": "Mens Boots followed with +$20.3K (+14.5%) to $160.2K, and Mens Bottoms grew +$17.0K (+21.8%) to $94.7K.",
+      "text": "Mens Boots followed with +$20.3K (+14.5%) to $160.2K, and Mens Bottoms grew $17.0K (+21.8%) to $94.7K.",
       "tone": "pos"
      }
     ],

@@ -25,6 +25,7 @@ main section>h2:first-child{margin-top:0}
 main label{display:block;margin-top:20px}
 .row>*{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){
+#board th{white-space:normal}
 .row{grid-template-columns:40px 1fr auto;gap:8px;font-size:.9rem}
 .store{grid-template-columns:1fr auto}
 .measure{grid-column:2/-1;grid-row:2}
@@ -47,7 +48,7 @@ main label{display:block;margin-top:20px}
 <select id="level" aria-label="Level"></select>
 <select hidden id="picker" aria-label="Series"></select><div class="chart" id="trend"></div></section>
 <section><h2>How good is it?</h2>
-<p>Average error is the total absolute miss divided by actual shipped units. Individual stores are the least predictable.</p>
+<p>Average error is the total absolute miss divided by actual shipped units. Individual stores are the least predictable. The chain has its own model here. Packing hours above add up the store forecasts instead, so their error differs.</p>
 <div id="board"></div>
 <details><summary>How it works</summary>
 <p>The shaded band uses the ninetieth percentile of past absolute errors.</p>
@@ -83,7 +84,7 @@ function chart({actual,forecast}){
  ]
  traces.push(line(forecast,'forecast','Forecast',{line:{color:accent,width:2.5}}))
  return traces
- },{legend:{orientation:'h'},margin:{l:60,r:12,t:15,b:45}})
+ },{legend:{orientation:'h',y:-.24},margin:{l:60,r:12,t:15,b:60},yaxis:{tickformat:',d'}})
 }
 
 let plans
@@ -93,7 +94,7 @@ function render(){
  $('speed').value=plans.units_per_hour
  const week=plans.periods[0],daily=plans.daily,usual=week.usual/7
  $('headline').innerHTML=week.change==null?'Store packing hours next week':'<b>'+F.pct(Math.abs(week.change),0)+'</b> '+(week.change<0?'less':'more')+' packing work next week.'
- $('accuracy').textContent='Daily forecasts are more reliable for all stores together ('+F.pct(plans.combined_error)+' average error) than for individual stores ('+F.pct(plans.store_error)+').'
+ $('accuracy').textContent='A single store’s daily forecast misses by '+F.pct(plans.store_error)+' on average. Added together, the stores miss by '+F.pct(plans.combined_error)+', so trust the total more than any one row.'
  const peak=daily.find(r=>r.date===plans.peak)
  const date=new Date(peak.date+'T00:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
  $('comparison').textContent='Stores will need about '+F.count(Math.round(week.hours))+' hours to pack online orders, against '+F.count(Math.round(week.usual))+' in a usual week. The peak is '+date+'.'
@@ -105,7 +106,7 @@ function render(){
  ],{legend:{orientation:'h'},margin:{l:38,r:12,t:10,b:40},xaxis:{tickformat:'%b %d',nticks:5},yaxis:{rangemode:'tozero'}})
  const needs=p.stores.filter(s=>s.extra>0)
  rank(needs.map(s=>'<div class="row store"><b>'+esc(s.store_name)+'<small>'+esc(s.region)+'</small></b>'+
-   bar(s.extra/needs[0].extra,hours(s.hours)+' vs. '+hours(s.usual))+'<strong>+'+esc(hours(s.extra))+'</strong></div>'))
+   bar(s.extra/needs[0].extra,hours(s.hours)+' vs. '+hours(s.usual))+'<strong>+'+esc(hours(s.hours.toFixed(1)-s.usual.toFixed(1)))+'</strong></div>'))
  $('help').hidden=!p.spare.length
  $('spare').innerHTML=p.spare.map(s=>'<p>'+esc(s.region+' · '+s.store_name+' ('+hours(-s.extra)+')')+'</p>').join('')
 }

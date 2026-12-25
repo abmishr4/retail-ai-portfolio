@@ -26,7 +26,7 @@ gcloud run deploy retail-ai-portfolio --source . --region us-central1 --memory 2
 `.gcloudignore` keeps local data, secrets and the private denylist out of the upload.
 
 ## Check it
-Open `/healthz` on the service URL. It should list all seven products under `live`. Then open each product from the landing page.
+Open `/health` on the service URL. It should list all seven products under `live`. Then open each product from the landing page.
 
 ## Roll back
 List versions with `gcloud run revisions list --service retail-ai-portfolio --region us-central1`, then:

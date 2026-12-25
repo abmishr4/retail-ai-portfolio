@@ -5,8 +5,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 WARM_START=1 \
     PYTHONPATH=/app/packages/retail_sim:/app/packages/retail_core:/app/web:/app/products/retail-analyst-agent:/app/products/also-bought-recs:/app/products/next-purchase-recs:/app/products/category-search-ranking:/app/products/demand-forecasting:/app/products/fulfillment-forecasting:/app/products/retail-analytics-sql
 
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
-# Run without root.
-RUN useradd -m -u 1000 user
+# Run without root. The user owns /app because the build writes data/ and artifacts/ there.
+RUN useradd -m -u 1000 user && mkdir /app && chown user /app
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

@@ -57,7 +57,8 @@ def _mount_products() -> None:
 _mount_products()
 
 
-@app.get("/healthz")
+@app.get("/health")  # Cloud Run reserves some paths ending in "z"
+@app.get("/healthz", include_in_schema=False)
 def healthz():
     return {"ok": True, "as_of_date": db.as_of_date().isoformat(), "live": [p.slug for p in PRODUCTS if p.live]}
 

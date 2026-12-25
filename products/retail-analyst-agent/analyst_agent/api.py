@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from retail_core import db, llm
 
-from . import answer, data
+from . import agent, answer, data, saved_answers
 from .router import Intent
 
 router = APIRouter()
@@ -22,19 +22,19 @@ log = logging.getLogger("analyst")
 
 
 class Sessions:
-    """Last intent per session, in memory: capped in size and expired after 2 hours."""
+    """Last intent and last three questions per session, in memory: capped in size and expired after 2 hours."""
 
     def __init__(self, cap: int = 500, ttl_s: int = 7200):
         self.cap, self.ttl, self.d, self.lock = cap, ttl_s, OrderedDict(), threading.Lock()
 
-    def get(self, sid: str) -> Intent | None:
+    def get(self, sid: str) -> tuple[Intent | None, list[dict]]:
         with self.lock:
-            t, intent = self.d.get(sid, (0, None))
-            return intent if time.time() - t < self.ttl else None
+            t, intent, history = self.d.get(sid, (0, None, []))
+            return (intent, history) if time.time() - t < self.ttl else (None, [])
 
-    def put(self, sid: str, intent: Intent) -> None:
+    def put(self, sid: str, intent: Intent | None, history: list[dict]) -> None:
         with self.lock:
-            self.d[sid] = (time.time(), intent)
+            self.d[sid] = (time.time(), intent, history[-3:])
             self.d.move_to_end(sid)
             while len(self.d) > self.cap:
                 self.d.popitem(last=False)
@@ -56,7 +56,17 @@ def warm() -> None:
 
 @router.get("/suggestions")
 def suggestions():
-    return {"items": answer.STARTERS, "as_of_date": db.as_of_date().isoformat(), "llm": llm.available()}
+    limits = (f"Gemini answers up to {llm.BUDGET.per_ip} questions an hour for each visitor, within a daily budget for the site. After that, rules answer."
+              if llm.available() else "Rules answer every question, with no limit.")
+    return {"items": answer.STARTERS, "as_of_date": db.as_of_date().isoformat(), "llm": llm.available(), "limits": limits}
+
+
+@router.get("/example")
+def example():
+    """One answered question for the top of the page. Saved or written by rules, so opening the page never calls the model."""
+    q = answer.STARTERS[0]
+    events = [ev | {"intent": None} if ev["type"] == "done" else ev for ev in saved_answers.replay(q) or answer.run(q)]
+    return {"question": q, "events": [ev for ev in events if ev["type"] != "suggestions"]}
 
 
 @router.post("/ask")
@@ -66,12 +76,17 @@ def ask(body: Ask, request: Request):
 
     def stream():
         try:
-            for ev in answer.run(body.question, SESSIONS.get(sid), ip):
+            last, history = SESSIONS.get(sid)
+            headline = None
+            for ev in saved_answers.replay(body.question) or agent.run(body.question, history, ip, last):
+                if ev["type"] == "narrative":
+                    headline = ev["headline"]
                 if ev["type"] == "done":
-                    if ev.get("intent"):
-                        SESSIONS.put(sid, ev["intent"])
-                        ev["intent"] = ev["intent"].as_dict()
-                    ev["session_id"] = sid
+                    intent = ev.get("intent")
+                    if headline:
+                        seen = [{k: x[k] for k in ("metric", "dimension", "filters", "start", "end")} for x in ev["analyses"]]
+                        SESSIONS.put(sid, intent or last, [*history, {"question": body.question, "headline": headline, "looked_at": seen}])
+                    ev = {**ev, "intent": intent.as_dict() if intent else None, "session_id": sid}
                 yield json.dumps(ev, default=str) + "\n"
         except Exception:
             log.exception("ask failed")

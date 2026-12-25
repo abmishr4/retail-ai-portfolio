@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retail Analyst Agent</title>
+<title>Analyst Agent · Abhishek Mishra</title>
+<meta name="description" content="Ask a retail business question in plain English and get the number, what drove it and the queries behind it.">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css">
 <style>
-  body { min-height: 100vh; display: flex; flex-direction: column; }
-  main { flex: 1; width: 100%; max-width: 940px; margin: 0 auto; padding: 28px 20px 150px; }
-  .intro { padding: 5vh 0 8px; }
-  .intro h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
-  .intro p { max-width: 62ch; }
-  .starters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
-  .starter { text-align: left; background: var(--surface); border: 1px solid var(--border); color: var(--text); font: inherit;
-             font-size: .92rem; border-radius: var(--radius-sm); padding: 13px 15px; cursor: pointer; }
-  .starter:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .question { margin: 34px 0 12px auto; width: fit-content; max-width: 85%; background: var(--accent-soft); color: var(--text);
+  main section { padding: 56px 0; border-top: 1px solid var(--border); }
+  main section:first-child { border: 0; padding: 44px 0 24px; }
+  main #example { padding-top: 24px; }
+  main.asking { padding-top: 20px; padding-bottom: 160px; }
+  .big { font-size: clamp(2.1rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -.04em; max-width: 24ch; margin: 0; text-wrap: balance; }
+  .big b { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .lede { color: var(--text-2); font-size: 1.08rem; max-width: 74ch; margin: 16px 0 0; }
+  #example h2 { font-size: 1.16rem; margin-bottom: 14px; }
+  #starters { margin-top: 14px; }
+  .question { scroll-margin-top: 80px; margin: 34px 0 12px auto; width: fit-content; max-width: 85%; background: var(--accent-soft); color: var(--text);
               border-radius: 14px 14px 4px 14px; padding: 10px 15px; overflow-wrap: anywhere; }
   .answer { display: flex; flex-direction: column; gap: 16px; }
   .headline { font-size: 1.16rem; line-height: 1.45; font-weight: 600; letter-spacing: -.01em; margin: 0; max-width: 68ch; }
@@ -38,14 +39,17 @@
   .work pre { margin: 4px 0 12px; background: var(--surface-2); border-radius: 8px; padding: 12px; overflow-x: auto;
               font-family: var(--mono); font-size: .76rem; line-height: 1.5; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .composer { position: fixed; inset: auto 0 0 0; background: linear-gradient(transparent, var(--bg) 28%); padding: 30px 20px 16px; }
-  .composer form { max-width: 900px; margin: 0 auto; display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--border);
+  .composer { margin-top: 24px; }
+  .composer.dock { position: fixed; inset: auto 0 0 0; z-index: 5; margin: 0; background: linear-gradient(transparent, var(--bg) 28%); padding: 30px 24px 16px; }
+  .composer.dock form, .composer.dock p { margin-left: auto; margin-right: auto; } .composer.dock p { text-align: center; }
+  .composer form { max-width: 900px; display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--border);
                    border-radius: 14px; padding: 7px; box-shadow: var(--shadow); }
   .composer form:focus-within { border-color: var(--accent); }
   .composer input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; padding: 8px 10px; outline: none; }
-  .composer p { max-width: 900px; margin: 7px auto 0; text-align: center; font-size: .76rem; color: var(--text-3); }
+  .composer p { max-width: 900px; margin: 7px 0 0; font-size: .8rem; color: var(--text-3); }
+  @media (max-width: 900px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
-    .starters { grid-template-columns: 1fr; } .finding { grid-template-columns: 1fr; gap: 2px; }
+    main section:first-child { padding-top: 32px; } .finding { grid-template-columns: 1fr; gap: 2px; }
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile .value { font-size: 1.25rem; }
   }
   @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
@@ -53,26 +57,27 @@
 </head>
 <body>
 <div id="suite-nav" data-active="analyst"></div>
-<main>
-  <section class="intro" id="intro">
-    <h1>Ask the business a question</h1>
-    <p class="muted">Get the number, what drove it, and the queries behind it. The retailer is fictional and its data is synthetic,
-      with a few real-looking problems hidden inside. Try to find them.</p>
-    <div class="starters" id="starters"></div>
+<main class="wrap" id="main">
+  <section id="intro">
+    <h1 class="big" id="headline">Online Small Appliances sales fell. Why?</h1>
+    <p class="lede">Ask in plain English. Get the number, what moved with it and the queries behind it. The retailer is fictional and its data is synthetic.</p>
+    <div class="composer" id="composer">
+      <form id="form"><label for="q" style="position:absolute;left:-9999px">Your question</label>
+        <input id="q" maxlength="500" autocomplete="off" placeholder="Why did footwear sales change last month?">
+        <button class="btn" id="send">Ask</button></form>
+      <p id="foot">Synthetic data</p>
+    </div>
+    <div class="chips" id="starters"></div>
   </section>
+  <section id="example"><h2 id="example-q"></h2><div class="answer" id="example-a"><div class="skeleton" style="height:240px"></div></div></section>
   <div id="thread" aria-live="polite"></div>
 </main>
-<div class="composer">
-  <form id="form"><label for="q" style="position:absolute;left:-9999px">Your question</label>
-    <input id="q" maxlength="500" autocomplete="off" placeholder="Why did footwear sales change last month?">
-    <button class="btn" id="send">Ask</button></form>
-  <p id="foot">Synthetic data</p>
-</div>
 <script src="/static/js/ui.js"></script>
 <script>
 UI.init();
 const $ = (id) => document.getElementById(id), esc = UI.esc;
-let session = null, busy = false;
+let session = null, busy = false, about = "Synthetic data. ";
+const foot = (text) => { $("foot").textContent = about + text; };
 
 const axis = (unit) => unit === "pct" ? { tickformat: ".1%" } : (unit === "money" || unit === "ratio_money") ? { tickformat: unit === "money" ? "$~s" : "$,.2f" } : { tickformat: "~s" };
 const short = (s) => s.length > 17 ? s.slice(0, 16) + "…" : s;
@@ -111,20 +116,19 @@ function drawChart(el, c) { UI.plot(el, () => chartSpec(c)[0], () => chartSpec(c
 
 const chips = (items) => `<div class="chips fade-in">${items.map((s) => `<button class="pill" data-ask="${esc(s)}">${esc(s)}</button>`).join("")}</div>`;
 
-async function ask(text) {
-  if (busy || !text.trim()) return;
-  busy = true; $("send").disabled = true; $("intro").hidden = true; $("q").value = "";
-  document.querySelectorAll("#thread .chips").forEach((c) => c.remove());
-  const q = document.createElement("div"); q.className = "question"; q.textContent = text;
-  const box = document.createElement("div"); box.className = "answer";
-  box.innerHTML = `<div class="status">Reading the question…</div>`;
-  $("thread").append(q, box); q.scrollIntoView({ behavior: "smooth", block: "start" });
+/** Tiles in words a visitor doesn't have to look up. */
+const PLAIN = { AUR: "Average unit price", UPT: "Units per order", AOV: "Average order", "GM %": "Margin rate" };
+const plain = (t) => ({ ...t, label: PLAIN[t.label] || t.label, sub: t.sub?.replace(/^LY /, "Last year "),
+  delta: t.delta?.replace(" vs LY", "").replace(/^([-+]?\d+) bps$/, (_, n) => `${n > 0 ? "+" : ""}${(n / 100).toFixed(1)} points`) });
+
+/** Handlers that draw one answer into `box`, one per event type. */
+function renderer(box) {
   const add = (html) => { const d = document.createElement("div"); d.className = "fade-in"; d.innerHTML = html; box.append(d); return d; };
   const status = () => box.querySelector(".status"), steps = [];
   let charts = null;
 
   const on = {
-    trace(e) { steps.push(e); if (status()) status().textContent = `${e.step}…`; },
+    trace(e) { steps.push(e); if (status()) status().innerHTML = steps.map((s, i) => `<div>${esc(s.step)}${i === steps.length - 1 ? "…" : ""}</div>`).join(""); },
     narrative(e) {
       status()?.remove();
       add(`<p class="headline">${esc(e.headline)}</p>${e.notes.map((n) => `<p class="faint small" style="margin:8px 0 0">${esc(n)}</p>`).join("")}`);
@@ -134,9 +138,8 @@ async function ask(text) {
         on.rest = null;
       };
     },
-    tiles(e) { add(UI.tiles(e.items)).style.setProperty("--cols", e.items.length > 4 && e.items.length !== 5 ? 3 : e.items.length === 1 ? 3 : e.items.length); },
-    chart(e) {
-      on.rest?.();
+    tiles(e) { add(UI.tiles(e.items.map(plain))).style.setProperty("--cols", e.items.length === 1 ? 3 : e.items.length); },
+    chart(e) {   // the picture comes before the findings
       if (!charts) { charts = add(""); charts.className = "charts"; }
       const card = document.createElement("div"); card.className = "card flat chart-card";
       card.innerHTML = `<div class="chart-title">${esc(e.title)}</div><div class="chart-sub">${esc(e.subtitle)}</div><div class="chart"></div>`;
@@ -146,7 +149,8 @@ async function ask(text) {
     table(e) {
       on.rest?.();
       const cols = e.columns.map((c) => c.signed ? { ...c, html: true, fmt: (v) => `<span class="${/^\+/.test(v) ? "pos" : /^-/.test(v) ? "neg" : ""}">${esc(v)}</span>` } : c);
-      add(`<h3>${esc(e.title)}</h3>${UI.table(cols, e.rows, { maxHeight: 380 })}`);
+      const body = UI.table(cols, e.rows, { maxHeight: 380 });
+      add(charts ? `<details class="work"><summary>${esc(e.title)}, as a table</summary><div class="body">${body}</div></details>` : `<h3>${esc(e.title)}</h3>${body}`);
     },
     evidence(e) {
       on.rest?.();
@@ -159,9 +163,29 @@ async function ask(text) {
     message(e) { status()?.remove(); add(`<p class="headline">${esc(e.text)}</p>`); add(chips(e.suggestions)); },
     suggestions(e) { add(chips(e.items)); },
     error(e) { status()?.remove(); add(`<div class="callout warn">${esc(e.text)}</div>`); },
-    done(e) { session = e.session_id || session; },
+    done(e) {
+      session = e.session_id || session;
+      foot(e.engine === "gemini" ? `${e.saved ? "This saved answer was" : "This answer was"} written by Gemini (${e.model}). Its numbers come from the data.` : "This answer was written by rules, without an LLM.");
+    },
   };
+  return on;
+}
 
+async function ask(text) {
+  if (busy || !text.trim()) return;
+  busy = true; $("send").disabled = true; $("q").value = "";
+  if (!$("intro").hidden) {   // the question box moves to the bottom and the conversation takes the page
+    const typing = document.activeElement === $("q");
+    $("composer").classList.add("dock"); document.body.append($("composer"));
+    if (typing) $("q").focus({ preventScroll: true });
+    $("intro").hidden = $("example").hidden = true; $("main").classList.add("asking");
+  }
+  document.querySelectorAll("#thread .chips").forEach((c) => c.remove());
+  const q = document.createElement("div"); q.className = "question"; q.textContent = text;
+  const box = document.createElement("div"); box.className = "answer";
+  box.innerHTML = `<div class="status">Reading the question…</div>`;
+  $("thread").append(q, box); q.scrollIntoView({ behavior: "smooth", block: "start" });
+  const on = renderer(box);
   try {
     const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text, session_id: session }) });
     if (!r.ok) throw new Error(r.status);
@@ -182,11 +206,24 @@ async function ask(text) {
 $("form").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").value); });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-ask]"); if (b) ask(b.dataset.ask); });
 UI.api("/api/analyst/suggestions").then((s) => {
-  $("starters").innerHTML = s.items.map((t) => `<button class="starter" data-ask="${esc(t)}">${esc(t)}</button>`).join("");
+  $("starters").innerHTML = s.items.slice(1).map((t) => `<button class="pill" data-ask="${esc(t)}">${esc(t)}</button>`).join("");   // the first is answered below
   const d = new Date(s.as_of_date + "T00:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
-  $("foot").textContent = `Synthetic data, complete through ${d}. ${s.llm ? "Summaries may be worded by an LLM and are checked against the evidence." : "Answers are written by rules, with no LLM connected."}`;
-  const preset = new URLSearchParams(location.search).get("q"); if (preset) ask(preset);
+  about = `Synthetic data, complete through ${d}. `;
+  foot(s.limits);
 }).catch(console.error);
+const preset = new URLSearchParams(location.search).get("q");
+if (preset) ask(preset);
+else UI.api("/api/analyst/example").then((x) => {
+  $("example-q").textContent = x.question; $("example-a").replaceChildren();
+  const on = renderer($("example-a"));
+  for (const e of x.events) if (e.type !== "done") on[e.type]?.(e);
+  const done = x.events.at(-1);
+  const by = document.createElement("p"); by.className = "faint small";
+  by.textContent = done.engine === "gemini" ? `Saved answer, written by Gemini (${done.model}). Its numbers come from the data.` : "Written by rules, without an LLM.";
+  $("example-a").append(by);
+  const fell = x.events.find((e) => e.type === "tiles")?.items[0].delta?.match(/^-([\d.]+)%/);
+  if (fell) $("headline").innerHTML = `Online Small Appliances sales fell <b>${Math.round(fell[1])}%</b>. Why?`;
+}).catch((err) => { console.error(err); $("example").hidden = true; });
 </script>
 </body>
 </html>

@@ -1,8 +1,8 @@
-"""Answer a question as a stream of UI events.
+"""Answer a question by rules, as a stream of UI events.
 
-Flow: route -> gather evidence -> reconcile -> write -> plan visuals. The text
-is composed by rules from computed evidence. With an API key, an LLM may
-reword the summary, but only if every number it uses traces back to the facts.
+Flow: route -> gather evidence -> reconcile -> write -> plan visuals. No model
+is involved. The model agent reuses `Answer` for its evidence, charts and
+tables, and `run` is what visitors get when that agent cannot answer.
 """
 from __future__ import annotations
 
@@ -10,12 +10,11 @@ import time
 from collections.abc import Iterator
 
 from retail_core import formatting as fmt
-from retail_core import llm
 
 from . import analysis as A
 from .router import Intent, parse
 from .semantic import DIM_LABELS, METRICS, describe_scope, scope_phrase
-from .validator import reconcile, untraced
+from .validator import reconcile
 
 NEUTRAL = {"promo_share", "clearance_share", "short_pick_rate", "aur", "upt"}
 LABELS = {"ONLINE": "Online", "STORE": "Stores", "REGULAR": "Regular price", "PROMO": "Promo", "CLEARANCE": "Clearance",
@@ -51,8 +50,8 @@ def when(p) -> str:
         return "over the l" + p.label[1:]
     if p.label.startswith("Fiscal "):
         return "in f" + p.label[1:]
-    if p.label.startswith("Since "):
-        return "s" + p.label[1:]
+    if p.label.startswith(("Since ", "From ")):
+        return p.label[0].lower() + p.label[1:]
     return f"{'on' if p.days == 1 else 'in'} {p.label}"
 
 
@@ -92,12 +91,46 @@ def finding(title: str, text: str, tone: str = "neutral") -> dict:
     return {"title": title, "text": text, "tone": tone}
 
 
+PACE = {("down", "speeding up"): ", and the fall is speeding up", ("down", "easing"): ", and the fall is easing",
+        ("down", "steady"): " at a steady pace", ("down", "reversing"): ", though the latest weeks moved back up",
+        ("up", "speeding up"): ", and the rise is speeding up", ("up", "easing"): ", though the rise is slowing",
+        ("up", "steady"): " at a steady pace", ("up", "reversing"): ", though the latest weeks slipped back"}
+TOOL_OF = {"kpi": "get_totals", "breakdown": "break_down", "trend": "get_trend", "driver": "explain_change",
+           "funnel": "site_traffic", "fulfillment": "fulfillment", "customer": "customers"}
+
+
+def record(i: Intent, searched: list | None = None, tool: str | None = None) -> dict:
+    """What one analysis looked at. `searched` lists the other dimensions its result also covers."""
+    metric, dim, filters, also = i.metric, i.dimension, dict(i.filters), list(searched or [])
+    if i.kind == "driver":
+        metric, dim = "sales", None
+    elif i.kind in ("kpi", "trend"):
+        dim = None
+    elif i.kind == "funnel":
+        metric = metric if METRICS[metric].source == "traffic" else "visits"
+        filters = {k: v for k, v in filters.items() if k == "marketing_channel"}
+        dim, also = (None, []) if filters else ("marketing_channel", [None])
+    elif i.kind == "fulfillment":
+        if metric == "short_pick_rate" or dim == "store":
+            metric, dim, also = "short_pick_rate", "store", [None]
+        else:
+            metric, dim, filters = "sales", None if "fulfillment_type" in filters else "fulfillment_type", {**filters, "channel": "ONLINE"}
+    elif i.kind == "customer":
+        metric, dim, also = "customers", None, ["loyalty_tier"]
+    return {"tool": tool or TOOL_OF[i.kind], "metric": metric, "dimension": dim, "filters": filters, "searched": also,
+            "start": str(i.period.start), "end": str(i.period.end)}
+
+
 class Answer:
     """Collects the pieces of one answer; `run` yields them as events."""
 
-    def __init__(self, intent: Intent, ip: str = "local"):
-        self.i, self.p, self.ip = intent, intent.period, ip
+    def __init__(self, intent: Intent):
+        self.i, self.p = intent, intent.period
         self.scope = describe_scope(intent.filters)
+        self.found = True
+        self.searched: list[str] = []          # dimensions a driver analysis looked through
+        self.movers: dict[str, list[str]] = {}  # and what moved most in each
+        self.weeks: list[dict] = []
         self.headline = ""
         self.findings: list[dict] = []
         self.next: list[str] = []
@@ -129,7 +162,8 @@ class Answer:
             cols.append({"key": "share", "label": "Share", "num": True})
         self.tables.append({"title": title, "columns": cols, "rows": [
             {"member": nice(r["member"]), "ty": f(metric, r["ty"]), "ly": f(metric, r["ly"]) if r["ly"] is not None else "n/a",
-             "chg": delta_text(metric, r) or "n/a", "share": fmt.pct(r["share"]) if r.get("share") is not None else ""} for r in rows]})
+             "chg": delta_text(metric, r) or "n/a", "share": fmt.pct(r["share"]) if r.get("share") is not None else "",
+             **({"amount": signed_money(r["diff"])} if r["diff"] is not None and METRICS[metric].kind == "money" else {})} for r in rows]})
 
     # ----------------------------------------------------------- builders
     def kpi(self):
@@ -163,17 +197,21 @@ class Answer:
 
     def breakdown(self):
         i, m, d = self.i, self.i.metric, self.i.dimension
-        if d == "store" and "channel" not in i.filters:  # online orders have no selling store
+        rate = METRICS[m].kind == "pct"
+        if d == "store" and "channel" not in i.filters and METRICS[m].source == "lines":  # online orders have no selling store
             i.filters = {**i.filters, "channel": "STORE"}
             self.scope = describe_scope(i.filters)
         b = A.breakdown(m, d, i.filters, self.p)
         self.add_sql(f"{METRICS[m].label} by {DIM_LABELS[d].lower()}", b["sql"])
         rows = b["rows"]
         if d == "store":  # closed stores have last year only; keep them out of rankings
-            rows = [r for r in rows if r["ty"]]
+            rows = [r for r in rows if (r["ty"] or rate) and r["member"] != "DC / vendor"]
         if not rows:
             return self.empty()
-        if i.rank_by == "change" and any(r["diff"] is not None for r in rows):
+        if i.rank_by == "change" and all(r["diff"] is None for r in rows):  # no year before to rank against
+            i.rank_by, i.ascending = "value", False
+            i.notes.append("There is no comparable last year for these dates, so this ranks by size, not by change.")
+        if i.rank_by == "change":
             rows = [r for r in rows if r["diff"] is not None]
             rows.sort(key=lambda r: r["diff"], reverse=not i.ascending)
             how = "by change from last year"
@@ -200,10 +238,10 @@ class Answer:
             if whole["yoy"] is not None:
                 self.findings.append(finding("Total", f"{scope_phrase(i.filters, sentence_noun(m))} came to {f(m, whole['ty'])}, {moved(whole, m)}.",
                                              "pos" if whole["yoy"] >= 0 else "neg"))
-        up = [r for r in b["rows"] if (r["yoy"] or 0) > 0.005]
-        down = [r for r in b["rows"] if (r["yoy"] or 0) < -0.005]
+        up = [r for r in rows if (r["yoy"] or 0) > 0.005]
+        down = [r for r in rows if (r["yoy"] or 0) < -0.005]
         if up or down:
-            self.findings.append(finding("Breadth", f"{len(up)} grew and {len(down)} declined, out of {len(b['rows'])}."))
+            self.findings.append(finding("Breadth", f"{len(up)} grew and {len(down)} declined, out of {len(rows)}."))
         self.charts.append({"kind": "bars", "title": f"{METRICS[m].label} by {name}", "subtitle": f"{self.scope}, {self.p.label}, {how}",
                             "x": [nice(r["member"]) for r in top], "ty": [r["ty"] for r in top], "ly": [r["ly"] for r in top],
                             "unit": METRICS[m].kind})
@@ -214,21 +252,64 @@ class Answer:
 
     def trend(self):
         i, m = self.i, self.i.metric
-        d = self.trend_chart(m)
+        if METRICS[m].source == "traffic" and set(i.filters) - {"marketing_channel"}:
+            if set(i.filters) - {"marketing_channel", "channel"}:
+                i.notes.append("Traffic is measured for the whole site, so product and place filters do not apply here.")
+            i.filters = {k: v for k, v in i.filters.items() if k == "marketing_channel"}
+            self.scope = describe_scope(i.filters)
         t = A.totals(i.filters, self.p, [m])["metrics"][m]
-        if not d["dates"]:
+        if t["ty"] is None:
             return self.empty()
+        d = self.trend_chart(m)
         pts = [(v, x) for v, x in zip(d["ty"], d["dates"], strict=True) if v is not None]
         hi, lo = max(pts), min(pts)
-        grain = "week of " if d["weekly"] else ""
+        grain = "the week of " if d["weekly"] else ""
         verb = "were" if METRICS[m].label.endswith("s") else "was"
-        self.headline = f"{scope_phrase(i.filters, sentence_noun(m))} {verb} {f(m, t['ty'])} {when(self.p)}, {moved(t, m)}."
-        self.findings.append(finding("High and low", f"The peak was the {grain}{hi[1]} at {f(m, hi[0])}; the low was the {grain}{lo[1]} at {f(m, lo[0])}."))
+        subject = scope_phrase(i.filters, sentence_noun(m))
+        s = A.shape(m, i.filters, self.p)
+        if s:
+            self.add_sql(f"{METRICS[m].label} by week", s["sql"])
+            self.weeks = s["weeks"]
+            self.shape_text(s, subject, t)
+        else:
+            self.headline = f"{subject} {verb} {f(m, t['ty'])} {when(self.p)}, {moved(t, m)}."
+        self.findings.append(finding("High and low", f"The peak was {grain}{hi[1]} at {f(m, hi[0])}; the low was {grain}{lo[1]} at {f(m, lo[0])}."))
         ev = [e for e in A.events_in(self.p.start, self.p.end) if e["type"] == "holiday"]
         if ev:
             self.findings.append(finding("Calendar", "Holidays in this window: " + ", ".join(dict.fromkeys(e["name"] for e in ev)) + "."))
         self.tiles = [tile(m, t)]
-        self.suggest = ["Why did it change?", "Break it down by class", "Break it down by region"]
+        self.suggest = (["Conversion by marketing channel, last 6 weeks", "Why did online sales change over the last 6 weeks?"]
+                        if METRICS[m].source == "traffic" else ["Why did it change?", "Break it down by class", "Break it down by region"])
+
+    def shape_text(self, s: dict, subject: str, total: dict):
+        """How the weeks evolved first, then the same against last year."""
+        m, first, last = self.i.metric, s["first"], s["last"]
+        rate = METRICS[m].kind == "pct"
+        a_week = " a week" if METRICS[m].kind in ("money", "count") else ""
+        a, b = f(m, first["ty"]) + a_week, f(m, last["ty"]) + a_week
+        if s["direction"] == "flat":
+            how = "held steady" if s["swing"] < 0.1 else "ended close to where it started"
+            path = f"{how} {when(self.p)}, at {a} in the first full week and {b} in the last"
+        else:
+            size = (" " + fmt.bps(abs(last["ty"] - first["ty"])).lstrip("+") if rate else
+                    " " + fmt.pct(abs(s["change"])) if s["change"] is not None else "")  # no percentage from a zero week
+            pace = PACE.get((s["direction"], s["pace"]), "")
+            if len(s["weeks"]) < 5:
+                pace = pace.replace("latest weeks", "latest week")
+            path = f"went from {a} to {b} {when(self.p)}, {s['direction']}{size}{pace}"
+        self.headline = f"{subject} {path}. The whole period {'came to' if a_week else 'was'} {f(m, total['ty'])}, {moved(total, m)}."
+        big = s["biggest"]
+        step = (fmt.bps(big["to"] - big["from"]) if rate else fmt.change(big["change"]) if big["change"] is not None else "A move")
+        self.findings.append(finding("Biggest weekly move", f"{step} in the week of {big['week']}, from {f(m, big['from'])} to {f(m, big['to'])}."))
+        if first["yoy"] is not None and last["yoy"] is not None:
+            y0, y1 = first["yoy"], last["yoy"]
+            gap = ("the position against last year has flipped" if y0 * y1 < 0 and min(abs(y0), abs(y1)) >= 0.005 else
+                   "the gap is widening" if abs(y1) > abs(y0) + 0.01 else
+                   "the gap is narrowing" if abs(y1) < abs(y0) - 0.01 else "the gap is holding")
+            self.findings.append(finding("Against last year", f"The first full week was {moved(first, m)} and the last was {moved(last, m)}, so {gap}.",
+                                         "" if m in NEUTRAL else "pos" if y1 >= 0 else "neg"))
+            if gap.endswith(("widening", "narrowing")) and min(y0 * y1, y0 * (total["yoy"] or 0)) > 0:
+                self.headline = f"{self.headline[:-1]}, and {gap}."
 
     def driver(self):
         i = self.i
@@ -239,6 +320,12 @@ class Answer:
         s = t["sales"]
         if not s["ty"] or s["ly"] is None:
             return self.empty()
+        looked = {"class": d["class_movers"]} if d.get("class_movers") else {}
+        looked |= {k: x["rows"] for k, x in d["dims"].items()}
+        self.searched = list(looked)
+        for k, members in looked.items():
+            top = sorted((r for r in members if r["diff"] is not None), key=lambda r: -abs(r["diff"]))[:3]
+            self.movers[DIM_LABELS[k]] = [f"{nice(r['member'])} {signed_money(r['diff'])} ({fmt.change(r['yoy'])})" for r in top]
         delta, down = s["diff"], s["diff"] < 0
         word = "down" if down else "up"
         self.headline = f"{scope_phrase(i.filters, 'sales')} were {f('sales', s['ty'])} {when(self.p)}, {word} {fmt.pct(abs(s['yoy']))} ({signed_money(delta)}) from last year."
@@ -258,7 +345,7 @@ class Answer:
                                 "values": [s["ly"], *[e["effect"] for e in d["tree"]], s["ty"]]})
 
         if abs(s["yoy"]) < 0.02:
-            self.findings.insert(0, finding("A small change", "This is within 2% of last year, so read the drivers below as detail rather than a problem."))
+            self.findings.insert(0, finding("A small change", "This is close to last year, so read the drivers below as detail rather than a problem."))
 
         sib, oth = d["sibling"], d["other_channel"]
         if sib and sib["yoy"] is not None:
@@ -347,11 +434,11 @@ class Answer:
             self.trend_chart(m)
             self.i.filters = keep
         extra = set(self.i.filters) - {"marketing_channel", "channel"}
-        if extra:
-            self.findings.append(finding("Scope", "Traffic is measured for the whole site, so product and place filters do not apply here."))
+        if extra or self.i.filters.get("channel") == "STORE":
+            self.findings.append(finding("Scope", "Traffic is measured for the whole site, so product, place and store filters do not apply here."))
         cols = [{"key": "member", "label": "Marketing channel"}]
         for k in ("visits", "conversion", "rpv"):
-            cols += [{"key": k, "label": METRICS[k].label, "num": True}, {"key": k + "_d", "label": "vs LY", "num": True, "signed": True}]
+            cols += [{"key": k, "label": METRICS[k].label, "num": True}, {"key": k + "_d", "label": f"{METRICS[k].label} vs LY", "num": True, "signed": True}]
         self.tables.append({"title": "Funnel by marketing channel", "columns": cols, "rows": [
             {"member": r["member"], **{k: f(k, r[k]["ty"]) for k in ("visits", "conversion", "rpv")},
              **{k + "_d": delta_text(k, r[k]) or "n/a" for k in ("visits", "conversion", "rpv")}} for r in rows]})
@@ -359,6 +446,10 @@ class Answer:
                         "Email traffic year to date"]
 
     def fulfillment(self):
+        if self.i.filters.get("channel") == "STORE":  # the figures below are online orders, so say so
+            self.i.filters = {k: v for k, v in self.i.filters.items() if k != "channel"}
+            self.scope = describe_scope(self.i.filters | {"channel": "ONLINE"})
+            self.i.notes.append("Fulfillment is measured on online orders, including those that stores ship. In-store purchases are not part of it.")
         d = A.fulfillment(self.i.filters, self.p)
         self.add_sql("Short picks by ship-from store", d["sql"])
         self.add_sql("Online sales by fulfillment type", d["mix"]["sql"])
@@ -418,66 +509,58 @@ class Answer:
         self.suggest = ["Sales by loyalty tier year to date", "Customers in the West last month", "Which classes grew the most in the last 4 weeks?"]
 
     def empty(self):
+        self.found = False
         self.headline = f"I found no comparable data for {self.scope} {when(self.p)}."
         self.findings = [finding("What to try", "Widen the period or remove a filter. History starts in January 2023, so earlier comparisons do not exist.")]
         self.suggest = STARTERS[:3]
 
-    # ------------------------------------------------------------- wording
-    def summary(self) -> tuple[str, str]:
-        """Headline, optionally reworded by the LLM and checked number by number."""
-        facts = "\n".join([self.headline] + [f"{x['title']}: {x['text']}" for x in self.findings])
-        if not llm.available() or self.i.kind not in ("driver", "kpi"):
-            return self.headline, "rules"
-        res = llm.generate(
-            f"Facts:\n{facts}\n\nWrite two or three plain sentences for a retail executive. Lead with the result, then the main driver. "
-            "Use only numbers that appear in the facts, written exactly the same way. Do not claim causes the facts do not state.",
-            fallback=lambda: self.headline, ip=self.ip, system="You are a careful retail analyst.")
-        if not res.used_llm:
-            return self.headline, "rules"
-        text = str(res.value).strip()
-        if untraced(text, facts) or len(text) > 900:
-            self.checks.append({"label": "LLM wording rejected: it used a number that is not in the evidence", "ok": True})
-            return self.headline, "rules"
-        self.checks.append({"label": "Every number in the LLM summary traces to the evidence", "ok": True})
-        return text, "llm"
 
-
-def run(prompt: str, last: Intent | None = None, ip: str = "local") -> Iterator[dict]:
+def run(prompt: str, last: Intent | None = None) -> Iterator[dict]:
     """Yield UI events. The final event carries the intent so the caller can keep session memory."""
     t0 = time.perf_counter()
 
-    def step(name: str, detail: str) -> dict:
-        return {"type": "trace", "step": name, "detail": detail, "ms": round((time.perf_counter() - t0) * 1000)}
+    def ms() -> int:
+        return round((time.perf_counter() - t0) * 1000)
 
-    i = parse(prompt, last, ip)
+    def step(name: str, detail: str) -> dict:
+        return {"type": "trace", "step": name, "detail": detail, "ms": ms()}
+
+    def done(intent: Intent | None, analyses: list[dict]) -> dict:
+        return {"type": "done", "ms": ms(), "intent": intent, "engine": "rules", "model": None, "cost_usd": 0.0, "turns": 0,
+                "analyses": analyses}
+
+    i = parse(prompt, last)
     if i.kind == "help":
         yield {"type": "message", "text": "Ask me about sales, traffic, margin, promotions, fulfillment or customers. "
                                           "I can also explain why something changed.", "suggestions": STARTERS}
-        yield {"type": "done", "intent": None}
+        yield done(None, [])
         return
     if i.kind == "refuse":
         yield {"type": "message", "text": i.refusal, "refused": True, "suggestions": STARTERS[:3]}
-        yield {"type": "done", "intent": None}
+        yield done(None, [])
         return
 
     names = {"kpi": "metric lookup", "driver": "driver analysis", "breakdown": "breakdown", "trend": "trend", "funnel": "traffic and conversion",
              "fulfillment": "fulfillment", "customer": "customers"}
-    a = Answer(i, ip)
+    a = Answer(i)
     yield step("Understood the question", f"{names[i.kind].capitalize()} for {a.scope}" + (" (follow-up)" if i.follow_up else ""))
     yield step("Set the dates", f"{i.period.label}: {i.period.start} to {i.period.end}, compared with {i.period.ly_start} to {i.period.ly_end}")
     getattr(a, i.kind)()
     yield step("Ran the numbers", f"{len(a.sql)} governed quer{'y' if len(a.sql) == 1 else 'ies'}")
-    text, by = a.summary()
     bad = [c for c in a.checks if not c["ok"]]
     yield step("Checked the answer", f"{len(a.checks) - len(bad)} of {len(a.checks)} checks passed" if a.checks else "No reconciliation needed for this answer")
-    yield {"type": "narrative", "headline": text, "wording": by, "findings": a.findings, "next": a.next, "notes": i.notes}
+    yield {"type": "narrative", "headline": a.headline, "wording": "rules", "findings": a.findings, "next": a.next, "notes": i.notes}
     if a.tiles:
         yield {"type": "tiles", "items": a.tiles}
     for c in a.charts:
         yield {"type": "chart", **c}
     for t in a.tables:
         yield {"type": "table", **t}
-    yield {"type": "evidence", "checks": a.checks, "sql": a.sql, "parsed_by": i.parsed_by, "metric": METRICS[i.metric].label}
+    yield {"type": "evidence", "checks": a.checks, "sql": a.sql, "metric": METRICS[i.metric].label}
+    yield {"type": "suggestions", "items": others(a.suggest, prompt)}
+    yield done(i, [record(i, a.searched)] if a.found else [])
+
+
+def others(suggestions: list[str], prompt: str) -> list[str]:
     asked = prompt.strip(" ?.").lower()
-    yield {"type": "suggestions", "items": [s for s in a.suggest if s.strip(" ?.").lower() != asked]}
-    yield {"type": "done", "ms": round((time.perf_counter() - t0) * 1000), "intent": i}
+    return [s for s in suggestions if s.strip(" ?.").lower() != asked]

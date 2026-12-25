@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".venv", "data", "artifacts", "node_modules", "__pycache__"}
 SKIP_SUFFIX = {".parquet", ".png", ".jpg", ".ico", ".pkl", ".joblib", ".woff2", ".xlsx"}
+ALLOWED_URLS = {"https://retail-ai-portfolio-7lqwqoyzma-uc.a.run.app"}  # this project's own public demo
 ALLOWED_EMAILS = {"abmishra@umich.edu", "noreply@anthropic.com"}
 
 GENERIC = {
@@ -80,7 +81,7 @@ def scan(staged: bool = False) -> list[str]:
             continue
         for n, line in enumerate(text.splitlines(), 1):
             for name, rx in generic.items():
-                if rx.search(line):
+                if any(m.group(0) not in ALLOWED_URLS for m in rx.finditer(line)):
                     hits.append(f"{rel}:{n}: [{name}] {line.strip()[:120]}")
             for e in EMAIL.findall(line):
                 if e.lower() not in ALLOWED_EMAILS and not e.lower().endswith(("@example.com", "@users.noreply.github.com")):

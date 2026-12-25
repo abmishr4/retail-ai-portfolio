@@ -68,6 +68,7 @@ def test_api(run_dir, recs):
 
 def test_bundle_contract_and_cutoffs(run_dir, recs):
     m = json.loads((run_dir / "metrics.json").read_text())
+    assert m["holdout"]["hit_rate_at_n"] >= 0.155
     pairs = pd.read_parquet(run_dir / "pairs.parquet")
     assert {"anchor_style_id", "rec_style_id", "co_count", "confidence", "lift"} <= set(pairs)
     assert len(pairs) == m["pairs_scored"]
@@ -89,10 +90,13 @@ def test_shop_examples(run_dir):
     app.include_router(router)
     client = TestClient(app)
     examples = client.get("/examples").json()
-    page = client.get(f"/recs/{examples[0]['style_id']}").json()
-    extras = [r for r in page["recs"] if r["section"] == "bundle"]
-    assert len(extras) == 3
-    assert page["basket"]["total"] == pytest.approx(page["anchor"]["price"] + sum(r["price"] for r in extras))
+    assert len(examples) == len({x["department_name"] for x in examples}) == 5
+    for example in examples:
+        assert example["has_recommendations"]
+        page = client.get(f"/recs/{example['style_id']}").json()
+        extras = [r for r in page["recs"] if r["section"] == "bundle"]
+        assert len(extras) == 3
+        assert page["basket"]["total"] == pytest.approx(page["anchor"]["price"] + sum(r["price"] for r in extras))
     sock = client.get("/recs/10531").json()
     assert any(r["co_count"] == 615 and r["blocked_by"] == "offline" for r in sock["filtered"])
     assert all(r["class_name"] != "Socks" for r in sock["recs"] if r["section"] == "bundle")
@@ -112,3 +116,15 @@ def test_basket_counts_two_matches_once():
     stats = measure(con, recs, cat)
     assert stats["overall"] == dict(cases=2, matches=1, rate=.5, with_avg=35, without_avg=20, difference=15)
     assert stats["1"]["total"] == 35
+
+
+def test_gap_weights_by_matches_and_skips_unmatched_products():
+    from also_bought.basket import comparison
+
+    stats = pd.DataFrame({
+        "matches": [2, 1, 0, 3],
+        "with_avg": [110, 15, None, 200],
+        "without_avg": [100, 20, 900, None],
+    })
+    assert comparison(stats)["difference"] == pytest.approx((2 * 10 - 5) / 3)
+    assert comparison(stats.iloc[2:])["difference"] is None

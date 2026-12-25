@@ -4,7 +4,9 @@
 
 ## What the baskets show
 
-At the synthetic retailer, baskets with at least one listed complement averaged **$158.32** versus **$145.83** without one, a difference of **$12.49**. That happened in 29,445 of 472,024 product–order observations (6.24%).
+At the synthetic retailer, baskets with at least one listed complement averaged **$158.32** versus **$150.30** without one, a difference of **$8.02**. A listed complement appeared in 29,445 of 472,024 product–order observations (6.24%).
+
+For each product with both groups, subtract the average order value without an extra from the average with one. Weight each gap by that product’s orders with an extra. Both displayed averages use these same weights. Products missing either group still count toward the match rate.
 
 Each order counts once per distinct anchor with a bundle, even if several extras match. A single order can contribute to several anchors. We sum actual line sales, including all quantities, before grouping. The shopping total instead uses one unit of each checked item plus the anchor at list price. Changing the selection leaves the historical comparison intact.
 
@@ -31,7 +33,9 @@ flowchart LR
 - The expected count under independence equals co-count divided by raw lift. Add 15 to both observed and expected counts before dividing. This pulls sparse ratios toward one. Require at least 12 orders and the selected adjusted lift. Score with log adjusted lift, confidence, log count and class affinity.
 - Fill up to three bundle positions from other classes. Direct evidence comes first, followed by explicitly labeled popular styles from classes with basket lift of at least 1.2. Same-class alternatives have a separate limit of three. Category relationships can reflect seasonality.
 - Require active online stock, enforce the 1.5× price ceiling, remove near duplicates and penalize repeated brands. The full 12-item export also includes remaining matches and popularity fills. Generic bestsellers never qualify as extras. No price exceptions were needed.
-- Of 916 sellable products, 694 have three extras, seven have one or two, and 215 have none. The sock example has no qualifying extra. Its strongest pair shared 615 orders but is offline.
+- Of 916 sellable products, 694 have three extras, seven have one or two, and 215 have none. The sock example has no qualifying extra. Another sock pack shared 615 orders with it. We treat that as a repeat buy, not a basket builder. The other pack is also offline.
+
+We set `prior_orders` (15), `min_pair_orders` (12) and `per_class_candidates` (30) by hand. Only the adjusted lift threshold was selected on validation data.
 
 ## Evaluation through 2026-11-28
 

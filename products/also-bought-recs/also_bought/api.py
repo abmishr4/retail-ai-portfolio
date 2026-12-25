@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from retail_core.formatting import count, money
 
+from . import basket as basket_metrics
 from . import catalog
 from .pipeline import load_config, out_dir
 from .rules import BLOCK_LABELS
@@ -24,6 +25,9 @@ def _load(folder: str, version: float):
     filtered = pd.read_parquet(base / "filtered.parquet")
     metrics = json.loads((base / "metrics.json").read_text(encoding="utf-8"))
     basket = pd.read_parquet(base / "basket.parquet").set_index("anchor")
+    # Older exports have per-product averages but a pooled headline.
+    if "basket_method" not in metrics:
+        metrics["basket"].update(basket_metrics.comparison(basket))
     stats = json.loads(basket.to_json(orient="index"))
     return (catalog.load(), {k: g for k, g in recs.groupby("anchor_style_id")},
             {k: g for k, g in filtered.groupby("anchor_style_id")}, metrics, stats)
@@ -40,6 +44,7 @@ def _style(item: pd.Series) -> dict:
     return {
         "style_id": int(item["style_id"]), "name": item["style_name"], "brand": item["brand"], "tier": item["tier"],
         "model_number": item["model_number"], "class_name": item["class_name"],
+        "department_name": item["department_name"],
         "division_name": item["division_name"], "price": float(item["list_price"]),
         "price_text": money(float(item["list_price"])), "online": bool(item["is_online"]),
         "active": bool(item["is_active"]), "dc_units": int(item["dc_units"]),
@@ -102,4 +107,22 @@ def metrics():
 
 @router.get("/examples")
 def examples():
-    return [style(key) for key in (10914, 10593, 10836, 10644, 10531)]
+    cat, recs, _, _, _ = _data()
+    eligible = cat[catalog.eligible_mask(cat)]
+    ranked = eligible.sort_values(["recent_units", "style_id"], ascending=[False, True])
+    selected = []
+    departments = set()
+    for key in (10914, 10593, 10836, 10644, *ranked.index):
+        if key not in recs or key not in eligible.index:
+            continue
+        item = eligible.loc[key]
+        if item.department_name in departments or item.class_name == "Socks":
+            continue
+        bundle = recs[key].loc[recs[key].section == "bundle"]
+        if len(bundle) != 3 or not bundle.rec_style_id.isin(eligible.index).all():
+            continue
+        selected.append({**_style(item), "has_recommendations": True})
+        departments.add(item.department_name)
+        if len(selected) == 5:
+            break
+    return selected

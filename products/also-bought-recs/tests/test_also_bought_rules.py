@@ -25,3 +25,23 @@ def test_rules_block_with_reasons_and_diversify():
         2: "price_ceiling", 3: "offline", 4: "out_of_stock", 5: "near_duplicate", 7: "class_cap"}
     # 10 overtakes 9 because brand B is already represented.
     assert [c.style_id for c in sel.chosen] == [6, 8, 10, 9]
+
+
+def test_shrinkage_and_weak_pair_rejection():
+    import pandas as pd
+    import pytest
+
+    from also_bought.engine import Recommender
+    from also_bought.pipeline import load_config
+    from also_bought.scoring import score_pairs
+
+    cfg = load_config()
+    cfg["scoring"].update(min_lift=1.6, prior_orders=15, min_pair_orders=12)
+    cat = pd.DataFrame([_item(i, recent_units=10) for i in range(1, 5)]).set_index("style_id", drop=False).rename_axis(None)
+    pairs = pd.DataFrame({"anchor_style_id": [1]*3, "rec_style_id": [2, 3, 4],
+                          "co_count": [15, 11, 30], "lift": [3, 11, 10], "confidence": [.15, .11, .3]})
+    classes = pd.DataFrame({"anchor_class_id": [2], "rec_class_id": [2], "class_lift": [2.]})
+    scored = score_pairs(pairs, classes, cat.class_id, cfg["scoring"])
+    assert scored.set_index("rec_style_id").at[2, "adjusted_lift"] == pytest.approx((15+15)/(5+15))
+    engine = Recommender(cat, scored, classes, cfg)
+    assert [candidate.style_id for candidate in engine.pairs[1]] == [4]

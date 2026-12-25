@@ -3,26 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Also Bought · Basket recommendations</title>
+<title>Also Bought · Abhishek Mishra</title>
+<meta name="description" content="Explore three-item bundles at a synthetic retailer, compare orders for the same product and see how recommendations fare against bestsellers.">
 <link rel="icon" href="/static/favicon.svg">
 <link rel="stylesheet" href="/static/css/theme.css">
 <style>
 main {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-section,header {padding:42px 0;border-bottom:1px solid var(--border)}
-h1 {font-size:clamp(2rem,4.4vw,3.6rem);letter-spacing:-.045em;line-height:1.06;max-width:21ch;margin:10px 0}
+main section,main header {padding:56px 0;border-bottom:1px solid var(--border)}
+main header {padding-top:52px}
+.big {font-size:clamp(2.1rem,5vw,3.7rem);line-height:1.04;letter-spacing:-.04em;max-width:17ch;margin:0;text-wrap:balance}
+.big strong {font-weight:600}
+.duel {display:grid;gap:10px}
+.duel div {display:grid;grid-template-columns:105px 1fr 72px;gap:10px;align-items:center;font-size:.93rem}
+.duel i {height:26px;border-radius:3px;background:color-mix(in srgb,var(--text) 17%,var(--bg))}
+.duel .us i {background:var(--accent)}
+.duel span {text-align:right}
 h2 {font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.03em}
-strong,output {color:var(--accent)}
-p,small {color:var(--text-2)}
-small {display:block;margin-top:4px;font-size:.88rem}
+main strong,main output {color:var(--accent)}
+main p,main small {color:var(--text-2)}
+main small {display:block;margin-top:4px;font-size:.88rem}
 .split {display:grid;grid-template-columns: 4fr 5fr;gap:6%;align-items:center}
 header.split {grid-template-columns: 5fr 4fr}
-.comparison {height:112px;min-width:0}
+
 #browse {display:flex;gap:14px;align-items:center;margin:28px 0;flex-wrap:wrap}
 #examples {display:flex;gap:10px;flex:1}
 #examples a {width:min(16vw,78px);border-bottom:3px solid transparent;padding-bottom:5px}
 #examples a:hover,#examples a[aria-current=true]{border-color:var(--accent)}
-a {color:inherit;text-decoration:none}
-a:hover {color:var(--accent);text-decoration:underline}
+main a {color:inherit;text-decoration:none}
+main a:hover {color:var(--accent);text-decoration:underline}
 input[type=search]{padding:12px;width:min(100%,340px);font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:6px}
 #hits a {display:block;padding:8px}
 #product {padding-top:6px}
@@ -37,11 +45,11 @@ output,#hero b {font-size:1.45rem;font-weight:600}
 .options a {display:grid;grid-template-columns:30% 1fr;gap:12px;align-items:center}
 .audit {grid-template-columns:58px 3fr 1.6fr 2fr}
 .audit em {color:var(--neg);font-style:normal}
-details {margin-top:22px}
-summary {cursor:pointer;color:var(--accent)}
+main details {margin-top:22px}
+main summary {cursor:pointer;color:var(--accent)}
 @media(max-width:760px){
 .split,header.split,.options {grid-template-columns:1fr;gap:20px}
-section,header {padding:28px 0}
+main section,main header {padding:32px 0}
 .item {grid-template-columns:22px 48px 1fr auto;gap:8px;font-size:.91rem}
 .audit {grid-template-columns:44px 1fr;gap:5px 12px}
 .audit>:nth-child(n+3){grid-column:2}
@@ -58,6 +66,7 @@ section,header {padding:28px 0}
 <input type="search" id="search" aria-label="Search products" maxlength="80" placeholder="Search by name, brand or model"></div>
 <div id="hits" aria-live="polite"></div>
 <section class="split" id="product"></section>
+<aside id="sock"></aside>
 <section><h2>Similar options</h2><div id="similar" class="options"></div></section>
 <section><h2>What the model wanted, what the rules allowed</h2>
 <p>In model order. Crossed-out items were held back.</p><div id="audit"></div></section>
@@ -70,40 +79,36 @@ const $ = id => document.getElementById(id), e = UI.esc, {money,pct,count} = UI.
 const api = path => UI.api('/api/also-bought/' + path);
 const link = (x,body) => `<a href="?style=${e(x.style_id)}" title="${e(x.name)}">${body}</a>`;
 const pic = x => UI.pic(e(x.class_name));
-function compare(id,rows,format) {
-  const values=rows.map(r=>r[1]), labels=rows.map(r=>e(r[0]));
-  const text=values.map(x=>e(format(x)));
-  const el=$(id);
-  el.setAttribute('aria-label',rows.map(([label,value])=>label+' '+format(value)).join(', '));
-  UI.plot(el,()=>[{
-    type:'bar',orientation:'h',x:values,y:labels,text,textposition:'outside',
-    marker:{color:[UI.cssVar('--accent'),UI.cssVar('--text-3')]},
-    textfont:{color:UI.cssVar('--text')},hoverinfo:'skip',cliponaxis:false
-  }],{
-    margin:{l:94,r:68,t:10,b:10},bargap:.42,
-    xaxis:{visible:false,range:[0,Math.max(...values)]},
-    yaxis:{autorange:'reversed',showgrid:false}
-  },{staticPlot:true}).catch(()=>{el.textContent=el.getAttribute('aria-label')});
+function bars(rows,format) {
+  const max=Math.max(...rows.map(r=>r[1]),0.01);
+  return '<div class="duel">'+rows.map(([label,value],i)=>
+    `<div class="${i?'':'us'}">${e(label)}<i style="width:${100*value/max}%"></i><span>${e(format(value))}</span></div>`
+  ).join('')+'</div>';
 }
 function overview(m) {
   const b=m.basket, h=m.holdout, old=m.previous;
+  const rate=x=>pct(x,2);
+  const headline=b.difference>0
+    ? `Orders with a suggested extra averaged <strong>${e(money(b.difference))} more</strong>`
+    : `Suggested extras appeared in <strong>${e(pct(b.rate))}</strong> of product-order cases`;
+  const winner=h.bestseller_baseline>h.hit_rate_at_n?'Bestsellers win.':
+    h.bestseller_baseline===h.hit_rate_at_n?'The lists tie.':'Also Bought wins.';
   $('intro').innerHTML=`<div>Also Bought · Synthetic retailer
-    <h1>Baskets that include a suggested extra are worth <strong>${e(money(Math.abs(b.difference)))} ${b.difference>=0?'more':'less'}</strong></h1>
-    <p>Historical association only. Larger orders have more chances to include an extra.</p></div>
-    <div>Average online basket · ${e(count(m.bundle_anchors))} products
-    <div class="comparison" id="value"></div>
-    <small>${e(pct(b.rate))} of product–basket observations include a suggested extra.</small></div>`;
-  $('results').innerHTML=`<h2>Does it work?</h2><div class="split"><div>
-    <div class="comparison" id="hit"></div>
+    <h1 class="big">${headline}</h1>
+    <p>We compared orders for the same product, giving more weight to products with more orders that included an extra.</p></div>
+    <div><p>Average online order at the synthetic retailer</p>
+    ${bars([['With an extra',b.with_avg],['Without',b.without_avg]],money)}
+    <p>Larger baskets have more chances to include an extra. This gap doesn’t measure sales caused by recommendations.</p></div>`;
+  $('results').innerHTML=`<h2>Which list finds more items in the same order?</h2><div class="split"><div>
+    <p>On held-out orders, the model finds another item in ${e(rate(h.hit_rate_at_n))} of cases. A plain bestseller list finds one in ${e(rate(h.bestseller_baseline))}. <b>${winner}</b></p>
+    ${bars([['Also Bought',h.hit_rate_at_n],['Bestsellers',h.bestseller_baseline]],rate)}
     <p>Top ${e(count(m.n_recs))} hit rate on later baskets. The previous model scored ${e(pct(old.hit))} against ${e(pct(old.baseline))}.</p></div>
     <div><b>Planted pair recall</b><h2>${e(pct(old.recall))} → ${m.planted?e(pct(m.planted.partner_recall)):'Pending'}</h2>
     ${m.planted?e(count(m.planted.partner_pairs))+' eligible synthetic pairs.':''} Recovering known pairs is easier than predicting a whole basket.</div></div>
     <details><summary>How we measured this</summary>
-    <p>Each online order counts once per product with a bundle. We compare full order sales with and without any of its listed extras, using the same history that produced the list. The checkboxes only change the shopping total.</p>
+    <p>Each online order counts once per product with a bundle. We compare full order sales with and without any of its listed extras, using the same history that produced the list. Products need both groups to contribute to the gap. We weight each difference by the number of orders with an extra. The checkboxes only change the shopping total.</p>
     <p>We shrink pair lift toward chance and use category matches when evidence is thin. The earlier window ending ${e(h.cutoff)} selected a minimum adjusted lift of ${e(m.min_lift)}.</p>
     <p>Through ${e(m.as_of_date)}, a hit means another item in the order appeared anywhere in the full list, including alternatives and bestsellers. Both methods use the current catalog snapshot. ${e(count(m.pairs_scored))} pairs scored · ${e(pct(m.coverage))} catalog coverage.</p></details>`;
-  compare('value',[['With an extra',b.with_avg],['Without',b.without_avg]],money);
-  compare('hit',[['Also Bought',h.hit_rate_at_n],['Bestsellers',h.bestseller_baseline]],pct);
 }
 function shop({anchor:a,recs,filtered,basket:b,price_ceiling_text}) {
   const bundle=recs.filter(x=>x.section==='bundle');
@@ -142,6 +147,12 @@ async function start(){
   const id=new URLSearchParams(location.search).get('style')||String(examples[0].style_id);
   $('examples').innerHTML=examples.map(x=>`<a href="?style=${e(x.style_id)}" aria-current="${String(x.style_id)===id}" title="${e(x.name)}" aria-label="${e(x.class_name)}">${pic(x)}</a>`).join('');
   overview(await api('metrics'));
+  api('recs/10531').then(({anchor,filtered})=>{
+    const other=filtered.find(x=>x.style_id===10529);
+    if(other) $('sock').innerHTML=`<h2>Why skip another sock pack?</h2>
+      <p>${link(anchor,e(anchor.name))} shared ${e(count(other.co_count))} orders with ${e(other.name)}.
+      We treat another pack of socks as a repeat buy, not a basket builder. That pack is also offline.</p>`;
+  }).catch(()=>$('sock').replaceChildren());
   try{shop(await api('recs/'+encodeURIComponent(id)))}
   catch{ $('product').textContent='Product unavailable. Choose an example above.'; }
 }

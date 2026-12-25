@@ -88,6 +88,7 @@ def run() -> None:
         "previous": cfg["previous"],
         "validation": validation,
         "min_lift": winner["min_lift"],
+        "basket_method": "within_product",
         "basket": stats.pop("overall"),
         "bundle_anchors": len(stats),
         "n_recs": cfg["rules"]["n_recs"],

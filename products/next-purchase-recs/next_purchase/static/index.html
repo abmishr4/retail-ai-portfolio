@@ -82,7 +82,7 @@ async function show(id) {
       if (!rows.length) return "";
       return `<div class="intent"><h2>${label} <span class="faint small">${rows.length}</span></h2><div class="recs">${rows.map((x) => `
         <div class="card rec fade-in"><div class="row"><span class="badge ${tone}">#${x.rank}</span><span class="badge">${UI.esc(x.class_name)}</span>
-        ${x.due_date ? `<span class="badge ${x.due_date <= c.as_of_date ? "warn" : "pos"}">${x.due_date <= c.as_of_date ? "Due since" : "Due"} ${day(x.due_date)}</span>` : ""}</div>
+        ${x.due_date ? `<span class="badge ${x.due_date <= c.as_of_date ? "warn" : "pos"}">${x.due_date <= c.as_of_date ? "Due since" : "Due"} ${day(x.due_date)}${x.due_date.slice(0, 4) === c.as_of_date.slice(0, 4) ? "" : ", " + x.due_date.slice(0, 4)}</span>` : ""}</div>
         <strong>${UI.esc(x.name)}</strong><div class="small muted">${UI.esc(x.brand)} · ${UI.esc(x.price_text)} · ${UI.esc(x.tier)}</div>
         <div class="small">${UI.esc(x.reason)}</div></div>`).join("")}</div></div>`;
     }).join("");

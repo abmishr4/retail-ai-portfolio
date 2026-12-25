@@ -8,6 +8,7 @@ policy:
 buy_again:
   min_purchases: 2
   durable_max_cycle_days: 180  # non-replenishable items need 3+ buys on a cycle no longer than this
+  max_days_ahead: 120        # not due for longer than this: too early to suggest
   lapsed_after_intervals: 4  # overdue by more than this many cycles: they have moved on
 complement:
   lookback_days: 90

@@ -6,6 +6,7 @@ artifacts/<slug>/. Products without a pipeline are skipped.
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import sys
 import time
 from pathlib import Path
@@ -32,6 +33,9 @@ def main(only: list[str] | None = None) -> None:
             raise
         t = time.time()
         mod.run()
+        # Optional scoring against the planted truth, shown on the product's metrics tab.
+        if importlib.util.find_spec(f"{pkg}.planted"):
+            importlib.import_module(f"{pkg}.planted").main()
         print(f"+ {pkg}: done in {time.time() - t:.1f}s")
 
 

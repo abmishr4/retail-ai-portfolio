@@ -13,21 +13,20 @@ gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregi
 ```
 Then, from the repo root:
 ```
-gcloud run deploy retail-ai-portfolio --source . --region us-central1 --memory 2Gi --cpu 1 --min-instances 0 --max-instances 1 --concurrency 20 --timeout 60 --cpu-boost --allow-unauthenticated
+gcloud run deploy retail-ai-portfolio --source . --region us-central1 --memory 2Gi --cpu 1 --min-instances 0 --max 1 --max-instances 1 --concurrency 20 --timeout 60 --no-cpu-boost --allow-unauthenticated
 ```
 
 | Setting | Why |
 |---|---|
 | `--memory 2Gi` | Peak use measured locally was about 1.1 GB |
 | `--min-instances 0` | Nothing runs, or bills for compute, while the site is idle |
-| `--cpu-boost` | Extra CPU for a few seconds at startup, so the first visit is faster |
-| `--max-instances 1` | Limits spend, and keeps chat sessions in one place (they live in memory) |
+| `--max 1 --max-instances 1` | Limits spend, and keeps chat sessions in one place (they live in memory) |
 | `--allow-unauthenticated` | The demo is public |
 
 `.gcloudignore` keeps local data, secrets and the private denylist out of the upload.
 
 ## Check it
-Open `/health` on the service URL. It should list all seven products under `live`. Then open each product from the landing page.
+Open `/health` on the service URL. It should list all seven products under `live`. Then open each product from the landing page and make one real request in each, because a page can load while its API fails.
 
 ## Roll back
 List versions with `gcloud run revisions list --service retail-ai-portfolio --region us-central1`, then:

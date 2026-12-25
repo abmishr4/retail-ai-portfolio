@@ -4,6 +4,7 @@ A batch engine that gives every active loyalty member a ranked, deduplicated sla
 
 This is a public, simplified rebuild of a personalization engine I built for production. The code is new, and the retailer and its data are synthetic.
 
+![Repeat sales that went missing in a year](docs/member-page.png)
 
 ## Problem
 "Popular items" ignores what a member already does. The useful answers differ by intent: restock what runs out, add what goes with a recent purchase, step up from an entry-level item, or try something new. Some statistically strong suggestions are still wrong to show.
@@ -54,7 +55,6 @@ The page uses `opportunity.py` on the invented retailer. After checking for simi
 Of the 1,219 customers behind it whom we could follow for 90 more days, 82% shopped again.
 
 Two early versions of this number were wrong, and the fixes are the interesting part. Counting every overdue repeat included customers who came back late on their own. Counting everyone who stopped included people who had simply reached the end of a season.
-
 
 Buyers with a median order of 500 units or more are treated as wholesale and left out, though some small traders remain. None of this shows how much a reminder would win back.
 

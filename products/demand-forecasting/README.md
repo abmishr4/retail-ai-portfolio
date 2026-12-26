@@ -44,11 +44,12 @@ The latest 56 days through 2026-11-28 are excluded from selection. Earlier devel
 
 ## Discount simulator
 
-Pick a category, start date, length and discount. The simulator starts from the forecast above, adds the extra units past discounts brought, and shows the deepest discount that still earns the full-price margin. Units are capped at the stock expected on the start date.
+Pick a category, start date, length and discount. The simulator starts from the forecast above, adds the extra units past discounts brought, and marks two points on the margin curve: the discount that earns the **most margin**, and **break-even**, the deepest one that still earns at least the full-price margin. Units are capped at the stock expected on the start date. Jackets for the first week of December earns the most at 7% off and breaks even at 14%.
 
-- **Lift.** Each past single-category promotion is compared with that category's usual share of units in the three weeks either side. A category's own rate is pulled toward the average when it has few promotions.
+- **Demand response.** Each past single-category promotion is compared with that category's usual share of units in the three weeks either side. Extra units grow in a straight line with the discount, which matches the averages at the four depths tried. A category's own rate is pulled toward the average when it has few promotions. The page plots those promotions against the estimate.
 - **Test.** Fitted on earlier years, then asked to predict units sold in the latest year's 129 promotions, it missed by **6.9%**. Ignoring the discount missed by 26.0%. A separate test checks the lift against the rate planted in the synthetic data.
-- **Limits.** Past promotions ran from 15% to 30%, so smaller discounts are read off a straight line. Sales taken from other categories or later weeks aren't counted, and unit cost is assumed not to change.
+- **Uncertainty.** Each category has 3 to 19 promotions, so past promotions are resampled 300 times and the middle 80% of break-even points is shown. It is often wide: 0% to 23% for Jackets.
+- **Limits.** Past promotions ran from 15% to 30%, so a best discount below 15% is an idea to test in a few stores. Sales taken from other categories or later weeks aren't counted, and unit cost is assumed not to change.
 
 ## Reorder assumptions
 

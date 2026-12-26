@@ -65,6 +65,14 @@ def slopes(events):
     return pooled, paid, trust * parts.xy / parts.xx + (1 - trust) * pooled
 
 
+def lift_range(events, draws=300):
+    """How far each category's rate moves when its past promotions are resampled: the middle 80%."""
+    rng = np.random.default_rng(7)
+    groups = list(events.reset_index(drop=True).groupby("class_name").indices.values())
+    runs = [slopes(events.iloc[np.concatenate([rng.choice(g, len(g)) for g in groups])])[2] for _ in range(draws)]
+    return pd.DataFrame(runs).quantile([0.1, 0.9])
+
+
 def score(events):
     """Fit on earlier years, then predict the units sold in the latest year's promotions."""
     cut = pd.Timestamp(db.as_of_date()) - pd.Timedelta(days=364)
@@ -79,15 +87,19 @@ def fit(out):
     wide, promotions, on = daily_history()
     events = measure(wide, promotions, on)
     pooled, paid, own = slopes(events)
+    spread = lift_range(events)
     recent = wide.index > wide.index[-1] - pd.Timedelta(days=364)
     rows = []
     for name in wide["units"].columns:
         quiet = recent & ~on[name].to_numpy()
         units, sales, cost = (wide[k].loc[quiet, name].sum() for k in ("units", "sales", "cost"))
-        rows.append(dict(class_name=name, lift=float(own.get(name, pooled)), price=sales / units, cost=cost / units,
+        low, high = spread[name] if name in spread else (pooled, pooled)
+        rows.append(dict(class_name=name, lift=float(own.get(name, pooled)), lift_low=low, lift_high=high, price=sales / units, cost=cost / units,
                          events=int((events.class_name == name).sum())))
     pd.DataFrame(rows).to_parquet(out / "discount.parquet", index=False)
-    facts = dict(events=len(events), lift=float(pooled), paid=float(paid), last_promotion=str(promotions.end_date.max().date()), test=score(events))
+    seen = events.assign(extra=events.units / events.expected - 1)[["class_name", "start", "discount", "extra"]]
+    seen.to_parquet(out / "discount_events.parquet", index=False)
+    facts = dict(events=len(events), lift=float(pooled), paid=float(paid), shallowest=round(events.discount.min() * 100), last_promotion=str(promotions.end_date.max().date()), test=score(events))
     (out / "discount.json").write_text(json.dumps(facts))
 
 
@@ -103,6 +115,11 @@ def deepest_free(line):
     """The deepest discount that still earns at least the full-price margin, with no loss on the way there."""
     loses = line.margin < line.margin.iloc[0] - 1e-9
     return int(line.discount[loses].min()) - 1 if loses.any() else DEEPEST
+
+
+def best_margin(line):
+    """The discount that earns the most margin; full price when nothing beats it."""
+    return int(line.discount[line.margin.idxmax()])
 
 
 def by_day(out, class_name):
@@ -122,7 +139,7 @@ def options(out):
     days, _ = by_day(out, names.iloc[0])
     first = pd.Timestamp(facts["last_promotion"]) + pd.Timedelta(days=1)
     return dict(classes=sorted(names), first=str(first.date()), last=str((days.index[-1] - pd.Timedelta(days=6)).date()),
-                deepest=DEEPEST, events=facts["events"], test=facts["test"])
+                deepest=DEEPEST, shallowest=facts["shallowest"], events=facts["events"], test=facts["test"])
 
 
 def simulate(out, class_name, start, days):
@@ -136,7 +153,12 @@ def simulate(out, class_name, start, days):
     left = max(0.0, week.on_hand_units - before)
     stock = left / own if own > 0 else np.inf
     demand = window.sum() / item.price  # units wanted at full price, before any stock limit
-    line = curve(demand, item.price, item.cost, item.lift, facts["paid"], stock)
+    line, weak, strong = (curve(demand, item.price, item.cost, k, facts["paid"], stock) for k in (item.lift, item.lift_low, item.lift_high))
+    seen = pd.read_parquet(out / "discount_events.parquet")
+    seen = seen[seen.class_name == class_name].assign(start=lambda x: x.start.dt.date.astype(str))
+    sells_out = bool(demand >= stock)
     return dict(class_name=class_name, start=str(start.date()), days=days, events=int(item.events), stock=int(left),
-                own_share=float(own), sells_out=bool(demand >= stock), free=0 if demand >= stock else deepest_free(line), top=int(line.discount[line.sales.idxmax()]),
+                own_share=float(own), shallowest=facts["shallowest"], test=facts["test"], sells_out=sells_out, best=best_margin(line), free=0 if sells_out else deepest_free(line),
+                free_range=[0, 0] if sells_out else [deepest_free(weak), deepest_free(strong)], lift=float(item.lift),
+                own_weight=float(item.events / (item.events + SHRINK)), seen=seen.drop(columns="class_name").round(4).to_dict("records"),
                 curve=line.round(4).to_dict("records"))

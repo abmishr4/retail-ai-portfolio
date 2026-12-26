@@ -29,9 +29,15 @@ main label{display:block;margin-top:20px}
 .picks{display:grid;grid-template-columns:1.3fr 1fr 1fr 2fr;gap:20px;align-items:start;margin-top:24px}
 .picks label{margin:0;font-size:.9rem;color:var(--text-2)}.picks select,.picks input{display:block;width:100%;margin-top:6px;color:var(--text)}
 .picks input[type=date]{padding:7px 8px;border:1px solid var(--border);border-radius:6px}:root[data-theme=dark] .picks input[type=date]{color-scheme:dark}.picks input[type=range]{height:38px}.picks b{color:var(--text)}
-.sim{display:grid;grid-template-columns:5fr 6fr;gap:48px;align-items:center;margin-top:28px}
-.sim .say{font-size:1.5rem;font-weight:600;letter-spacing:-.025em;line-height:1.25;color:var(--text);margin:0 0 22px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:18px}.pair[hidden]{display:none}.pair b{display:block;font-size:2rem;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+.sim{display:grid;grid-template-columns:5fr 6fr;gap:48px;align-items:start;margin-top:32px}
+.sim .say{font-size:1.5rem;font-weight:600;letter-spacing:-.025em;line-height:1.25;color:var(--text);margin:0 0 20px}
+.sim h3{font-size:1.05rem;margin:0 0 8px}.sim p,.sim li{font-size:.95rem}
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}.marks[hidden]{display:none}
+.marks button{font:inherit;font-size:.9rem;text-align:left;display:flex;flex-direction:column;color:var(--text-2);background:none;border:1px solid var(--border);border-top:3px solid var(--mark);border-radius:6px;padding:12px 14px;cursor:pointer}
+.marks button:hover,.marks button[aria-pressed=true]{border-color:var(--mark)}#d-best{--mark:var(--pos)}#d-even{--mark:var(--c3)}
+.marks b{display:block;font-size:1.7rem;letter-spacing:-.04em;line-height:1.2;color:var(--text)}.marks small{display:block}
+.pair{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px;margin-bottom:16px}.pair b{display:block;font-size:1.5rem;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+#d-chart{height:430px}#d-response{height:340px}.why{border-top:1px solid var(--border);padding-top:32px}.why ul{padding-left:18px;margin:6px 0 0}.why li{margin-bottom:6px;color:var(--text-2)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .picks input[type=date]{color-scheme:dark}}
 @media(max-width:860px){.picks{grid-template-columns:1fr 1fr}.sim{grid-template-columns:minmax(0,1fr);gap:20px}}
 @media(max-width:600px){
@@ -52,8 +58,12 @@ main label{display:block;margin-top:20px}
 <div class="picks"><label>Category<select id="d-class"></select></label><label>Starts<input type="date" id="d-start"></label>
 <label>Runs for<select id="d-days"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option></select></label>
 <label class="wide"><span>Discount <b id="d-text">10%</b></span><input type="range" id="d-off" min="0" max="30" value="10"></label></div>
-<div class="sim"><div aria-live="polite"><p class="say" id="d-say"></p><div class="pair" id="d-pair"></div><p id="d-stock"></p></div><div class="chart" id="d-chart"></div></div>
-<details><summary>How it works</summary><p id="d-how"></p></details></section>
+<div class="sim"><div aria-live="polite"><p class="say" id="d-say"></p>
+<div class="marks" id="d-marks"><button type="button" id="d-best"></button><button type="button" id="d-even"></button></div>
+<div id="d-now"><h3 id="d-at"></h3><div class="pair" id="d-pair"></div></div><p id="d-stock"></p><p id="d-test"></p></div>
+<div class="chart" id="d-chart" role="img"></div></div>
+<div class="sim why"><div><h3>Where the extra units come from</h3><p id="d-how"></p><p id="d-own"></p><p><b>What it can’t tell you</b></p><ul id="d-limits"></ul></div>
+<div><div class="chart" id="d-response" role="img"></div></div></div></section>
 <section><h2>Daily sales, past and forecast</h2>
 <select id="division" aria-label="Division"></select>
 <div class="chart" id="trend"></div></section>
@@ -123,32 +133,68 @@ async function load(){
  const start=$('d-start');if(!start.value||!start.checkValidity())return
  const mine=++ask,r=await get('discount?class_name='+encodeURIComponent($('d-class').value)+'&start='+start.value+'&days='+$('d-days').value)
  if(mine!==ask)return
- sim=r;return show()
+ sim=r;if(!touched)$('d-off').value=r.best||10
+ return show()
 }
 function show(){
- const off=+$('d-off').value,zero=sim.curve[0],now=sim.curve[off],free=sim.curve[sim.free],name=sim.class_name
+ const off=+$('d-off').value,{best,free,shallowest:low}=sim,zero=sim.curve[0],now=sim.curve[off],name=sim.class_name,own=sim.own_share
+ const gain=(d,key)=>sim.curve[d][key]-zero[key],units=r=>Math.round(r.units*own),none=!sim.stock
  $('d-text').textContent=off+'%'
- $('d-say').textContent=sim.free>=1
-   ?'Up to '+sim.free+'% off, '+name+' can sell more without losing margin.'+(sim.free<30?' Deeper than that, margin drops.':'')
-   :'Keep '+name+' at full price. Any discount sells more but earns less.'
- if(sim.sells_out)$('d-say').textContent=sim.stock?'Don’t discount '+name+'. Stock sells out at full price.':'No stock of '+name+' is left by then, so there is nothing to discount.'
- $('d-pair').hidden=$('d-stock').hidden=!sim.stock;$('d-chart').style.visibility=sim.stock?'':'hidden'
- $('d-pair').innerHTML=[['Sales',now.sales-zero.sales],['Margin',now.margin-zero.margin]].map(([l,v])=>'<div>'+l+'<b class="'+(Math.round(v)<0?'neg':'')+'">'+esc(off&&Math.round(v)?signed(v):'$0')+'</b><small>against '+esc(F.money(l==='Sales'?zero.sales:zero.margin))+' at full price</small></div>').join('')
- const need=Math.round(now.units*sim.own_share)
- $('d-stock').textContent='Needs '+F.count(need)+' of the '+F.count(sim.stock)+' units expected in stock when it starts, if nothing new arrives.'
- const pick=key=>sim.curve.map(r=>r[key]-zero[key]),x=sim.curve.map(r=>r.discount)
- return UI.plot($('d-chart'),()=>{
-  const accent=UI.cssVar('--accent'),grey=UI.cssVar('--text-2')
-  return [{x,y:pick('sales'),name:'Extra sales',mode:'lines',line:{color:grey,width:2}},{x,y:pick('margin'),name:'Margin change',mode:'lines',line:{color:accent,width:3}},
-   {x:[off,off],y:[now.sales-zero.sales,now.margin-zero.margin],mode:'markers',marker:{size:10,color:[grey,accent]},showlegend:false,hoverinfo:'skip'}]
- },{legend:{orientation:'h',y:1.12},margin:{l:64,r:12,t:10,b:45},xaxis:{ticksuffix:'%',title:{text:'Discount'}},yaxis:{tickformat:'$~s',zeroline:true,zerolinewidth:1.5,zerolinecolor:UI.cssVar('--text-3')}})
+ $('d-say').textContent=none?'No stock of '+name+' is left by then, so there is nothing to discount.'
+   :sim.sells_out?'Don’t discount '+name+'. Stock sells out at full price.'
+   :best?best+'% off earns the most margin on '+name+'.'+(free<30?' Past '+free+'%, it earns less than at full price.':'')
+   :'Keep '+name+' at full price. Any discount earns less margin.'
+ $('d-marks').hidden=!best;$('d-now').hidden=$('d-stock').hidden=none;$('d-chart').style.visibility=none?'hidden':''
+ const [from,to]=sim.free_range
+ $('d-best').innerHTML='Most margin<b>'+best+'% off</b><small>'+signed(gain(best,'margin'))+' margin, '+signed(gain(best,'sales'))+' sales</small>'
+ $('d-even').innerHTML='Break-even<b>'+free+'% off</b><small>'+(from===to?'':'Likely range '+from+'% to '+to+'%')+'</small>'
+ $('d-best').setAttribute('aria-pressed',off===best);$('d-even').setAttribute('aria-pressed',off===free)
+ $('d-at').textContent='At '+off+'% off, against full price'
+ const extra=units(now)-units(zero)
+ $('d-pair').innerHTML=[['Units',(extra<0?'−':'+')+F.count(Math.abs(extra)),units(zero),F.count],['Sales',signed(gain(off,'sales')),zero.sales,F.money,gain(off,'sales')],['Margin',signed(gain(off,'margin')),zero.margin,F.money,gain(off,'margin')]]
+   .map(([l,v,base,f,change=0])=>'<div>'+l+'<b class="'+(Math.round(change)<0?'neg':'')+'">'+esc(off?v:'0')+'</b><small>on '+esc(f(base))+'</small></div>').join('')
+ $('d-stock').textContent='Needs '+F.count(units(now))+' of the '+F.count(sim.stock)+' units expected in stock when it starts, if nothing new arrives.'
+ $('d-test').textContent=best&&best<low?'No past promotion went below '+low+'% off. Try '+best+'% in a few stores before rolling it out.':''
+ const x=sim.curve.map(r=>r.discount),margin=x.map(d=>gain(d,'margin')),sales=x.map(d=>gain(d,'sales'))
+ $('d-chart').setAttribute('aria-label',best?'Margin change by discount for '+name+'. It peaks at '+best+'% off and reaches break-even at '+free+'%.':'Margin change by discount for '+name+'. Every discount earns less than full price.')
+ const main=UI.plot($('d-chart'),()=>{
+  const accent=UI.cssVar('--accent'),grey=UI.cssVar('--text-2'),line=(y,color,yaxis,label)=>({x,y,yaxis,name:label,mode:'lines',line:{color,width:3},hovertemplate:'%{y:$,.0f}'})
+  const dots=(xs,y,yaxis,color,symbol,size)=>({x:xs,y,yaxis,mode:'markers',marker:{size,color,symbol,line:{width:2,color:UI.cssVar('--bg')}},hoverinfo:'skip'})
+  return [{x,y:margin.map(v=>Math.max(0,v)),mode:'lines',line:{width:0},fill:'tozeroy',fillcolor:UI.cssVar('--pos')+'33',hoverinfo:'skip'},
+   line(margin,accent,'y','Margin'),line(sales,grey,'y2','Sales'),dots([off],[margin[off]],'y',accent,'circle',13),dots([off],[sales[off]],'y2',grey,'circle',13),
+   ...(best?[dots([best],[margin[best]],'y',UI.cssVar('--pos'),'diamond',15),...(free<30?[dots([free],[margin[free]],'y',UI.cssVar('--c3'),'diamond',15)]:[])]:[])]
+ },()=>{
+  const marks=best?[[best,'Most margin: '+best+'%',UI.cssVar('--pos'),1.13],...(free<30?[[free,'Break-even: '+free+'%',UI.cssVar('--c3'),1.06]]:[])]:[]
+  return {showlegend:false,margin:{l:72,r:14,t:62,b:44},xaxis:{ticksuffix:'%',range:[0,30.6],anchor:'y2',title:{text:'Discount'}},
+   yaxis:{title:{text:'Margin change',standoff:8},domain:[.4,1],tickformat:'$~s',zeroline:true,zerolinewidth:1.5,zerolinecolor:UI.cssVar('--text-3')},
+   yaxis2:{title:{text:'Extra sales',standoff:8},domain:[0,.27],tickformat:'$~s',nticks:4,gridcolor:UI.cssVar('--border'),zeroline:false,anchor:'x'},
+   shapes:marks.map(([d,,color,top])=>({type:'line',x0:d,x1:d,xref:'x',yref:'paper',y0:.4,y1:top,line:{color,width:1.5,dash:'dot'}})),
+   annotations:marks.map(([d,text,color,y])=>({x:d,y,xref:'x',yref:'paper',text:'<b>'+text+'</b>',showarrow:false,yanchor:'middle',xanchor:d>20?'right':'left',xshift:d>20?-6:6,font:{size:13,color:UI.cssVar('--text')}}))}
+ })
+ const rate=(sim.lift).toFixed(1),n=sim.seen.length
+ $('d-how').textContent='Each dot is a past '+name+' promotion. The model compares the units it sold with the category’s usual share in the three weeks before and after. The line is the estimate: about '+rate+'% more units for each 1% off, so '+F.pct(sim.lift*off/100,0)+' more at '+off+'%.'
+ $('d-own').textContent=name+' has '+n+' past promotions, which carry '+F.pct(sim.own_weight,0)+' of its estimate. The average of all categories fills in the rest. On '+F.count(sim.test.events)+' later promotions it had not seen, this method missed units sold by '+F.pct(sim.test.error,1)+'. Ignoring the discount missed by '+F.pct(sim.test.error_without_lift,1)+'.'
+ $('d-limits').innerHTML=['Below '+low+'% off, the dotted line is an assumption. No past promotion went there.',
+   from===to?'':'With '+n+' promotions to learn from, break-even could be anywhere from '+from+'% to '+to+'%.',
+   'Some sales may come from other categories or later weeks. They aren’t subtracted, so the real gain could be smaller.'].filter(Boolean).map(v=>'<li>'+esc(v)+'</li>').join('')
+ $('d-response').setAttribute('aria-label','Extra units by discount: '+n+' past '+name+' promotions and the estimated line.')
+ const reply=UI.plot($('d-response'),()=>{
+  const accent=UI.cssVar('--accent'),at=(ds,dash)=>({x:ds,y:ds.map(d=>sim.lift*d),mode:'lines',line:{color:accent,width:3,dash},hovertemplate:'Estimate %{y:.0f}%<extra></extra>'})
+  return [at(x.filter(d=>d<=low),'dot'),at(x.filter(d=>d>=low),'solid'),
+   {x:sim.seen.map(r=>r.discount*100),y:sim.seen.map(r=>r.extra*100),customdata:sim.seen.map(r=>r.start),mode:'markers',marker:{size:10,color:UI.cssVar('--text-2'),opacity:.65},hovertemplate:'%{customdata}: %{y:.0f}%<extra></extra>'},
+   {x:[off],y:[sim.lift*off],mode:'markers',marker:{size:13,color:accent,line:{width:2,color:UI.cssVar('--bg')}},hoverinfo:'skip'}]
+ },{showlegend:false,hovermode:'closest',margin:{l:58,r:14,t:28,b:44},xaxis:{ticksuffix:'%',range:[0,31],title:{text:'Discount'}},yaxis:{ticksuffix:'%',zeroline:true},
+  annotations:[{text:'Extra units sold',x:0,y:1.02,xref:'paper',yref:'paper',xanchor:'left',yanchor:'bottom',showarrow:false}]})
+ return Promise.all([main,reply])
 }
+let touched=false
+const jump=d=>{touched=true;$('d-off').value=d;show()}
+$('d-best').onclick=()=>jump(sim.best);$('d-even').onclick=()=>jump(sim.free)
 get('discount/options').then(o=>{
  options('d-class',o.classes);$('d-class').value=o.classes.includes('Jackets')?'Jackets':o.classes[0]
  const s=$('d-start');s.min=o.first;s.max=o.last;s.value=o.first
- $('d-how').textContent='The lift comes from '+F.count(o.events)+' past single-category promotions at the invented retailer, each compared with the three weeks around it. Categories with few promotions lean on the average. Tested on the latest year’s '+F.count(o.test.events)+' promotions, which it had not seen, it missed units sold by '+F.pct(o.test.error,1)+'. Ignoring the discount missed by '+F.pct(o.test.error_without_lift,1)+'. Past promotions ran from 15% to 30%, so smaller discounts are estimates. It doesn’t count sales taken from other categories or from later weeks.'
  for(const id of ['d-class','d-start','d-days'])$(id).onchange=load
- $('d-off').oninput=show
+ $('d-off').oninput=()=>{touched=true;show()}
  return load()
 })
 async function draw(){

@@ -165,7 +165,7 @@ function renderer(box) {
     error(e) { status()?.remove(); add(`<div class="callout warn">${esc(e.text)}</div>`); },
     done(e) {
       session = e.session_id || session;
-      foot(e.engine === "gemini" ? `${e.saved ? "This saved answer was" : "This answer was"} written by Gemini (${e.model}). Its numbers come from the data.` : ["rate_limited", "daily_spend"].includes(e.fallback) ? "Today's live AI answers are used up, so rules wrote this one. Want to see more? Message me on LinkedIn, linked from About on the home page."
+      foot(e.engine === "gemini" ? `${e.saved ? "This saved answer was" : "This answer was"} written by Gemini (${e.model}). Its numbers come from the data.` : ["rate_limited", "daily_spend"].includes(e.fallback) ? "Today's live AI answers are used up, so rules wrote this one. Live answers are back tomorrow."
         : "This answer was written by rules, without an LLM.");
     },
   };

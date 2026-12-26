@@ -153,7 +153,10 @@ section { padding: 34px 0; }
 .tile .sub { font-size: .78rem; color: var(--text-3); }
 
 /* ---------- tables ---------- */
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  /* a shadow on the right edge while there are more columns to scroll to */
+  background: linear-gradient(to left, var(--bg) 40%, transparent) right / 48px 100% no-repeat local,
+              linear-gradient(to left, color-mix(in srgb, var(--text) 15%, transparent), transparent) right / 18px 100% no-repeat scroll; }
 table.data { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
 table.data th { text-align: left; font-weight: 600; color: var(--text-2); background: var(--surface-2); padding: 9px 12px;
                 border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; }

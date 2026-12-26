@@ -6,6 +6,7 @@ import pandas as pd
 from retail_core import db
 
 from .class_split import split
+from .discount import fit
 from .features import calendar, promotions
 from .models import forecast
 
@@ -84,6 +85,7 @@ def run():
     classes = split(daily)
     classes.to_parquet(OUT / "class_weekly.parquet", index=False)
     classes[classes.week_end <= daily.date.min() + pd.Timedelta(days=27)].to_parquet(OUT / "class_next4wk.parquet", index=False)
+    fit(OUT)
     total = pd.concat(
         [
             sales.groupby("date").actual.sum().rename("actual_sales"),

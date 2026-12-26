@@ -1,8 +1,11 @@
+import datetime as dt
 import json
+from typing import Annotated, Literal
 
 import pandas as pd
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query
 
+from . import discount
 from .class_split import with_stock
 from .pipeline import OUT
 from .reorder import reorder
@@ -53,3 +56,18 @@ def backtest(division: str):
 @router.get("/class-outlook")
 def outlook():
     return records(with_stock(pd.read_parquet(OUT / "class_next4wk.parquet")))
+
+
+@router.get("/discount/options")
+def discount_options():
+    return discount.options(OUT)
+
+
+@router.get("/discount")
+def discount_curve(class_name: Annotated[str, Query(max_length=60)], start: dt.date, days: Literal["1", "3", "7"] = "7"):
+    allowed = discount.options(OUT)
+    if class_name not in allowed["classes"]:
+        raise HTTPException(404, "No such category")
+    if not allowed["first"] <= start.isoformat() <= allowed["last"]:
+        raise HTTPException(422, f"Pick a start from {allowed['first']} to {allowed['last']}")
+    return discount.simulate(OUT, class_name, start, int(days))

@@ -42,6 +42,14 @@ The latest 56 days through 2026-11-28 are excluded from selection. Earlier devel
 |Home & Kitchen|Forest|8.85%|11.16%|9.44%|9.65%|10.43%|
 |Outdoor & Garden|Forest|10.89%|17.04%|11.19%|12.73%|13.07%|
 
+## Discount simulator
+
+Pick a category, start date, length and discount. The simulator starts from the forecast above, adds the extra units past discounts brought, and shows the deepest discount that still earns the full-price margin. Units are capped at the stock expected on the start date.
+
+- **Lift.** Each past single-category promotion is compared with that category's usual share of units in the three weeks either side. A category's own rate is pulled toward the average when it has few promotions.
+- **Test.** Fitted on earlier years, then asked to predict units sold in the latest year's 129 promotions, it missed by **6.9%**. Ignoring the discount missed by 26.0%. A separate test checks the lift against the rate planted in the synthetic data.
+- **Limits.** Past promotions ran from 15% to 30%, so smaller discounts are read off a straight line. Sales taken from other categories or later weeks aren't counted, and unit cost is assumed not to change.
+
 ## Reorder assumptions
 
 `GET /api/demand-forecast/reorder` uses eight weeks from `class_weekly.parquet`. The original four-week extract remains available. Sum current snapshot units across SKUs and locations by class. Divide weekly forecast sales by the class's trailing 56-day sales per unit, then remove the share of units fulfilled as DROP_SHIP over those same days. All three vendor-supported classes retain demand. The API lists any class below one projected in-house unit over eight weeks in `excluded`. None qualify here.

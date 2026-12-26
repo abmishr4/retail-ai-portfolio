@@ -19,6 +19,17 @@
   .hero p { font-size: 1.12rem; color: var(--text-2); max-width: 42ch; margin-bottom: 28px; }
   .num { font-variant-numeric: tabular-nums; }
 
+  .proof a { display: grid; grid-template-columns: 172px minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 20px 0; border-top: 1px solid var(--border); color: var(--text-2); }
+  .proof a:hover { text-decoration: none; } .proof a:hover span { color: var(--text); }
+  .proof b { font-size: 2.5rem; font-weight: 600; letter-spacing: -.045em; line-height: 1; color: var(--accent); white-space: nowrap; }
+  .proof i { font-style: normal; font-size: .9rem; color: var(--accent); white-space: nowrap; }
+  .hero .proof p { border-top: 1px solid var(--border); padding-top: 16px; margin: 0; font-size: .9rem; max-width: none; }
+  .hero .proof strong { color: var(--text); }
+  .also { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 40px; border-top: 1px solid var(--border); padding-top: 28px; }
+  .also h2 { grid-column: 1 / -1; font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; margin: 0; } .also a { color: var(--text-2); font-size: .95rem; } .also a:hover { text-decoration: none; }
+  .also b { display: block; font-size: 1.15rem; font-weight: 600; letter-spacing: -.015em; color: var(--text); margin-bottom: 4px; transition: color .15s; } .also a:hover b { color: var(--accent); } .also i { display: block; margin-top: 8px; font-style: normal; font-size: .9rem; color: var(--accent); }
+  .try { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; } .try p { color: var(--text-2); font-size: 1.05rem; margin-top: 14px; max-width: 38ch; }
+
   .stage { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
   .stage .tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; }
   .stage .tabs button { flex: 1; border: 0; background: none; font: inherit; font-size: .9rem; color: var(--text-2); padding: 13px 14px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 -2px 0 transparent; }
@@ -47,9 +58,10 @@
   .loss { border-top: 1px solid var(--border); padding-top: 28px; margin: 0; color: var(--text-2); max-width: none; } .loss b { color: var(--text); }
   .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; } .about p { color: var(--text-2); font-size: 1.05rem; }
   .me { display: block; width: 120px; height: 120px; margin-top: 24px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
-  .contact { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .next { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
   @media (max-width: 940px) {
-    .hero .wrap, .about { grid-template-columns: minmax(0, 1fr); gap: 40px; } .hero { padding: 48px 0 60px; } section { padding: 56px 0; }
+    .hero .wrap, .about, .try { grid-template-columns: minmax(0, 1fr); gap: 40px; } .hero { padding: 48px 0 60px; } section { padding: 56px 0; }
+    .also { grid-template-columns: minmax(0, 1fr); }
     .lead { grid-template-columns: 1fr; gap: 12px; } .calls li { grid-template-columns: 1fr; gap: 14px; }
   }
   @media (max-width: 720px) {
@@ -59,7 +71,7 @@
     #stack .seven a { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; color: var(--text); } #stack .seven a + a { border-top: 1px solid var(--border); } #stack .seven b { color: var(--accent); font-weight: 600; }
     #node { display: none; }
   }
-  @media (max-width: 620px) { .panel { padding: 20px 18px; } .stage .tabs button { padding: 13px 6px; font-size: .82rem; } }
+  @media (max-width: 620px) { .proof a { grid-template-columns: 116px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; } .proof b { font-size: 1.75rem; } .proof i { grid-column: 2; } .panel { padding: 20px 18px; } .stage .tabs button { padding: 13px 6px; font-size: .82rem; } }
 </style>
 </head>
 <body>
@@ -67,16 +79,33 @@
 
 <header class="hero"><div class="wrap">
   <div>
-    <h1>Retail AI that shows where the money is.</h1>
-    <p>I'm Abhishek Mishra. I build AI and ML systems. Here are seven you can try.</p>
+    <h1>I build retail AI that shows where the money is.</h1>
+    <p>I'm Abhishek Mishra. I turn business data into decisions, and I've led and mentored data scientists and data engineers.</p>
   </div>
+  <div class="proof">
+    <a href="/analytics/"><b class="num">$1M+</b><span>in added revenue, from finding products sold in stores but missing online</span><i>Try the demo</i></a>
+    <a href="/also-bought/"><b class="num">+5%</b><span>items per order in a live A/B test of an in-house recommendation engine that replaced an outside vendor</span><i>Try the demo</i></a>
+    <a href="/analyst/"><b class="num">&lt;12 sec</b><span>to answer a business question that used to take 2 to 3 days, for 25+ leaders</span><i>Try the demo</i></a>
+    <a href="/demand-forecast/"><b class="num">93%</b><span>median weekly forecast accuracy across 10+ product categories</span><i>Try the demo</i></a>
+    <p>Real production results, part of <strong>$2M+</strong> in realized and modeled value. The demos are rebuilt on sample data.</p>
+  </div>
+  <div class="also">
+    <h2>How teams used my work</h2>
+    <a href="/analyst/"><b>AI answers they could trust</b><span>I tested the AI analyst on 1,850 labeled questions and cut its error rate from 21% to 4.2%.</span><i>Try the demo</i></a>
+    <a href="/demand-forecast/#discount"><b>Choosing the right discount</b><span>I built a simulator on my demand forecasts. Pick a category, day and discount, and it showed the extra sales to expect from stock on hand, and where margin starts to drop.</span><i>Try the demo</i></a>
+    <a href="/fulfillment-forecast/"><b>Staffing for the peak</b><span>Operations teams planned weekly staffing with my shipment forecasts, which were within 10% overall.</span><i>Try the demo</i></a>
+  </div>
+</div></header>
+
+<section id="try"><div class="wrap try">
+  <div><h2>Now try the work</h2><p>Seven working rebuilds, running live. Start with a question a retailer would ask.</p></div>
   <div class="stage">
     <div class="tabs" role="tablist" aria-label="Product previews">
       <button role="tab" id="t0" aria-controls="panel" aria-selected="true">Stock at risk</button><button role="tab" id="t1" aria-controls="panel" aria-selected="false">Why sales fell</button><button role="tab" id="t2" aria-controls="panel" aria-selected="false">What's coming</button>
     </div>
     <div class="panel" id="panel" role="tabpanel" aria-live="polite" aria-labelledby="t0"><p class="ask">What if no new stock arrives for eight weeks?</p><p class="say">$301K in sales at risk.</p><a href="/demand-forecast/">Open Demand Forecast</a></div>
   </div>
-</div></header>
+</div></section>
 
 <section id="architecture"><div class="wrap">
   <h2>Seven products, one system</h2>
@@ -88,6 +117,7 @@
 
 <section id="work"><div class="wrap">
   <h2>What each one finds</h2>
+  <p class="muted" style="margin:14px 0 0">These seven figures come from the invented retailer.</p>
   <div class="work">
     <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales at risk over eight weeks if no new stock arrives. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
     <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated online sales missed in 90 days, because items on store shelves were missing from the website.</p></div><span class="go">See the items</span></a>
@@ -112,15 +142,15 @@
     <li><div><h3>Tested without peeking</h3><a href="/next-purchase/" aria-label="Tested without peeking: see the test">See the test</a></div>
       <p class="no"><b>Turned down</b>Reusing product pairs that already include later orders.</p><p class="yes"><b class="num">41.5%</b>Of returning members bought something suggested. A bestseller list gets 37.6%.</p></li>
   </ol>
-  <p class="loss"><b>Still losing:</b> Also Bought finds a later purchase 16.1% of the time. A plain bestseller list gets 17.1%. <a href="/also-bought/">See the comparison</a></p>
+  <p class="loss"><b>Still losing:</b> Also Bought finds a later purchase 16.1% of the time. A plain bestseller list gets 17.1%, so in production I would keep the list until the model beats it. <a href="/also-bought/">See the comparison</a></p>
 </div></section>
 
 <section id="about"><div class="wrap about">
   <div><h2>Built before, rebuilt in public</h2>
     <img class="me" src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="120" height="120" loading="lazy"></div>
-  <div><p>These are public, sanitized versions of work I did for a former employer. The code is new, and no employer data, code or business rules are included.</p>
+  <div><p>These are public, sanitized versions of work I did for a US retailer. The code is new, and no employer data, code or business rules are included.</p>
     <p>See <a href="/about-data/">how the sample retailer was made</a>.</p>
-    <div class="contact"><a class="btn" href="https://www.linkedin.com/in/abmishr4/" target="_blank" rel="noopener">Talk on LinkedIn</a></div></div>
+    <div class="next"><a class="btn" href="/analyst/">Ask the Analyst Agent</a></div></div>
 </div></section>
 
 <footer class="site"><div class="wrap row"><span>Abhishek Mishra</span><span class="spacer"></span><span>Synthetic data as of Nov 28, 2026</span></div></footer>

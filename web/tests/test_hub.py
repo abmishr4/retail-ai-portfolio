@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -97,3 +100,13 @@ def test_sample_data_disclosure():
         assert page.status_code == 200
         assert 'id="suite-nav"' in page.text
         assert "£" not in page.text and "/real" not in page.text
+
+
+def test_site_carries_no_contact_details():
+    """Some places that link here do not allow contact details on linked pages."""
+    root = Path(__file__).resolve().parents[2]
+    files = [f for d in ("web/static", "products") for f in (root / d).rglob("*") if f.suffix in {".html", ".js"} and "static" in f.parts]
+    assert len(files) >= 9
+    for f in files:
+        found = re.search(r"linkedin|github\.com|mailto:|tel:|[\w.+-]+@[\w-]+\.\w{2,}", f.read_text(encoding="utf-8"), re.I)
+        assert not found, f"{f}: {found.group(0)}"

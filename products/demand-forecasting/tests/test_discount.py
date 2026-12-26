@@ -24,6 +24,26 @@ def test_lift_matches_ground_truth():
     assert 1 + lift * 0.30 == pytest.approx(1.52, abs=0.04)
 
 
+def test_best_and_break_even():
+    """With lift 3 and half the price as cost, margin is 100*(1+3d)*(10(1-d)-5): best at 1/12, back to level at 1/6."""
+    line = discount.curve(100, 10, 5, 3, 1)
+    assert discount.best_margin(line) == 8
+    assert discount.deepest_free(line) == 16
+    assert discount.best_margin(discount.curve(100, 10, 5, 1, 1)) == 0
+
+
+def test_marks_agree_with_the_curve():
+    for name in client.get("/discount/options").json()["classes"]:
+        r = client.get("/discount", params=dict(class_name=name, start="2026-12-01", days=7)).json()
+        margin = [row["margin"] for row in r["curve"]]
+        assert margin[r["best"]] == max(margin)
+        assert r["best"] <= r["free"]
+        assert margin[r["free"]] >= margin[0] - 0.01
+        assert r["free"] == 30 or margin[r["free"] + 1] < margin[0]
+        assert r["free_range"][0] <= r["free"] <= r["free_range"][1]
+        assert len(r["seen"]) == r["events"]
+
+
 def test_predicts_promotions_it_has_not_seen():
     test = json.loads((OUT / "discount.json").read_text())["test"]
     assert test["events"] > 100

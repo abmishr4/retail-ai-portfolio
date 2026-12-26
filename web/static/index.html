@@ -24,6 +24,10 @@
   .proof b { font-size: 2.5rem; font-weight: 600; letter-spacing: -.045em; line-height: 1; color: var(--accent); white-space: nowrap; }
   .proof i { font-style: normal; font-size: .9rem; color: var(--accent); white-space: nowrap; }
   .hero .proof p { border-top: 1px solid var(--border); padding-top: 16px; margin: 0; font-size: .9rem; max-width: none; }
+  .hero .proof strong { color: var(--text); }
+  .also { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 40px; border-top: 1px solid var(--border); padding-top: 28px; }
+  .also h2 { grid-column: 1 / -1; font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; margin: 0; } .also a { color: var(--text-2); font-size: .95rem; } .also a:hover { text-decoration: none; }
+  .also b { display: block; font-size: 1.15rem; font-weight: 600; letter-spacing: -.015em; color: var(--text); margin-bottom: 4px; transition: color .15s; } .also a:hover b { color: var(--accent); } .also i { display: block; margin-top: 8px; font-style: normal; font-size: .9rem; color: var(--accent); }
   .try { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; } .try p { color: var(--text-2); font-size: 1.05rem; margin-top: 14px; max-width: 38ch; }
 
   .stage { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
@@ -57,6 +61,7 @@
   .next { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
   @media (max-width: 940px) {
     .hero .wrap, .about, .try { grid-template-columns: minmax(0, 1fr); gap: 40px; } .hero { padding: 48px 0 60px; } section { padding: 56px 0; }
+    .also { grid-template-columns: minmax(0, 1fr); }
     .lead { grid-template-columns: 1fr; gap: 12px; } .calls li { grid-template-columns: 1fr; gap: 14px; }
   }
   @media (max-width: 720px) {
@@ -74,15 +79,21 @@
 
 <header class="hero"><div class="wrap">
   <div>
-    <h1>Retail AI that shows where the money is.</h1>
-    <p>I'm Abhishek Mishra. I build AI and ML systems for retail. Here is what they delivered, and seven you can try.</p>
+    <h1>I build retail AI that shows where the money is.</h1>
+    <p>I'm Abhishek Mishra. I turn business data into decisions, and I've led and mentored data scientists and data engineers.</p>
   </div>
   <div class="proof">
     <a href="/analytics/"><b class="num">$1M+</b><span>in added revenue, from finding products sold in stores but missing online</span><i>Try the demo</i></a>
-    <a href="/also-bought/"><b class="num">+5%</b><span>items per order in a live A/B test of product recommendations</span><i>Try the demo</i></a>
-    <a href="/analyst/"><b class="num">&lt;12 sec</b><span>to answer a business question that used to take 2 to 3 days, with errors cut from 21% to 4.2%</span><i>Try the demo</i></a>
+    <a href="/also-bought/"><b class="num">+5%</b><span>items per order in a live A/B test of an in-house recommendation engine that replaced an outside vendor</span><i>Try the demo</i></a>
+    <a href="/analyst/"><b class="num">&lt;12 sec</b><span>to answer a business question that used to take 2 to 3 days, for 25+ leaders</span><i>Try the demo</i></a>
     <a href="/demand-forecast/"><b class="num">93%</b><span>median weekly forecast accuracy across 10+ product categories</span><i>Try the demo</i></a>
-    <p>Real results from my production work. The demos are rebuilt on sample data.</p>
+    <p>Real production results, part of <strong>$2M+</strong> in realized and modeled value. The demos are rebuilt on sample data.</p>
+  </div>
+  <div class="also">
+    <h2>How teams used my work</h2>
+    <a href="/analyst/"><b>AI answers they could trust</b><span>I tested the AI analyst on 1,850 labeled questions and cut its error rate from 21% to 4.2%.</span><i>Try the demo</i></a>
+    <a href="/demand-forecast/#discount"><b>Choosing the right discount</b><span>I built a simulator on my demand forecasts. Pick a category, day and discount, and it showed the extra sales to expect from stock on hand, and where margin starts to drop.</span><i>Try the demo</i></a>
+    <a href="/fulfillment-forecast/"><b>Staffing for the peak</b><span>Operations teams planned weekly staffing with my shipment forecasts, which were within 10% overall.</span><i>Try the demo</i></a>
   </div>
 </div></header>
 
@@ -106,6 +117,7 @@
 
 <section id="work"><div class="wrap">
   <h2>What each one finds</h2>
+  <p class="muted" style="margin:14px 0 0">These seven figures come from the invented retailer.</p>
   <div class="work">
     <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales at risk over eight weeks if no new stock arrives. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
     <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated online sales missed in 90 days, because items on store shelves were missing from the website.</p></div><span class="go">See the items</span></a>
@@ -130,7 +142,7 @@
     <li><div><h3>Tested without peeking</h3><a href="/next-purchase/" aria-label="Tested without peeking: see the test">See the test</a></div>
       <p class="no"><b>Turned down</b>Reusing product pairs that already include later orders.</p><p class="yes"><b class="num">41.5%</b>Of returning members bought something suggested. A bestseller list gets 37.6%.</p></li>
   </ol>
-  <p class="loss"><b>Still losing:</b> Also Bought finds a later purchase 16.1% of the time. A plain bestseller list gets 17.1%. <a href="/also-bought/">See the comparison</a></p>
+  <p class="loss"><b>Still losing:</b> Also Bought finds a later purchase 16.1% of the time. A plain bestseller list gets 17.1%, so in production I would keep the list until the model beats it. <a href="/also-bought/">See the comparison</a></p>
 </div></section>
 
 <section id="about"><div class="wrap about">

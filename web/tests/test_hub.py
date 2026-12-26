@@ -90,7 +90,7 @@ def test_the_site_does_not_link_to_the_code():
 
 def test_sample_data_disclosure():
     script = client.get("/static/js/ui.js").text
-    assert "Sample data: the retailer, brands and shoppers are invented. The models and code are real." in script
+    assert "Sample data as of November 28, 2026: the retailer, brands and shoppers are invented. The models and code are real." in script
     assert 'href="/about-data/"' in script
     for path in ["/", "/about-data/", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]:
         page = client.get(path)

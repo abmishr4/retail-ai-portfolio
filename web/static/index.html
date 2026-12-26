@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=2">
+<link rel="stylesheet" href="/static/css/theme.css?v=3">
 <style>
   section { padding: 84px 0; border-top: 1px solid var(--border); scroll-margin-top: 60px; }
   section h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); letter-spacing: -.035em; line-height: 1.1; max-width: 20ch; margin: 0; }
@@ -91,7 +91,7 @@
     <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales at risk over eight weeks if no new stock arrives. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
     <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated online sales missed in 90 days, because items on store shelves were missing from the website.</p></div><span class="go">See the items</span></a>
     <a class="lead" href="/next-purchase/"><span class="fig num">$33K</span><div><h3>Next Purchase</h3><p>Repeat sales that went missing in a year. It spots which members are due, what to offer and when to ask.</p></div><span class="go">Meet the shoppers</span></a>
-    <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to orders, promotions and email traffic, and shows its SQL.</p></div><span class="go">Ask a question</span></a>
+    <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to fewer orders and a shift to promotions, and shows its SQL.</p></div><span class="go">Ask a question</span></a>
     <a class="lead" href="/also-bought/"><span class="fig num">$7.95</span><div><h3>Also Bought</h3><p>Higher average spending in baskets containing a suggested pair. It shows what goes together, and what the rules hold back.</p></div><span class="go">See what pairs</span></a>
     <a class="lead" href="/category-search/"><span class="fig num">80%</span><div><h3>Category and Search</h3><p>Of searches aren't a category's name. Typos, model numbers and vague needs still find a page.</p></div><span class="go">Try a search</span></a>
     <a class="lead" href="/fulfillment-forecast/"><span class="fig num">+48%</span><div><h3>Fulfillment Forecast</h3><p>Packing work in stores next week, against a usual week. It shows when the peak comes and where.</p></div><span class="go">Plan the week</span></a>
@@ -105,7 +105,7 @@
     <li><div><h3>Shipped the simpler model</h3><a href="/demand-forecast/" aria-label="Shipped the simpler model: see the scores">See the scores</a></div>
       <p class="no"><b>Turned down</b>The stacked model I had already built.</p><p class="yes"><b class="num">4 of 4</b>A single model beat it in every division.</p></li>
     <li><div><h3>Kept AI away from the math</h3><a href="/analyst/" aria-label="Kept AI away from the math: ask it something">Ask it something</a></div>
-      <p class="no"><b>Turned down</b>Letting it write the SQL and the figures.</p><p class="yes"><b class="num">78%</b>Right on 20 questions it had never seen. It picks the look-ups, code does the sums, and rules take over if it fails.</p></li>
+      <p class="no"><b>Turned down</b>Letting it write the SQL and the figures.</p><p class="yes"><b class="num">78%</b>Right on 47 of 60 tries: 20 questions it had never seen, asked three times each. It picks the look-ups, code does the sums, and rules take over if it fails.</p></li>
     <li><div><h3>Left live AI out of search</h3><a href="/category-search/" aria-label="Left live AI out of search: try a search">Try a search</a></div>
       <p class="no"><b>Turned down</b>Calling a model for every search.</p><p class="yes"><b class="num">No AI cost</b>Rules and saved answers handle typos and requests like “gift for dad”.</p></li>
     <li><div><h3>Tested without peeking</h3><a href="/next-purchase/" aria-label="Tested without peeking: see the test">See the test</a></div>
@@ -123,7 +123,7 @@
 
 <footer class="site"><div class="wrap row"><span>Abhishek Mishra</span><span class="spacer"></span><span>Synthetic data as of Nov 28, 2026</span></div></footer>
 
-<script src="/static/js/ui.js?v=2"></script>
+<script src="/static/js/ui.js?v=3"></script>
 <script>
 UI.init();
 const $ = (id) => document.getElementById(id), esc = UI.esc;
@@ -158,9 +158,10 @@ function forecast(d) {
 const VIEWS = [
   async () => {
     const r = await UI.api("/api/demand-forecast/reorder");
-    const top = r.classes.filter(c => c.risk).sort((a, b) => b.risk - a.risk).slice(0, 3);
+    const all = r.classes.filter(c => c.risk).sort((a, b) => b.risk - a.risk), top = all.slice(0, 3), rest = all.slice(3);
     const art = top.map(c => `<div style="margin:12px 0">${esc(c.class_name)} <b style="float:right">${k(c.risk)}</b>
-      <div style="margin-top:5px;height:9px;border-radius:4px;background:var(--accent);width:${100 * c.risk / top[0].risk}%"></div></div>`).join("");
+      <div style="margin-top:5px;height:9px;border-radius:4px;background:var(--accent);width:${100 * c.risk / top[0].risk}%"></div></div>`).join("")
+      + (rest.length ? `<div style="margin:12px 0;color:var(--text-2)">${rest.length} other categories <b style="float:right">${k(rest.reduce((s, c) => s + c.risk, 0))}</b></div>` : "");
     return { ask: `What if no new stock arrives for ${r.weeks} weeks?`, say: `${r.highlight} in sales at risk.`, href: "/demand-forecast/", go: "Open Demand Forecast", art }; },
   async () => { const q = "Why is online Small Appliances down over the last 6 weeks?";
     const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });

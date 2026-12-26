@@ -69,7 +69,7 @@
       <a class="link opt" href="/#architecture">Architecture</a><a class="link opt" href="/#decisions">Decisions</a><a class="link opt" href="/#about">About</a>
       <button class="icon-btn" title="Switch light or dark" aria-label="Switch light or dark" data-theme-toggle>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>
-      <div class="wrap small muted" style="padding-block:10px">Sample data: the retailer, brands and shoppers are invented. The models and code are real. <a href="/about-data/">About the data</a></div>`;
+      <div class="wrap small muted" style="padding-block:10px">Sample data as of November 28, 2026: the retailer, brands and shoppers are invented. The models and code are real. <a href="/about-data/">About the data</a></div>`;
     el.querySelector("[data-theme-toggle]").addEventListener("click", UI.toggleTheme);
     const menu = el.querySelector(".menu");
     document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });

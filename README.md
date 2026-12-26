@@ -1,6 +1,6 @@
 # Retail AI Portfolio
 
-Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. These are public, sanitized versions of work I did for a former employer, which I leave unnamed: the code is newly written and nothing comes from the employer's data. They keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo. A separate Next Purchase test checks the method on real orders.
+Seven retail AI products I built and ran in production, **rebuilt at demo scale** so anyone can read the code and run them. These are public, sanitized versions of work I did for a US retailer, which I leave unnamed: the code is newly written and nothing comes from the employer's data. They keep the architecture and the hard parts, and run on one synthetic retailer generated for this repo. A separate Next Purchase test checks the method on real orders.
 
 **[Open the live demo](https://abmishra.in)**. The first visit can take about 20 seconds while the site wakes up.
 

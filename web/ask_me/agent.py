@@ -190,14 +190,14 @@ def _answer(text: str, ids: list[str], follow: list[dict], **extra) -> dict:
 
 
 def redirect(asked: set[str], ms: int = 0) -> dict:
-    return _answer(SAVED["off_topic"], [], _next(["first", "industry", "value"], asked), engine="rules", ms=ms)
+    return _answer(SAVED["off_topic"], [], _next(["built", "industry", "first"], asked), engine="rules", ms=ms)
 
 
 def saved(question: str, asked: set[str], reason: str, ms: int = 0) -> dict:
     note = WHY.get(reason, "Saved answer")
     t = closest(question)
     if t is None:
-        return _answer("I can answer questions about my work and how it fits yours. Try one of these:", [], _next(["value", "industry", "demos"], asked), engine="saved", note=note, ms=ms, reason=reason)
+        return _answer("I can answer questions about my work and how it fits yours. Try one of these:", [], _next(["built", "industry", "demos"], asked), engine="saved", note=note, ms=ms, reason=reason)
     text, ids = saved_fit(question) if t["id"] == "job" else (t["answer"], t["facts"])
     return _answer(text, ids, _next([], asked | {t["id"]}, t), engine="saved", note=note, ms=ms, reason=reason)
 

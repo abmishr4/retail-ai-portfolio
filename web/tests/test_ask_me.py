@@ -158,7 +158,7 @@ def test_one_correction_then_a_saved_answer(monkeypatch):
 @pytest.mark.parametrize("failure", [llm.Unavailable("daily_spend"), llm.Unavailable("error:Timeout"), RuntimeError("secret words")])
 def test_a_failed_call_gives_a_saved_answer(monkeypatch, failure, caplog):
     model(monkeypatch, failure)
-    assert ask("What do you build with?")[-1]["engine"] == "saved"
+    assert ask("What tools and platforms have you worked with?")[-1]["engine"] == "saved"
     assert "secret words" not in caplog.text
 
 
@@ -299,7 +299,7 @@ def test_document_questions_reach_the_marketing_persona():
 
 def test_opening_questions():
     items = client.get("/api/me/start").json()["items"]
-    assert [i["id"] for i in items] == ["value", "industry", "job", "numbers"]
+    assert [i["id"] for i in items] == ["built", "industry", "job", "stack"]
 
 
 def test_pages_carry_the_approved_industry_text():

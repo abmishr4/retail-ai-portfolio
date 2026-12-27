@@ -28,14 +28,13 @@ def test_warm_start(monkeypatch):
 def test_products_and_landing():
     p = client.get("/api/products").json()
     assert len(p) == 7 and {x["slug"] for x in p} >= {"analyst", "also-bought", "demand-forecast"}
-    html = client.get("/").text
-    assert "Retail AI Portfolio" in html
+    assert "Ask Abhishek" in client.get("/").text
     assert client.get("/static/css/theme.css").status_code == 200
 
 
 def test_home_figures_match_the_products():
-    """The home page shows figures as plain text, so they must agree with the published results."""
-    html = client.get("/").text
+    """The work page shows figures as plain text, so they must agree with the published results."""
+    html = client.get("/work/").text
     missing = client.get("/api/next-purchase/opportunity").json()["outcomes"]["lost"]
     gaps = sum(r["missed_sales"] for r in client.get("/api/analytics/assortment-gaps").json()["summary"])
     basket = client.get("/api/also-bought/metrics").json()["basket"]["difference"]
@@ -48,12 +47,12 @@ def test_home_figures_match_the_products():
 
 
 def test_every_product_is_linked_without_javascript():
-    html = client.get("/").text
+    html = client.get("/work/").text
     assert all(f'href="/{p["slug"]}/"' in html for p in client.get("/api/products").json())
 
 
 def test_the_calls_i_made_match_the_products():
-    html = client.get("/").text
+    html = client.get("/work/").text
     back = client.get("/api/next-purchase/metrics").json()["backtest"]
     also = client.get("/api/also-bought/metrics").json()["holdout"]
     for text in (f"{back['hit_rate_at_n']:.1%}<", f"list gets {back['popularity_baseline']:.1%}",
@@ -86,7 +85,7 @@ def test_an_update_never_mixes_old_styles_with_new_scripts():
 
 def test_the_site_does_not_link_to_the_code():
     """The resume and GitHub point here. This site, on its own, doesn't point back."""
-    pages = ["/", "/about-data/", "/static/js/ui.js", "/static/css/theme.css", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]
+    pages = ["/", "/work/", "/about-data/", "/static/js/ui.js", "/static/css/theme.css", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]
     for page in pages:
         assert "github" not in client.get(page).text.lower(), page
 
@@ -95,7 +94,7 @@ def test_sample_data_disclosure():
     script = client.get("/static/js/ui.js").text
     assert "Sample data as of November 28, 2026: the retailer, brands and shoppers are invented. The models and code are real." in script
     assert 'href="/about-data/"' in script
-    for path in ["/", "/about-data/", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]:
+    for path in ["/", "/work/", "/about-data/", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]:
         page = client.get(path)
         assert page.status_code == 200
         assert 'id="suite-nav"' in page.text

@@ -18,7 +18,7 @@ from starlette.responses import JSONResponse
 
 from retail_core.llm import visitor
 
-MAX_BODY = 16_384          # the longest valid question is far smaller
+MAX_BODY = 49_152          # a 6,000-character job post plus two earlier turns, in any alphabet
 PER_MINUTE = {"ask": 12, "api": 180, "all": 900}   # generous: people in one office share an address
 ASKS_AT_ONCE = 2
 

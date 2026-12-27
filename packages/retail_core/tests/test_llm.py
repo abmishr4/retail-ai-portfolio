@@ -72,17 +72,38 @@ def test_one_ipv6_connection_counts_as_one_visitor(monkeypatch):
 def test_calls_at_the_same_moment_cannot_all_pass_the_spend_check(monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
-    monkeypatch.setattr(llm, "BUDGET", llm._Budget(99, 99, 0.01))
+    monkeypatch.setattr(llm, "BUDGET", llm._Budget(99, 99, 0.02))
     ready = Barrier(20)
 
     def go(_):
         ready.wait()
         return llm.BUDGET.hold()
     with ThreadPoolExecutor(20) as pool:
-        assert sum(pool.map(go, range(20))) == 3   # 0.004 each against 0.01
+        assert sum(pool.map(go, range(20))) == 3   # 0.006 each against 0.02; a fourth would not fit
     for _ in range(3):
         llm.BUDGET.settle(0.001)
     assert llm.BUDGET.held == pytest.approx(0) and llm.BUDGET.hold()
+
+
+def test_a_call_that_could_pass_the_limit_is_not_made(monkeypatch):
+    fake_client(monkeypatch)
+    most = llm.most_usd(llm.MODEL, ("s", ["q" * 9000], None, None), 1500)
+    llm.BUDGET.settle(0.01 - most + 0.0001)
+    with pytest.raises(llm.Unavailable, match="daily_spend"):
+        llm.chat(["q" * 9000], system="s")
+
+
+def test_a_call_that_timed_out_counts_as_spent(monkeypatch):
+    class ReadTimeout(Exception):
+        pass
+
+    def slow(**_):
+        raise ReadTimeout
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "test")
+    monkeypatch.setattr(llm, "_get_client", lambda: SimpleNamespace(models=SimpleNamespace(generate_content=slow)))
+    with pytest.raises(llm.Unavailable):
+        llm.chat(["q"], system="s")
+    assert llm.BUDGET.spent > 0.003 and llm.BUDGET.held == pytest.approx(0)
 
 
 def test_a_failed_call_returns_the_money_it_held(monkeypatch):

@@ -1,0 +1,386 @@
+{
+ "as_of": "2026-12-27",
+ "headline": "$8.8M",
+ "facts": [
+  {
+   "id": "A1",
+   "kind": "real",
+   "text": "I build AI, machine learning and data science solutions: forecasting, recommendations, search ranking, analytics reporting and LLM agents."
+  },
+  {
+   "id": "A2",
+   "kind": "real",
+   "text": "I have done this since 2015, in retail, hotels and telecom."
+  },
+  {
+   "id": "A3",
+   "kind": "real",
+   "text": "Today I am a Senior Data Scientist at a large US omnichannel retailer, where I started as a Senior Analyst."
+  },
+  {
+   "id": "A4",
+   "kind": "real",
+   "project": "hotels",
+   "text": "Before that I was an analyst at a large hotel chain in India."
+  },
+  {
+   "id": "A5",
+   "kind": "real",
+   "project": "telecom",
+   "text": "I started at a global IT services company, doing analytics for telecom clients."
+  },
+  {
+   "id": "A6",
+   "kind": "real",
+   "text": "I have an M.S. in Business Analytics from the University of Michigan-Dearborn (Dean's List) and a B.Tech in Electronics and Communications Engineering."
+  },
+  {
+   "id": "A7",
+   "kind": "real",
+   "text": "I have led and mentored data scientists and data engineers: code reviews, model and architecture reviews, sprint planning, and checks before executive demos."
+  },
+  {
+   "id": "A8",
+   "kind": "real",
+   "text": "I work directly with VP and C-level stakeholders to pick the problem, build the business case and frame the return."
+  },
+  {
+   "id": "R1",
+   "kind": "real",
+   "text": "$8.8M in measured and modeled business value across my work."
+  },
+  {
+   "id": "R2",
+   "kind": "real",
+   "text": "About $1.8M of the $8.8M is measured: added online sales, an outside vendor's contract ended, and recovered hotel bookings. About $7M is modeled, from decisions teams made with my forecasts and AI analyst."
+  },
+  {
+   "id": "R3",
+   "kind": "real",
+   "text": "Nearly all of it is from retail."
+  },
+  {
+   "id": "R4",
+   "kind": "real",
+   "text": "Merchants, planners and engineers acted on the output. My models showed them where to act."
+  },
+  {
+   "id": "R5",
+   "kind": "real",
+   "project": "analyst",
+   "text": "AI analyst: 25+ business leaders got answers in under 12 seconds to questions that used to take 2 to 3 days."
+  },
+  {
+   "id": "R6",
+   "kind": "real",
+   "project": "analyst",
+   "text": "AI analyst: I tested it on 1,850 labeled questions and cut its error rate from 21% to 4.2%."
+  },
+  {
+   "id": "R7",
+   "kind": "real",
+   "project": "also-bought",
+   "text": "Recommendations: +5% items per order in a live A/B test of an in-house engine that replaced an outside vendor."
+  },
+  {
+   "id": "R8",
+   "kind": "real",
+   "project": "reports",
+   "text": "Missing online products: $1M+ in added revenue and a 550 basis point gain in online assortment visibility, from finding products sold in stores but missing online."
+  },
+  {
+   "id": "R9",
+   "kind": "real",
+   "project": "forecast",
+   "text": "Demand forecasting: 93% median weekly forecast accuracy across 10+ product categories, refreshed daily, replacing manual and legacy workflows."
+  },
+  {
+   "id": "R10",
+   "kind": "real",
+   "project": "forecast",
+   "text": "My forecasts were used in merchandising, finance, buying, promotion and revenue planning."
+  },
+  {
+   "id": "R11",
+   "kind": "real",
+   "project": "simulator",
+   "text": "Discount simulator: built on my demand forecasts. For a category, day and discount it showed the extra sales to expect from stock on hand and where margin starts to drop."
+  },
+  {
+   "id": "R12",
+   "kind": "real",
+   "project": "fulfillment",
+   "text": "Shipment forecasting: under 10% overall error across 300+ stores and five fulfillment types, on a rolling 52-week horizon, used for staffing, carrier allocation and peak planning."
+  },
+  {
+   "id": "R13",
+   "kind": "real",
+   "project": "fulfillment",
+   "text": "Shipment forecasting: I changed the forecast target from revenue to shipments per order, so the forecast matched the real workload."
+  },
+  {
+   "id": "R14",
+   "kind": "real",
+   "project": "hotels",
+   "text": "Hotels: my cancellation-risk model across a 10,000+ property network cut same-day cancellations by 10% and recovered about INR 1.4 crore a year."
+  },
+  {
+   "id": "R15",
+   "kind": "real",
+   "project": "hotels",
+   "text": "Hotels: segmentation and ML targeting for 500K+ lapsed users improved booking recovery by 15% against rule-based campaigns."
+  },
+  {
+   "id": "R16",
+   "kind": "real",
+   "project": "hotels",
+   "text": "Hotels: I rebuilt B2B analytics for 65+ national campaigns."
+  },
+  {
+   "id": "R17",
+   "kind": "real",
+   "project": "telecom",
+   "text": "Telecom: churn models for clients with 2M+ subscribers; targeted retention campaigns reduced churn by 5% in key segments."
+  },
+  {
+   "id": "R18",
+   "kind": "real",
+   "project": "telecom",
+   "text": "Telecom: I moved 100+ SQL and Excel workflows into Python pipelines, saving 200 hours a month."
+  },
+  {
+   "id": "R19",
+   "kind": "real",
+   "text": "Marketing persona: I built an AI customer persona in Microsoft Copilot. The marketing team uses it to test messaging, compare offers (such as a percentage off a minimum spend against one low-priced item) and estimate the return before a campaign."
+  },
+  {
+   "id": "T1",
+   "kind": "real",
+   "project": "analyst",
+   "text": "AI analyst: Gemini on Vertex AI, BigQuery and FastAPI. Multi-turn conversation and governed metric definitions. The model picks the look-ups, code does the arithmetic, and checks trace every number."
+  },
+  {
+   "id": "T2",
+   "kind": "real",
+   "project": "also-bought",
+   "text": "Product-page recommendations: TensorFlow Recommenders, two-tower neural networks, and reranking by business rules (eligibility, inventory, price)."
+  },
+  {
+   "id": "T3",
+   "kind": "real",
+   "project": "next-purchase",
+   "text": "Customer-level recommendations: four strategies (buy again, upgrade, complementary, discovery) from purchase history and browsing signals."
+  },
+  {
+   "id": "T12",
+   "kind": "real",
+   "text": "Marketing persona: a chatbot that answers from documents and data together. A direct pipeline feeds it an aggregated BigQuery table of customer data, and it reads the team's SharePoint documents, presentations and PDFs."
+  },
+  {
+   "id": "T13",
+   "kind": "real",
+   "text": "Platforms: my skills are platform and tool agnostic. The problem, the data, the model and the checks stay the same, and the tools are interchangeable. My delivered work spans Hive, Presto, Cassandra, BigQuery and Google Cloud, across retail, hotels and telecom, and I can deliver the same work on the platform a team already uses."
+  },
+  {
+   "id": "T14",
+   "kind": "scope",
+   "text": "Asked directly about a platform: my production work is on Google Cloud and BigQuery, not Snowflake, Databricks, AWS, Azure or SAP. The SQL, pipelines and modeling carry over, and I would start with a small working piece on the platform the team uses."
+  },
+  {
+   "id": "T4",
+   "kind": "real",
+   "project": "search",
+   "text": "Category and search ranking: web behaviour data, search intent, conversion, seasonality and LLM-assisted enrichment."
+  },
+  {
+   "id": "T5",
+   "kind": "real",
+   "project": "forecast",
+   "text": "Forecasting: XGBoost, LightGBM, Prophet, managed AutoML baselines, custom ensembles, hierarchical forecasting."
+  },
+  {
+   "id": "T6",
+   "kind": "real",
+   "text": "Data: Python, SQL, BigQuery, Airflow, Dataform, Looker, Tableau. I have also worked with Hive, Presto and Cassandra."
+  },
+  {
+   "id": "T7",
+   "kind": "real",
+   "text": "Cloud: my production work runs on Google Cloud. The same design (warehouse, pipelines, API, model calls, checks) carries over to AWS and Azure."
+  },
+  {
+   "id": "T8",
+   "kind": "real",
+   "text": "LLMs: my production work is with Gemini, and I built a marketing persona in Microsoft Copilot. I have also used Llama and Claude through their APIs."
+  },
+  {
+   "id": "T9",
+   "kind": "real",
+   "text": "LLM practice: retrieval, schema-constrained output, labeled benchmarks, evaluation, and guards against invented numbers."
+  },
+  {
+   "id": "T10",
+   "kind": "real",
+   "text": "This site: seven working rebuilds on one invented retailer, with tests and published limits. No employer data, code or business rules are in it. This chat is one more: a live Gemini call limited to these facts."
+  },
+  {
+   "id": "W1",
+   "kind": "real",
+   "text": "I start from one decision someone has to make and the data behind it, not from a model."
+  },
+  {
+   "id": "W2",
+   "kind": "real",
+   "project": "forecast",
+   "text": "I ship the simplest model that wins. I built a stacked forecast, a single model beat it in every division, and I shipped the single model."
+  },
+  {
+   "id": "W3",
+   "kind": "real",
+   "project": "analyst",
+   "text": "I keep LLMs away from arithmetic: the model chooses what to look up, code computes the figures."
+  },
+  {
+   "id": "W4",
+   "kind": "real",
+   "project": "also-bought",
+   "text": "I test without peeking at the future, and I hold every model to a plain baseline before I would ship it."
+  },
+  {
+   "id": "W5",
+   "kind": "real",
+   "project": "search",
+   "text": "I do not call an LLM where rules and saved answers do the job. The search demo has no live AI cost."
+  },
+  {
+   "id": "W6",
+   "kind": "real",
+   "text": "On any platform, I start from the problem, reuse the closest thing I have delivered, get a small version working on real data, measure it, then scale it."
+  },
+  {
+   "id": "M1",
+   "kind": "demo",
+   "project": "forecast",
+   "text": "Demand Forecast: $301K in sales at risk over eight weeks if no new stock arrives."
+  },
+  {
+   "id": "M2",
+   "kind": "demo",
+   "project": "reports",
+   "text": "Retail Reports: $107K in online sales missed in 90 days because items on shelves were missing online."
+  },
+  {
+   "id": "M3",
+   "kind": "demo",
+   "project": "next-purchase",
+   "text": "Next Purchase: $33K in repeat sales that went missing in a year; 41.5% of returning members bought something suggested, against 37.6% for a bestseller list."
+  },
+  {
+   "id": "M4",
+   "kind": "demo",
+   "project": "analyst",
+   "text": "Analyst Agent: explains a 26% fall in online small appliances and shows its SQL; right on 47 of 60 tries (78%) on unseen questions."
+  },
+  {
+   "id": "M5",
+   "kind": "demo",
+   "project": "also-bought",
+   "text": "Also Bought: $7.95 higher average spend in baskets with a suggested pair."
+  },
+  {
+   "id": "M6",
+   "kind": "demo",
+   "project": "search",
+   "text": "Category and Search: 80% of searches are not a category's name; typos and model numbers still find a page."
+  },
+  {
+   "id": "M7",
+   "kind": "demo",
+   "project": "fulfillment",
+   "text": "Fulfillment Forecast: +48% packing work in stores next week against a usual week."
+  },
+  {
+   "id": "M8",
+   "kind": "demo",
+   "text": "Demo figures come from invented data. They show how the system works, not what it earned."
+  },
+  {
+   "id": "N1",
+   "kind": "scope",
+   "text": "I have delivered in retail, hotels and telecom. The same methods would apply in supply chain, manufacturing, healthcare, finance, energy and SaaS: I bring the method and the delivery, your team brings the rules of its business."
+  },
+  {
+   "id": "N2",
+   "kind": "scope",
+   "text": "SAP: my delivered work is on large business data in SQL warehouses. For a team on SAP, I would build on a copy of its data in a warehouse, side by side with the SAP team."
+  },
+  {
+   "id": "N3",
+   "kind": "scope",
+   "text": "Computer vision, speech, robotics and other specialist fields: I would bring what surrounds the model, which is framing the decision, data pipelines, evaluation against a baseline, and a service people can use."
+  },
+  {
+   "id": "N4",
+   "kind": "scope",
+   "text": "Rates, availability and contact details: not given here. Use the place where you found me."
+  },
+  {
+   "id": "N5",
+   "kind": "scope",
+   "text": "Employer and client names are not given. Career dates beyond the years above are on my resume."
+  },
+  {
+   "id": "I1",
+   "kind": "carry",
+   "project": "analyst",
+   "text": "Analyst Agent. A question in plain language, answered from governed data, with every number checked by code. It would carry over to ERP and SAP data, finance reporting and healthcare operations. What changes: the data connection, the metric definitions and who may see what."
+  },
+  {
+   "id": "I2",
+   "kind": "carry",
+   "project": "forecast",
+   "text": "Demand Forecast. Daily forecasts by group, with drivers and a planning report. It would carry over to spare parts, manufacturing output, energy load and hotel occupancy. What changes: the demand drivers, the calendar and lead times."
+  },
+  {
+   "id": "I3",
+   "kind": "carry",
+   "project": "simulator",
+   "text": "Discount Simulator (inside Demand Forecast). It shows what a price change does to volume and margin with the stock available. It would carry over to hotel rates, subscription pricing and B2B quotes. What changes: price limits, contracts and competitor reactions."
+  },
+  {
+   "id": "I4",
+   "kind": "carry",
+   "project": "fulfillment",
+   "text": "Fulfillment Forecast. It forecasts units of work by site and week so staffing can be planned. It would carry over to warehouse labour, call centres and clinic staffing. What changes: the unit of work and the shift rules."
+  },
+  {
+   "id": "I5",
+   "kind": "carry",
+   "project": "also-bought",
+   "text": "Also Bought. It finds what goes together and applies business rules after scoring. It would carry over to parts and accessories, and to cross-sell in banking or SaaS. What changes: eligibility and compliance rules."
+  },
+  {
+   "id": "I6",
+   "kind": "carry",
+   "project": "next-purchase",
+   "text": "Next Purchase. It predicts when each customer is due and what to offer. It would carry over to reorders, maintenance timing, renewals and churn. What changes: the event cycle and consent rules."
+  },
+  {
+   "id": "I7",
+   "kind": "carry",
+   "project": "search",
+   "text": "Category and Search. It routes messy text (typos, part numbers, vague needs) to the right place without a live AI call. It would carry over to support tickets, parts catalogues and internal knowledge search. What changes: the vocabulary and the permissions."
+  },
+  {
+   "id": "I8",
+   "kind": "carry",
+   "project": "reports",
+   "text": "Retail Reports. Scheduled SQL reports that surface exceptions and estimate what they cost. It would carry over to inventory exceptions, service-level reporting and order-to-cash. What changes: the source tables and thresholds."
+  },
+  {
+   "id": "I9",
+   "kind": "real",
+   "text": "Outside retail I have already done hotels (cancellation risk, win-back targeting) and telecom (churn, workflow automation)."
+  }
+ ]
+}

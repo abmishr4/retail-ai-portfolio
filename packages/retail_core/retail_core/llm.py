@@ -33,9 +33,9 @@ UNKNOWN_PRICE = (2.00, 12.00)
 class Unavailable(Exception):
     """No model can be used right now. `reason` is safe to log."""
 
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, maybe_billed: bool = False):
         super().__init__(reason)
-        self.reason = reason
+        self.reason, self.maybe_billed = reason, maybe_billed
 
 
 @dataclass
@@ -52,7 +52,7 @@ class _Budget:
     The Google Cloud spend cap is the hard stop.
     """
 
-    HOLD = 0.004   # dollars set aside for a call until its real cost is known; a typical whole question costs 0.003
+    HOLD = 0.006   # dollars set aside for a call when its size isn't given
 
     def __init__(self, per_ip_per_day: int = 10, daily_cap: int = 800, daily_usd: float = 0.15):
         self.per_ip, self.cap, self.usd = per_ip_per_day, daily_cap, daily_usd
@@ -75,19 +75,19 @@ class _Budget:
             self.today += 1
             return True
 
-    def hold(self) -> bool:
+    def hold(self, usd: float = HOLD) -> bool:
         """Set money aside before a call, so calls made at the same moment can't all pass the check. `settle` returns it."""
         with self.lock:
             self._roll()
-            if self.spent + self.held >= self.usd:
+            if self.spent + self.held + usd > self.usd + 1e-9:   # the call must fit, so the day never ends over the limit
                 return False
-            self.held += self.HOLD
+            self.held += usd
             return True
 
-    def settle(self, usd: float = 0.0) -> None:
+    def settle(self, usd: float = 0.0, held: float = HOLD) -> None:
         with self.lock:
             self._roll()
-            self.held = max(0.0, self.held - self.HOLD)
+            self.held = max(0.0, self.held - held)
             self.spent += usd
 
 
@@ -150,6 +150,12 @@ def cost_usd(model: str, response: Any) -> float:
     return ((use.prompt_token_count or 0) * price_in + out * price_out) / 1e6
 
 
+def most_usd(model: str, sent: Any, max_tokens: int) -> float:
+    """The most a call can cost: a token is at least about 2.5 bytes, and the answer (thinking included) stops at max_tokens."""
+    price_in, price_out = PRICES.get(model, UNKNOWN_PRICE)
+    return (len(repr(sent).encode()) / 2.5 * price_in + max_tokens * price_out) / 1e6
+
+
 def chat(contents: list, *, system: str, tools: list | None = None, model: str | None = None, schema: Any = None,
          temperature: float = 0.0, timeout_s: float = 25.0, max_tokens: int = 1500) -> tuple[Any, float]:
     """One model call for an agent loop. Returns (response, cost in dollars).
@@ -158,14 +164,18 @@ def chat(contents: list, *, system: str, tools: list | None = None, model: str |
     """
     if not available():
         raise Unavailable("not_configured")
-    if not BUDGET.hold():
+    held = most_usd(model or MODEL, (system, contents, tools, schema), max_tokens)
+    if not BUDGET.hold(held):
         raise Unavailable("daily_spend")
     usd = 0.0
     try:
         response = _call(contents, system, tools, model or MODEL, schema, temperature, timeout_s, max_tokens)
         usd = cost_usd(model or MODEL, response)
+    except Unavailable as e:
+        usd = held if e.maybe_billed else 0.0   # a call that timed out may still be charged
+        raise
     finally:
-        BUDGET.settle(usd)
+        BUDGET.settle(usd, held)
     return response, usd
 
 
@@ -180,7 +190,8 @@ def _call(contents: list, system: str, tools: list | None, name: str, schema: An
         return _get_client().models.generate_content(model=name, contents=contents, config=cfg)
     except Exception as e:
         log.warning("model call failed: %s %s", type(e).__name__, getattr(e, "code", ""))  # the full text can hold request details
-        raise Unavailable(f"error:{type(e).__name__}") from e
+        timed_out = "timeout" in type(e).__name__.lower() or getattr(e, "code", None) in (408, 499, 504)
+        raise Unavailable(f"error:{type(e).__name__}", maybe_billed=timed_out) from e
 
 
 def generate(prompt: str, fallback: Callable[[], Any], *, system: str = "", as_json: bool = False,

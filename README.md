@@ -33,6 +33,9 @@ flowchart LR
 - **The LLM is optional.** Every Gemini call has a deterministic fallback, so the demos run with no API key.
 - **Evaluation against planted truth.** The generator plants known patterns (product affinities, replenishment cycles, assortment gaps, short-pick hot spots, a YoY driver), and products are tested on recovering the ones that apply to them.
 
+## Ask Abhishek
+The home page is a live Gemini chat about my work ([web/ask_me](web/ask_me)). It answers only from an approved list of facts and names the facts behind each answer. Before an answer is shown, code checks its numbers, tools, claims and wording against those facts. It gets one correction, then a saved answer takes over, labelled as saved. For a job post, code works out the fit verdict from the needs the model lists. Requests for general help are turned away. The site does not store or log what visitors type; questions go to Google to be answered. `python -m ask_me.evaluate` asks it 50 questions for a person to judge.
+
 ## The synthetic retailer
 `packages/retail_sim`: a seeded generator for a fictional general-merchandise retailer with 60 stores in 21 markets, 60K customers, 1,100 styles, 4 years of daily history on a 4-5-4 fiscal calendar, and about 2.4M order lines across store and online channels. It is deterministic and builds in about 15 seconds. Schema and metric definitions: [SCHEMA.md](packages/retail_sim/SCHEMA.md).
 

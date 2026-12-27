@@ -30,4 +30,4 @@ select = ["E", "F", "W", "I", "B"]
 ignore = ["E501", "B008"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["retail_sim", "retail_core", "app", "analyst_agent", "also_bought", "next_purchase", "catsearch_rank", "demand_forecast", "fulfillment_forecast", "analytics_sql"]
+known-first-party = ["retail_sim", "retail_core", "app", "ask_me", "analyst_agent", "also_bought", "next_purchase", "catsearch_rank", "demand_forecast", "fulfillment_forecast", "analytics_sql"]

@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import MutableHeaders
 
+from ask_me.api import router as ask_me
 from retail_core import db
 
 from .guard import Guard
@@ -58,7 +59,7 @@ app = FastAPI(title="Retail AI Portfolio", version="2.0.0", docs_url=None if PUB
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(FreshFiles)
 # Added last, so it runs first. The pages are read once: restart the server after editing a page's script.
-app.add_middleware(Guard, pages=[WEB / "static" / "about-data.html", WEB / "static" / "index.html", *(REPO / "products" / p.folder / p.package / "static" / "index.html" for p in PRODUCTS)])
+app.add_middleware(Guard, pages=[WEB / "static" / "about-data.html", WEB / "static" / "index.html", WEB / "static" / "work.html", *(REPO / "products" / p.folder / p.package / "static" / "index.html" for p in PRODUCTS)])
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 
 
@@ -78,6 +79,7 @@ def _mount_products() -> None:
 
 
 _mount_products()
+app.include_router(ask_me, prefix="/api/me", tags=["Ask Abhishek"])
 
 
 @app.exception_handler(RequestValidationError)
@@ -119,6 +121,11 @@ def meta():
 @app.get("/about-data/", response_class=HTMLResponse)
 def about_data():
     return FileResponse(WEB / "static" / "about-data.html")
+
+
+@app.get("/work/", response_class=HTMLResponse)
+def work():
+    return FileResponse(WEB / "static" / "work.html")
 
 
 @app.head("/", include_in_schema=False)   # link previews and uptime checks ask for this

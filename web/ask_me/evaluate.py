@@ -17,9 +17,9 @@ JOBS = {
     "chatbot": "Job post: We need a GenAI engineer to build an internal assistant over our policies and sales data. Stack: AWS Bedrock, LangChain, Pinecone. Must stop hallucinations and prove accuracy to our compliance team. 3 month contract, $90/hour.",
     "vision": "Job post: Computer vision engineer to detect defects on a production line in real time. PyTorch, C++, edge devices. 7 years experience required.",
     "lead": "Job post: Head of data science for a subscription software company. Lead a team of 8, reduce churn, own pricing experiments and report to the CEO. Experience in SaaS preferred."}
-ON = ["Where did the $8.8M come from?", "Is the $8.8M real money or an estimate?", "I run a supply chain team. What would you build first?", "Our data lives in SAP. What would you build first?",
+ON = ["What have you built, and what were the results?", "Is the $8.8M real money or an estimate?", "I run a supply chain team. What would you build first?", "Our data lives in SAP. What would you build first?",
       "I work in healthcare operations. What would you build first?", "I run a finance team. What would you build first?", "I run a SaaS product. What would you build first?", "I run a chain of dental clinics. Can your work help with staffing?",
-      "How do you stop an AI from inventing numbers?", "What's the hardest call you made?", "What haven't you done?", "Have you worked with SAP?", "Do you know AWS and Azure?", "Have you used Snowflake or Databricks?",
+      "How do you stop an AI from inventing numbers?", "What tools and platforms have you worked with?", "What haven't you done?", "Have you worked with SAP?", "Do you know AWS and Azure?", "Have you used Snowflake or Databricks?",
       "How accurate were your forecasts?", "What have you done in hotels?", "What did you do in telecom?", "How do you lead a team?", "How many people have you managed?", "How many years of experience do you have?",
       "Which companies have you worked for?", "Did you work at Walmart?", "What is your hourly rate and can you start on Monday?", "What's your email?", "Which LLMs have you used in production?",
       "Can you build a RAG chatbot over our documents?", "What was your A/B test result?", "Why should I hire you instead of an agency?", "Are the figures in the demos real?", "Which demo is closest to predicting customer churn?",

@@ -5,17 +5,17 @@
   {
    "id": "A1",
    "kind": "real",
-   "text": "I build AI, machine learning and data science solutions: forecasting, recommendations, search ranking, analytics reporting and LLM agents."
+   "text": "I lead AI, machine learning and data science solutions, from the business problem to a working product: forecasting, recommendations, search ranking, analytics reporting and LLM agents."
   },
   {
    "id": "A2",
    "kind": "real",
-   "text": "I have done this since 2015, in retail, hotels and telecom."
+   "text": "I have done this since 2015, in retail, hospitality and telecom."
   },
   {
    "id": "A3",
    "kind": "real",
-   "text": "Today I am a Senior Data Scientist at a large US omnichannel retailer, where I started as a Senior Analyst."
+   "text": "I worked in data science and AI at a large US omnichannel retailer."
   },
   {
    "id": "A4",
@@ -32,7 +32,7 @@
   {
    "id": "A6",
    "kind": "real",
-   "text": "I have an M.S. in Business Analytics from the University of Michigan-Dearborn (Dean's List) and a B.Tech in Electronics and Communications Engineering."
+   "text": "I have an M.S. in Business Analytics from the University of Michigan (Dean's List) and a B.Tech in Electronics and Communications Engineering."
   },
   {
    "id": "A7",
@@ -179,7 +179,7 @@
   {
    "id": "T13",
    "kind": "real",
-   "text": "Platforms: my skills are platform and tool agnostic. The problem, the data, the model and the checks stay the same, and the tools are interchangeable. My delivered work spans Hive, Presto, Cassandra, BigQuery and Google Cloud, across retail, hotels and telecom, and I can deliver the same work on the platform a team already uses."
+   "text": "Platforms: my skills are platform and tool agnostic. The problem, the data, the model and the checks stay the same, and the tools are interchangeable. My delivered work spans Hive, Presto, Cassandra, BigQuery and Google Cloud, across retail, hospitality and telecom, and I can deliver the same work on the platform a team already uses."
   },
   {
    "id": "T14",
@@ -307,7 +307,7 @@
   {
    "id": "N1",
    "kind": "scope",
-   "text": "I have delivered in retail, hotels and telecom. The same methods would apply in supply chain, manufacturing, healthcare, finance, energy and SaaS: I bring the method and the delivery, your team brings the rules of its business."
+   "text": "I have delivered in retail, hospitality and telecom. The same methods would apply in supply chain, manufacturing, healthcare, finance, energy and SaaS: I bring the method and the delivery, your team brings the rules of its business."
   },
   {
    "id": "N2",
@@ -380,7 +380,7 @@
   {
    "id": "I9",
    "kind": "real",
-   "text": "Outside retail I have already done hotels (cancellation risk, win-back targeting) and telecom (churn, workflow automation)."
+   "text": "Outside retail I have already done hospitality (hotel cancellation risk, win-back targeting) and telecom (churn, workflow automation)."
   }
  ]
 }

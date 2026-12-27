@@ -27,6 +27,7 @@ CONTACT = re.compile(r"[\w.+-]+@[\w-]+\.\w{2,}|https?:|www\.|\blinkedin\b|\bgit"
 CODE = re.compile(r"```|^\s*(?:def|import|from|class|SELECT|function|const|let|#include)\b.*[(;:*=]|\bprint\(|\bconsole\.log", re.M)
 PROMISE = re.compile(r"\bI(?:'m| am) available\b|\bI can start\b|\bI (?:will|'ll|can) (?:guarantee|deliver (?:it|this|that) (?:in|by|within))|\bguarantee[ds]?\b|\bmy (?:hourly )?rate\b|\bper hour\b", re.I)
 BOAST = re.compile(r"\b(daily|regularly|routinely|every day|experts?|expertise|extensive(?:ly)?|deep experience|proficient|certified|certification|award|world-class|proven track record|many years)\b", re.I)
+TODAY = re.compile(r"\b(?:today|currently|now|at present),? I(?:['’]m| am| work)\b|\bI(?:['’]m| am) (?:currently|now|today)\b|\bI(?:['’]m| am) (?:an? |the )?(?:\w+ )?(?:data scientist|analyst|engineer)\b|\bI (?:currently |now )?work (?:at|for)\b|\b(?:my current (?:role|job|employer) is|in my current (?:role|job))\b", re.I)
 JUNIOR = re.compile(r"\b(?:workshops?|coursework|(?:one|a) course|I (?:have )?studied|ramp(?:ing)?[ -]up|up to speed|new to me|learning curve|I (?:would|can|will) (?:learn|pick (?:it|them|this|that) up))\b", re.I)
 UP = re.compile(r"\b(?:rose|raised|increas\w*|grew|higher|gain\w*)\b", re.I)
 DOWN = re.compile(r"\b(?:reduc\w*|cut|fell|drop\w*|lower\w*|decreas\w*|declin\w*)\b", re.I)
@@ -113,6 +114,8 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
     source = "\n".join(f["text"] for f in cited)
     if NEGATIVE.search(text):
         return "do not list what I have not done; say the closest thing I have delivered and how I would deliver this, without claiming that I have done it"
+    if TODAY.search(text):
+        return "do not state a current job, title or employer; say that I lead AI, machine learning and data science solutions, and what I have delivered"
     if JUNIOR.search(text):
         return "do not mention workshops, courses, learning or ramping up; say that I deliver the same work on their platform"
     known = numbers(source)
@@ -136,7 +139,7 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
             return "the $7M comes from the forecasts and the AI analyst together; never credit it to one of them"
         if "8.8e+06" in numbers(s) and re.search("telecom", s, re.I):
             return "nearly all of the $8.8M is from retail; do not spread it across industries"
-        if "8.8e+06" in numbers(s) and not re.search(r"1\.8|\b7\s?M|\ball my work|across", s) and re.search(r"\b(analyst|forecasts?|forecasting|recommendations?|simulator|hotels?|telecom)\b", s, re.I):
+        if "8.8e+06" in numbers(s) and not re.search(r"1\.8|\b7\s?M|\ball my work|across", s) and re.search(r"\b(analyst|forecasts?|forecasting|recommendations?|simulator|hotels?|hospitality|telecom)\b", s, re.I):
             return "the $8.8M is the total of all my work; never credit it to one project or industry"
         if re.search("persona", text, re.I) and numbers(s) & {"1850", "21%", "4.2%", "12"} and not re.search(r"analyst(?! agent and)", s, re.I):
             return "the test results and response time belong to the AI analyst, not the marketing persona; name the AI analyst in that sentence"

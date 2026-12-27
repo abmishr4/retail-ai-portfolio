@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Abhishek Mishra · AI, machine learning and data science</title>
-<meta name="description" content="I'm Abhishek. I build AI analysts, forecasts and recommendation systems. Ask my live AI about my work and how it fits yours.">
+<meta name="description" content="I'm Abhishek. I lead and build AI and ML solutions that help businesses automate analysis, predict demand and make better decisions.">
 <meta property="og:title" content="Abhishek Mishra · AI, machine learning and data science">
 <meta property="og:description" content="Ask my live AI about my work and how it fits yours.">
 <meta property="og:type" content="website">
@@ -33,7 +33,7 @@
   .rest .view { filter: none; will-change: auto; } .view { will-change: transform, opacity; } .view[inert] { pointer-events: none; }
 
   .me { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin-bottom: 24px; flex: none; }
-  h1 { font-size: clamp(2.1rem, 4.1vw, 3.5rem); font-weight: 600; line-height: 1.08; letter-spacing: -.045em; margin: 0 0 20px; max-width: 19ch; text-wrap: balance; } h1 span { color: var(--accent); }
+  h1 { font-size: clamp(1.7rem, 3.1vw, 2.6rem); font-weight: 600; line-height: 1.16; letter-spacing: -.04em; margin: 0 0 20px; max-width: 32ch; text-wrap: balance; } h1 span { color: var(--accent); }
   .sub { font-size: 1.1rem; color: var(--text-2); margin: 0; max-width: 50ch; text-wrap: balance; } .sub b { color: var(--text); font-weight: 600; }
   .proof { display: flex; margin: 30px 0 0; } .proof div { flex: 1; max-width: 236px; display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 28px; } .proof div + div { border-left: 1px solid var(--line); }
   .proof dd { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .proof dt { font-size: .84rem; color: var(--text-2); text-wrap: balance; }
@@ -70,6 +70,7 @@
     .sub { font-size: 1rem; } .proof div { padding: 0 14px; } .proof dd { font-size: 1.12rem; } .proof dt { font-size: .78rem; line-height: 1.35; }
     .col { padding: 0 16px; } #cards { gap: 10px; } #cards button { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; font-size: .93rem; } .dock { padding-bottom: 10px; } .fine { font-size: .72rem; }
   }
+  @media (max-width: 720px) and (max-height: 700px) { .home { padding-inline: 16px; } h1 { font-size: 1.45rem; margin-bottom: 10px; } .sub { font-size: .93rem; } .proof { margin-top: 16px; } }
   @media (prefers-reduced-motion: reduce) { .view, .dock, #cards button { transform: none; filter: none; } .hint { transform: translate(-50%, 0); } .hint .ic { animation: none; } .w { opacity: 1; animation: none; } }
 </style>
 </head>
@@ -82,10 +83,10 @@
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6.500 13.500 12 19l5.500-5.500"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-value" viewBox="0 0 24 24"><path d="M3.500 17 9.500 11l4 4 7-8M15.500 7h5v5"/></symbol>
+  <symbol id="i-built" viewBox="0 0 24 24"><path d="M3.500 17 9.500 11l4 4 7-8M15.500 7h5v5"/></symbol>
   <symbol id="i-industry" viewBox="0 0 24 24"><path d="M4 8h14M14.500 4.500 18 8l-3.500 3.500M20 16H6M9.500 12.500 6 16l3.500 3.500"/></symbol>
   <symbol id="i-job" viewBox="0 0 24 24"><path d="M6 3.500h8l4 4v13H6zM14 3.500v4h4M9 12h6M9 15.500h6"/></symbol>
-  <symbol id="i-numbers" viewBox="0 0 24 24"><path d="M12 3.500 19 6v5.500c0 4.200-2.800 7.300-7 9-4.200-1.700-7-4.800-7-9V6zM9 12l2.200 2.200L15.200 10"/></symbol>
+  <symbol id="i-stack" viewBox="0 0 24 24"><path d="M8.500 7.500 4 12l4.500 4.500M15.500 7.500 20 12l-4.500 4.500M13.200 5.500l-2.400 13"/></symbol>
 </defs></svg>
 <div class="shell" id="shell" style="--nav:0">
   <nav class="rail" aria-label="Page"><i></i><i></i>
@@ -98,8 +99,8 @@
   <main id="stage" tabindex="-1"><div class="track"><div class="pin" id="pin">
     <div class="view home" id="home">
       <img class="me" src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="72" height="72">
-      <h1>I'm Abhishek. <span>I build AI analysts, forecasts and recommendation systems.</span></h1>
-      <p class="sub"><b>$8.8M</b> in business value: about $1.8M measured, about $7M modeled.<br>I have worked in retail, hotels and telecom.</p>
+      <h1>I'm Abhishek. <span>I lead and build AI and ML solutions that help businesses automate analysis, predict demand and make better decisions.</span></h1>
+      <p class="sub"><b>$8.8M</b> in business value: about $1.8M measured, about $7M modeled.<br>I have worked in retail, hospitality and telecom.</p>
       <dl class="proof">
         <div><dt>for answers that took 2 to 3 days</dt><dd>&lt;12 sec</dd></div>
         <div><dt>items per order, A/B tested</dt><dd>+5%</dd></div>
@@ -110,14 +111,14 @@
     </div>
     <div class="view chat" id="chat" role="region" aria-label="Ask Abhishek" inert>
       <div class="room" id="room">
-        <div class="col" id="hello"><h2 id="title">What would you like to know?</h2><div id="cards"></div><button id="back" hidden>Back</button></div>
+        <div class="col" id="hello"><h2 id="title">Let's talk about your project.</h2><div id="cards"></div><button id="back" hidden>Back</button></div>
         <div class="col" id="thread" aria-live="polite"></div>
       </div>
       <div class="col dock">
-        <form id="form"><textarea id="box" rows="1" aria-label="Your question or job post" placeholder="Ask, or paste a job post"></textarea>
+        <form id="form"><textarea id="box" rows="1" aria-label="Your question or job description" placeholder="Ask a question or paste a job post"></textarea>
           <button class="send" id="send" aria-label="Ask" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button></form>
         <p class="fine" id="long" role="status" hidden></p>
-        <p class="fine" id="note"><span id="state">Live AI</span>, speaking for me. It can make mistakes. Questions go to Google, so leave out anything private.</p>
+        <p class="fine" id="note"><span id="state">Live AI</span> representing my professional experience. It can make mistakes. Questions go to Google, so leave out anything private.</p>
       </div>
     </div>
   </div></div></main>
@@ -168,7 +169,7 @@ function cards(list, title, back) {
   $("title").textContent = title; $("back").hidden = !back;
   $("cards").innerHTML = list.map(([text, attr, icon], i) => `<button type="button" style="--i:${i}" ${attr}>${icon ? `<svg class="ic"><use href="#i-${icon}"/></svg>` : ""}${esc(text)}</button>`).join("");
 }
-const opening = () => cards(items.map((q) => [q.text, `data-id="${esc(q.id)}"`, q.id]), "What would you like to know?");
+const opening = () => cards(items.map((q) => [q.text, `data-id="${esc(q.id)}"`, q.id]), "Let's talk about your project.");
 const fields = () => cards([...FIELDS.map(([n], i) => [n, `data-field="${i}"`]), ["Another industry", 'data-field="other"']], "Which industry are you in?", true);
 UI.api("/api/me/start").then((d) => {
   items = d.items; $("state").textContent = d.live ? "Live AI" : "Saved answers";
@@ -189,7 +190,7 @@ function size() { box.style.height = "40px"; const tall = box.value ? box.scroll
 box.addEventListener("input", size);
 box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
 $("form").addEventListener("submit", (e) => { e.preventDefault(); const q = box.value.trim(); if (q && q.length <= 6000 && !busy) { box.value = ""; size(); ask(q); } });
-$("again").addEventListener("click", () => { if (busy) return; turns = []; asked = []; $("thread").innerHTML = ""; $("hello").hidden = false; $("again").hidden = true; opening(); prefill("", "Ask, or paste a job post"); go(true); });
+$("again").addEventListener("click", () => { if (busy) return; turns = []; asked = []; $("thread").innerHTML = ""; $("hello").hidden = false; $("again").hidden = true; opening(); prefill("", "Ask a question or paste a job post"); go(true); });
 
 /* ---- answers ---- */
 function words(text) {   // escaped first, then **bold** and "- " bullets; each word fades in

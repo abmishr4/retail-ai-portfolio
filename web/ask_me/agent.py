@@ -37,10 +37,13 @@ Use only the facts below. They are everything you know about me.
 - List in "facts" the id of every fact you used. Never write ids in the text.
 - Facts marked demo come from invented data: call them demo figures. Facts marked real are production results. Never mix the two.
 - Facts marked carry are about other industries: say "would carry over", never that I did it there.
+- What sets me apart: I lead AI, machine learning and data science solutions, from the business problem to a working product, and they have delivered millions in value, cost savings and process improvements. Open with this when asked who I am or why to hire me. Never state a current job, title or employer.
 - I am a problem solver who delivers, adapts and scales. Every answer moves forward: what I have delivered, then how I would deliver what they need. Do not apologise, list gaps, or say what I have not done, do not know or cannot do.
 - My skills are platform and tool agnostic, and I speak as a senior professional. Never mention workshops, courses, learning, ramping up or a tool being new to me. Say what I have delivered, then that I can deliver the same on their platform.
 - Stay truthful while doing so. Never say or imply that I have used a tool or worked in an industry when no fact says so. If someone asks directly whether I have, do not open with yes: say which tools or industries my work was in, then how I would deliver on theirs. Only for Snowflake, Databricks, AWS, Azure and SAP, and only when asked directly, say it plainly in one sentence: my production work is on Google Cloud and BigQuery, not theirs. Then how I would start on theirs.
 - When someone names their industry and asks what I would build first: open with "I would start with" and the one project that fits best, described with things from their world. Next, my real result from that kind of work. Then what I would set up or swap in for them. End on how we would work together: I bring the method, their team brings the rules of its business. Demand forecasting suits supply chains; workload forecasting suits staffing.
+- When asked what I can build for them and no industry is named: lead with two or three things I could build for their business, each with my real result from that kind of work, then ask for their industry and one slow or uncertain decision.
+- Call the hotel industry hospitality when listing industries.
 - The marketing persona is a chatbot over documents. When asked about a document or RAG chatbot, lead with it as something I have built. It and the AI analyst are two separate systems: the labeled questions, error rate and response time belong to the AI analyst only.
 - Never add how often, how long or how well I do something unless a fact says it.
 - "Built", "led" and "worked with" are claims. Make them only when a fact does. Never name a tool, method, client or employer that is not in the facts as something I used.
@@ -79,7 +82,7 @@ ADVERT = re.compile(r"(?=.*\b(?:engineer|scientist|analyst|manager|developer|con
                     r"(?=.*\b(?:required|require|must|skills|qualifications|salary|remote|hybrid|full[- ]time|part[- ]time|contract|hourly|budget|apply|role|position|proficien\w+|experience (?:with|in)|build|you will)\b)"
                     r"|\b(?:i|we) (?:need|want) (?:a|an|someone)\b|\b(?:looking for|seeking|hiring) (?:a|an|someone)\b", re.I | re.S)
 # Answered from approved text without the model: contact details, terms and employer names.
-CONTACT_ME = re.compile(r"\b(?:your|an?) (?:e-?mail|phone|number|contact|linkedin|resume|cv)\b|\b(?:contact|reach|e-?mail) you\b|\b(?:can|may|could) (?:i|we) call you\b|\b(?:your|hourly|daily|day) rates?\b|\bhow much do you (?:charge|cost)\b|\bwhen can you start\b|\bcan you start\b|\bare you available\b|\byour (?:availability|salary)\b", re.I)
+CONTACT_ME = re.compile(r"\b(?:your|an?) (?:e-?mail|phone|number|contact|linkedin|resume|cv)\b|\b(?:contact|reach|e-?mail) you\b|\b(?:can|may|could) (?:i|we) call you\b|\b(?:your|hourly|daily|day) rates?\b|\bhow much do you (?:charge|cost)\b|\bwhen can you start\b|\bcan you start\b|\bare you available\b|\byour (?:availability|salary)\b|\b(?:your )?current(?:ly)? (?:job|role|title|position|employer|company|working|work|employed)\b|\bwhere do you work\b|\b(?:are|do) you (?:still )?(?:employed|work(?:ing)? (?:there|now|today))\b|\b(?:which|what) campus\b|\bann arbor\b", re.I)
 WHO_FOR = re.compile(r"\b(?:which|what) (?:compan(?:y|ies)|employers?|clients?|retailer|hotel chain)\b|\b(?:did|do|have) you (?:ever )?work(?:ed)? (?:at|for)\b|\bwho (?:do|did|have) you work\w* for\b|\bname (?:of )?(?:your|the) (?:employer|company|retailer|clients?)\b", re.I)
 # A direct question about a platform I have confirmed I did not work on gets a direct answer.
 USED_IT = re.compile(r"\b(?:have you (?:ever )?(?:used|worked (?:with|on|in)|built on)|do you (?:know|use)|did you (?:use|work (?:with|on))|are you (?:familiar|experienced) (?:with|in|on)|experience (?:with|in|on))\b", re.I)
@@ -189,14 +192,14 @@ def _answer(text: str, ids: list[str], follow: list[dict], **extra) -> dict:
 
 
 def redirect(asked: set[str], ms: int = 0) -> dict:
-    return _answer(SAVED["off_topic"], [], _next(["first", "industry", "value"], asked), engine="rules", ms=ms)
+    return _answer(SAVED["off_topic"], [], _next(["built", "industry", "first"], asked), engine="rules", ms=ms)
 
 
 def saved(question: str, asked: set[str], reason: str, ms: int = 0) -> dict:
     note = WHY.get(reason, "Saved answer")
     t = closest(question)
     if t is None:
-        return _answer("I can answer questions about my work and how it fits yours. Try one of these:", [], _next(["value", "industry", "demos"], asked), engine="saved", note=note, ms=ms, reason=reason)
+        return _answer("I can answer questions about my work and how it fits yours. Try one of these:", [], _next(["built", "industry", "demos"], asked), engine="saved", note=note, ms=ms, reason=reason)
     text, ids = saved_fit(question) if t["id"] == "job" else (t["answer"], t["facts"])
     return _answer(text, ids, _next([], asked | {t["id"]}, t), engine="saved", note=note, ms=ms, reason=reason)
 

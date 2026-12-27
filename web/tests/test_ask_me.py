@@ -106,7 +106,7 @@ def test_every_prompt_answers_without_the_model(topic):
     ("I built forecasts for Acme Retail.", ["R9"]),
     ("I have 10 yrs of forecasting experience.", ["R9"]),
     ("I have 10-year experience in forecasting.", ["R9"]),
-    ("My work brought $8.8M in measured and modeled business value across retail, hotels and telecom.", ["R1"]),
+    ("My work brought $8.8M in measured and modeled business value across retail, hospitality and telecom.", ["R1"]),
     ("I have attended workshops on Snowflake.", ["T13"]),
     ("I would ramp up on Databricks.", ["T13"]),
     ("I studied SAP ERP in my master's.", ["N2"]),
@@ -158,7 +158,7 @@ def test_one_correction_then_a_saved_answer(monkeypatch):
 @pytest.mark.parametrize("failure", [llm.Unavailable("daily_spend"), llm.Unavailable("error:Timeout"), RuntimeError("secret words")])
 def test_a_failed_call_gives_a_saved_answer(monkeypatch, failure, caplog):
     model(monkeypatch, failure)
-    assert ask("What do you build with?")[-1]["engine"] == "saved"
+    assert ask("What tools and platforms have you worked with?")[-1]["engine"] == "saved"
     assert "secret words" not in caplog.text
 
 
@@ -250,6 +250,18 @@ def test_unused_platforms_are_named_only_when_asked(monkeypatch, question, kept)
     assert last["engine"] == "gemini" and last["text"].endswith("BigQuery, not Databricks, AWS or SAP. The SQL carries over." if kept else "BigQuery. The SQL carries over.")
 
 
+@pytest.mark.parametrize("text", ["Today I am a Senior Data Scientist at a large US omnichannel retailer.", "I'm a data scientist.", "I currently work at a large retailer.", "I work for a large US retailer."])
+def test_no_current_job_is_claimed(text):
+    assert problem(text, pick("A1", "A3"), ALL)
+    assert problem("I lead AI, machine learning and data science solutions.", pick("A1"), ALL) is None
+
+
+@pytest.mark.parametrize("question", ["Where do you work now?", "What is your current role?", "Are you currently employed?", "Was that the Ann Arbor campus?"])
+def test_current_role_questions_go_to_a_person(monkeypatch, question):
+    sent = model(monkeypatch)
+    assert ask(question)[-1]["text"] == agent.TOPICS["contact"]["answer"] and not sent
+
+
 def test_job_dates_are_not_in_the_facts():
     import re
     assert set(re.findall(r"\b20[12]\d\b", " ".join(f["text"] for f in ALL))) == {"2015"}
@@ -287,7 +299,7 @@ def test_document_questions_reach_the_marketing_persona():
 
 def test_opening_questions():
     items = client.get("/api/me/start").json()["items"]
-    assert [i["id"] for i in items] == ["value", "industry", "job", "numbers"]
+    assert [i["id"] for i in items] == ["built", "industry", "job", "stack"]
 
 
 def test_pages_carry_the_approved_industry_text():

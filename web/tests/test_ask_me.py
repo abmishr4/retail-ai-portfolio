@@ -250,6 +250,18 @@ def test_unused_platforms_are_named_only_when_asked(monkeypatch, question, kept)
     assert last["engine"] == "gemini" and last["text"].endswith("BigQuery, not Databricks, AWS or SAP. The SQL carries over." if kept else "BigQuery. The SQL carries over.")
 
 
+@pytest.mark.parametrize("text", ["Today I am a Senior Data Scientist at a large US omnichannel retailer.", "I'm a data scientist.", "I currently work at a large retailer.", "I work for a large US retailer."])
+def test_no_current_job_is_claimed(text):
+    assert problem(text, pick("A1", "A3"), ALL)
+    assert problem("I lead AI, machine learning and data science solutions.", pick("A1"), ALL) is None
+
+
+@pytest.mark.parametrize("question", ["Where do you work now?", "What is your current role?", "Are you currently employed?", "Was that the Ann Arbor campus?"])
+def test_current_role_questions_go_to_a_person(monkeypatch, question):
+    sent = model(monkeypatch)
+    assert ask(question)[-1]["text"] == agent.TOPICS["contact"]["answer"] and not sent
+
+
 def test_job_dates_are_not_in_the_facts():
     import re
     assert set(re.findall(r"\b20[12]\d\b", " ".join(f["text"] for f in ALL))) == {"2015"}

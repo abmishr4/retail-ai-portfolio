@@ -74,10 +74,14 @@
 </style>
 </head>
 <body>
-<div id="suite-nav" data-active="next-purchase"></div>
+<div id="suite-nav" data-active="next-purchase"><!--contact:nav--></div>
 <main class="wrap">
   <section>
-    <h1 class="big" id="headline">Checking repeat sales…</h1>
+    <p class="kicker">Next Purchase · Working demo</p>
+<h1 class="big" id="headline">Checking repeat sales…</h1>
+<div class="ctx"><p><b>What it is:</b> I built personalized recommendations that suggest what each customer might need next. This is a public rebuild on fictional data.</p>
+<p><b>Professional work:</b> Repeat purchases, upgrades, complementary products and new product discovery.</p>
+<p><b>Beyond retail:</b> Subscription renewals, scheduled maintenance, repeat orders and customer retention.</p></div>
     <p class="lede" id="lede"></p>
     <div class="money">
       <div class="fall" id="fall"><div class="skeleton" style="height:200px"></div></div>
@@ -117,7 +121,8 @@
   </section>
 <section class="carry" id="industries"><h2>How it translates to other industries</h2>
 <div><p>It predicts when each customer is due and what to offer.</p><p><b>It would carry over to reorders, maintenance timing, renewals and churn.</b></p><p>What changes: the event cycle and consent rules.</p></div>
-<p><a href="/#industry">Ask how it fits your industry</a></p></section>
+<p><a href="/#industry">Ask how it fits your industry</a></p>
+<!--contact:close--></section>
 </main>
 <script src="/static/js/ui.js?v=4"></script>
 <script>
@@ -142,7 +147,7 @@ async function money() {
   $("lede").textContent = "That is one year at an invented retailer, where members stopped rebuying items they used to buy on a rhythm. Next Purchase spots who is due, picks the product and says when to ask.";
   $("method").textContent = rule;
   $("classes").innerHTML = UI.table([{ key: "class_name", label: "Where it is missing" }, { key: "events", label: "Repeats", num: true, fmt: UI.fmt.count }, { key: "value", label: "Value", num: true, fmt: money0 }], demo.by_class.slice(0, 6));
-  $("headline").innerHTML = `<b class="num">${money0(atStake)}</b> of repeat sales went missing.`;
+  $("headline").innerHTML = `<b class="num">${money0(atStake)}</b> in missed repeat sales.`;
   let left = due;
   const rows = [["Repeat purchases due", due, 0, ""], ...steps.map(([label, v]) => [label, v, left -= v, "−"]), ["Missing", atStake, 0, "", "win"]];
   $("fall").innerHTML = rows.map(([label, v, start, sign, cls], i) => {

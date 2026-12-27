@@ -43,7 +43,7 @@ def summarize(weekly):
         weeks=8,
         risk=risk,
         highlight=amount if risk else "Stock covers",
-        headline="of sales could run out of stock." if risk else "eight weeks of forecast demand.",
+        headline="in sales at risk from stock shortages." if risk else "eight weeks of forecast demand.",
         weekly_risk=sum(r["weekly_risk"] for r in rows),
         count=sum(r["week_end"] is not None for r in rows),
         classes=rows,

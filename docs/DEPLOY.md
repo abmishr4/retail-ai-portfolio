@@ -47,6 +47,35 @@ Vertex AI needs a paid billing account in a supported region. If Google refuses 
 
 The limits live in memory, so they start again when the service restarts, and calls already running can take the day slightly over. Set a spend cap on **Vertex AI** in Billing as the real ceiling.
 
+## Two addresses, one image: with and without contact details
+Upwork does not allow contact details to be shared before a contract, so the same image runs as two services. `web/site_mode.py` decides what each one shows.
+
+| Setting | Main site | Upwork site |
+|---|---|---|
+| `PORTFOLIO_MODE` | `personal` | `upwork` |
+| `PORTFOLIO_EMAIL` | your email | leave out |
+| `PORTFOLIO_LINKEDIN` | `https://www.linkedin.com/in/NAME` | leave out |
+
+`PLACES` in that file lists every spot that changes: the top bar, the home page on phones, the photo on the work page and the end of each project. The chat follows the same setting.
+
+A missing or unknown mode shows no contact details. The addresses are never in the code or the image. `upwork` also asks search engines not to list the site.
+
+Create the Upwork service from the image the main one already runs, so nothing is built twice:
+```
+gcloud run services describe retail-ai-portfolio --region us-central1 --format "value(spec.template.spec.containers[0].image)"
+gcloud run deploy retail-ai-portfolio-work --image IMAGE --region us-central1 --memory 2Gi --cpu 1 --min-instances 0 --max 1 --max-instances 1 --concurrency 20 --timeout 60 --no-cpu-boost --allow-unauthenticated --service-account portfolio-site@PROJECT_ID.iam.gserviceaccount.com --set-env-vars PORTFOLIO_MODE=upwork,GOOGLE_CLOUD_PROJECT=PROJECT_ID,LLM_DAILY_USD=0.07
+gcloud beta run domain-mappings create --service retail-ai-portfolio-work --domain work.YOURDOMAIN --region us-central1
+```
+At the domain's DNS, add the record that the last command prints, usually a `CNAME` from `work` to `ghs.googlehosted.com.` The certificate can take from minutes to a day.
+
+Check the Upwork address, and move every link on Upwork to it. Only then turn contact details on at the main address:
+```
+gcloud run services update retail-ai-portfolio --region us-central1 --update-env-vars PORTFOLIO_MODE=personal,PORTFOLIO_EMAIL=EMAIL,PORTFOLIO_LINKEDIN=LINKEDIN_URL,LLM_DAILY_USD=0.08
+```
+Each service counts its own Gemini spend, so the two daily limits above add up to the usual $0.15. After a new release, deploy the new image to both.
+
+To turn contact details off again: `--update-env-vars PORTFOLIO_MODE=upwork`, or `--remove-env-vars PORTFOLIO_MODE` to keep the site in search results.
+
 ## What protects it
 `web/app/guard.py` limits each visitor to 12 questions, 180 API calls and 900 requests a minute, refuses bodies over 16 KB, and sets the browser security headers. Visitors can only read: there is no sign-in, upload or admin route. This slows abuse from a few addresses. It doesn't stop a large distributed attack, which would reach the spend cap and pause the site.
 

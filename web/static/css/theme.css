@@ -182,6 +182,13 @@ table.data tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft)
 @keyframes shimmer { to { background-position: -200% 0; } }
 .fade-in { animation: fade .35s ease both; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* contact links; which site shows them is decided in web/site_mode.py */
+.reach { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 0; } .reach.stack { flex-direction: column; align-items: stretch; margin: 0; }
+.reach-ic { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.reach-nav { color: var(--accent); } .reach .plain { display: inline-flex; align-items: center; gap: 7px; font-size: .9rem; padding: 4px 6px; }
+.reach.phone { display: none; } @media (max-width: 720px) { .reach-nav { display: none; } .reach.phone { display: flex; } }
+.kicker { margin: 0 0 14px; font-size: .78rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text-3); }
+.ctx { margin: 20px 0 0; max-width: 76ch; } .ctx p { margin: 0 0 5px; font-size: .95rem; line-height: 1.5; color: var(--text-2); } .ctx b { font-weight: 600; color: var(--text); }
 .carry div { max-width: 74ch; margin: 14px 0 18px; } .carry p { margin: 0 0 .5em; color: var(--text-2); } .carry p b { font-weight: 500; color: var(--text); }
 footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--text-3); font-size: .85rem; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

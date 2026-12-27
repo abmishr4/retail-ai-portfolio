@@ -23,6 +23,14 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 LINKEDIN = re.compile(r"https://(?:www\.)?linkedin\.com/in/[\w-]+/?")
 
 
+# Emails and profile links, whoever they belong to. They are kept from the model and out of redirects.
+PRIVATE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:https?://)?(?:\w+\.)?linkedin\.com/\S+", re.I)
+
+
+def masked(text: str) -> str:
+    return PRIVATE.sub("[removed]", text)
+
+
 def mode() -> str:
     return "personal" if os.getenv("PORTFOLIO_MODE", "").strip().lower() == "personal" else "upwork"
 

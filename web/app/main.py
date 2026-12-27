@@ -6,12 +6,13 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import unquote
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from site_mode import Pages, page, unlisted
+from site_mode import Pages, masked, page, unlisted
 from starlette.datastructures import MutableHeaders
 
 from ask_me.api import router as ask_me
@@ -48,9 +49,12 @@ class FreshFiles:
     async def __call__(self, scope, receive, send):
         async def tagged(message):
             if message["type"] == "http.response.start":
-                MutableHeaders(scope=message).setdefault("Cache-Control", "max-age=86400" if scope["path"].endswith(".webp") else "no-cache")
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("Cache-Control", "max-age=86400" if scope["path"].endswith(".webp") else "no-cache")
+                if (to := unquote(headers.get("location", ""))) != masked(to):   # /work?email=... goes to /work/ without repeating it
+                    headers["location"] = headers["location"].partition("?")[0]
                 if unlisted():
-                    MutableHeaders(scope=message)["X-Robots-Tag"] = "noindex"
+                    headers["X-Robots-Tag"] = "noindex"
             await send(message)
         await self.app(scope, receive, tagged if scope["type"] == "http" else send)
 

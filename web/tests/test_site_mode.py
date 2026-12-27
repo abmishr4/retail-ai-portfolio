@@ -2,13 +2,14 @@
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import unquote
 
 import pytest
 import site_mode
 from fastapi.testclient import TestClient
 
 from app.main import app
-from ask_me import agent
 from retail_core import llm
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -92,8 +93,48 @@ def test_the_personal_site_shows_them(personal):
         assert EMAIL in reply["text"] and [c["href"] for c in reply["reach"]] == [f"mailto:{EMAIL}", LINKEDIN], question
 
 
-def test_the_model_is_never_given_them(personal):
-    assert not LEAK.search(agent.system_prompt().encode())
+def test_the_model_is_never_given_them(personal, monkeypatch):
+    """Not from the settings, the question, or an earlier turn that a visitor's browser sends back."""
+    sent = []
+
+    def chat(contents, system, **_):
+        sent.append(system + "".join(p.text for c in contents for p in c.parts))
+        return SimpleNamespace(text=json.dumps({"kind": "answer", "facts": ["R9"], "text": "My forecasts reached 93% median weekly accuracy across 10+ product categories.", "next": []})), 0.001
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", chat)
+    monkeypatch.setattr(llm, "BUDGET", llm._Budget(per_ip_per_day=1000))
+    turn = {"question": f"Is it {EMAIL}?", "answer": f"Email me at {EMAIL} or {LINKEDIN}"}
+    r = client.post("/api/me/ask", json={"question": f"Could my forecasting brief go to {EMAIL}?", "history": [turn]})
+    assert r.status_code == 200 and len(sent) == 1 and "[removed]" in sent[0]
+    assert not LEAK.search(sent[0].encode())
+
+
+@pytest.mark.parametrize("text", ["We have 1,200,000 orders, 300+ stores and $8.8M in 2025-2026.", "Budget 5000 to 10000, 40 hours, SKU 12345, 2026-11-28."])
+def test_masking_leaves_ordinary_numbers_alone(text):
+    assert site_mode.masked(text) == text
+
+
+@pytest.mark.parametrize("path", ["/work", "/about-data", "/api/me/start/", *(f"/{s}" for s in SLUGS)])
+def test_redirects_do_not_repeat_the_visitors_input(path):
+    for query in (f"email={EMAIL}", f"email={EMAIL.replace('@', '%40')}", f"q={LINKEDIN}"):
+        r = client.get(f"{path}?{query}", follow_redirects=False)
+        assert r.status_code == 307 and not LEAK.search(unquote(str(r.headers)).encode())
+    assert client.get(r.headers["location"]).status_code == 200
+
+
+def test_shared_links_survive_a_missing_slash():
+    r = client.get("/category-search?q=red+dress", follow_redirects=False)
+    assert r.headers["location"].endswith("/category-search/?q=red+dress")
+
+
+def test_the_data_feeds_have_no_contact_details(monkeypatch):
+    monkeypatch.setenv("PORTFOLIO_MODE", "upwork")
+    monkeypatch.setenv("PORTFOLIO_EMAIL", EMAIL)
+    feeds = [p for p, ways in app.openapi()["paths"].items() if "get" in ways and p.startswith("/api/") and "{" not in p]
+    assert {p.split("/")[2] for p in feeds} >= set(SLUGS)
+    for path in feeds:
+        r = client.get(path)   # some need a parameter and answer 422, which is checked too
+        assert r.status_code in (200, 404, 422) and not LEAK.search(r.content), path
 
 
 @pytest.mark.parametrize("email, linkedin", [("", ""), ('"><script>', "javascript:alert(1)"), ("nobody", "https://evil.example/in/x")])

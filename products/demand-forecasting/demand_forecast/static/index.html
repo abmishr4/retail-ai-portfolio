@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demand Forecast · Abhishek Mishra</title>
 <meta name="description" content="See which categories could run out over eight weeks at a synthetic retailer and compare division sales forecasts."><link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=3">
+<link rel="stylesheet" href="/static/css/theme.css?v=4">
 <style>
   section { padding: 56px 0; border-top: 1px solid var(--border); }
   section:first-child { border: 0; padding-top: 52px; }
@@ -76,8 +76,12 @@ main label{display:block;margin-top:20px}
 <p>Recent category shares adjust for last year's seasonality. Coverage beyond eight weeks uses average forecast demand. Stock is pooled across locations. We use recent sales per unit and spread demand evenly within each week.</p>
 <p id="sensitivity"></p><h3>What drives XGBoost</h3><div class="chart" id="bars"></div>
 <h3>Category outlook for the synthetic retailer</h3><div id="classes"></div></details></section>
+<section class="carry" id="industries"><h2>How it translates to other industries</h2>
+<div><h3>Demand Forecast</h3><p>Daily forecasts by group, with drivers and a planning report.</p><p><b>It would carry over to spare parts, manufacturing output, energy load and hotel occupancy.</b></p><p>What changes: the demand drivers, the calendar and lead times.</p></div>
+<div><h3>Discount Simulator (inside Demand Forecast)</h3><p>It shows what a price change does to volume and margin with the stock available.</p><p><b>It would carry over to hotel rates, subscription pricing and B2B quotes.</b></p><p>What changes: price limits, contracts and competitor reactions.</p></div>
+<p><a href="/#industry">Ask how it fits your industry</a></p></section>
 <p class="small faint" style="margin-top:26px">Synthetic data. The retailer is invented.</p><p id="error" role="alert"></p></main>
-<script src="/static/js/ui.js?v=3"></script>
+<script src="/static/js/ui.js?v=4"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/demand-forecast/'+p)

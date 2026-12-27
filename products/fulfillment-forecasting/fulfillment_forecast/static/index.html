@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fulfillment Forecast · Abhishek Mishra</title>
 <meta name="description" content="Plan store packing hours for a synthetic retailer with daily workload forecasts and store rankings."><link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=3">
+<link rel="stylesheet" href="/static/css/theme.css?v=4">
 <style>
   section { padding: 56px 0; border-top: 1px solid var(--border); }
   section:first-child { border: 0; padding-top: 52px; }
@@ -55,8 +55,11 @@ main label{display:block;margin-top:20px}
 <p>Shipment models use sales forecasts and past shipping patterns. Store estimates add up to regional forecasts. Stores under a year old use a regional profile adjusted for size and age.</p>
 <p id="new"></p>
 <p>Recent workload stands in for staff availability. Check schedules and travel distances before moving staff.</p></details></section>
+<section class="carry" id="industries"><h2>How it translates to other industries</h2>
+<div><p>It forecasts units of work by site and week so staffing can be planned.</p><p><b>It would carry over to warehouse labour, call centres and clinic staffing.</b></p><p>What changes: the unit of work and the shift rules.</p></div>
+<p><a href="/#industry">Ask how it fits your industry</a></p></section>
 <p class="small faint" style="margin-top:26px">Synthetic data. The retailer is invented, and smaller than a real chain, so its hours are too.</p><p id="error" role="alert"></p></main>
-<script src="/static/js/ui.js?v=3"></script>
+<script src="/static/js/ui.js?v=4"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/fulfillment-forecast/'+p)

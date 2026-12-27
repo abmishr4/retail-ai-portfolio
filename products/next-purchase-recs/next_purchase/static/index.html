@@ -6,7 +6,7 @@
 <title>Next Purchase · Abhishek Mishra</title>
 <meta name="description" content="Finds the repeat purchases a retailer is losing, estimates their value and picks the next best product for each member.">
 <link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=3">
+<link rel="stylesheet" href="/static/css/theme.css?v=4">
 <style>
   section { padding: 56px 0; border-top: 1px solid var(--border); }
   section:first-child { border: 0; padding-top: 52px; }
@@ -115,8 +115,11 @@
       <div><p class="muted" id="rules-text"></p><div class="duel" id="rules"></div></div>
     </div>
   </section>
+<section class="carry" id="industries"><h2>How it translates to other industries</h2>
+<div><p>It predicts when each customer is due and what to offer.</p><p><b>It would carry over to reorders, maintenance timing, renewals and churn.</b></p><p>What changes: the event cycle and consent rules.</p></div>
+<p><a href="/#industry">Ask how it fits your industry</a></p></section>
 </main>
-<script src="/static/js/ui.js?v=3"></script>
+<script src="/static/js/ui.js?v=4"></script>
 <script>
 UI.init();
 const API = "/api/next-purchase", $ = (id) => document.getElementById(id), esc = UI.esc;

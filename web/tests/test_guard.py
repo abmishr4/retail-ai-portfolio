@@ -25,7 +25,7 @@ def site(**kw):
 def test_visitors_can_read_but_not_change_anything():
     spec = client.get("/openapi.json").json()["paths"]
     writes = [(path, m) for path, ops in spec.items() for m in ops if m != "get"]
-    assert writes == [("/api/analyst/ask", "post")]
+    assert writes == [("/api/analyst/ask", "post"), ("/api/me/ask", "post")]
 
 
 @pytest.mark.parametrize("kind, call", [("ask", lambda c: c.post("/api/analyst/ask")), ("api", lambda c: c.get("/api/x")), ("all", lambda c: c.get("/"))])
@@ -73,7 +73,7 @@ def test_questions_at_the_same_time_are_limited():
 
 def test_large_and_broken_bodies_are_refused_without_an_echo():
     big = client.post("/api/analyst/ask", content=b'{"question":"' + b"a" * 200_000 + b'"}')
-    chunked = client.post("/api/analyst/ask", content=(b"a" * 9000 for _ in range(3)))
+    chunked = client.post("/api/analyst/ask", content=(b"a" * 9000 for _ in range(7)))
     assert big.status_code == chunked.status_code == 413
     broken = client.post("/api/analyst/ask", content=b'{"question":"SECRET\\ud800"}', headers={"content-type": "application/json"})
     long = client.post("/api/analyst/ask", json={"question": "SECRET" * 100})

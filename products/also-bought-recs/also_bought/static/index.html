@@ -21,7 +21,7 @@ main header {padding-top:52px}
 h2 {font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.03em}
 main strong,main output {color:var(--accent)}
 main p,main small {color:var(--text-2)}
-main h1+p{margin-top:16px;font-size:1.08rem;max-width:54ch}.duel+p{margin-top:14px;font-size:.92rem}
+.lede{margin:16px 0 0;font-size:1.08rem;max-width:54ch}.duel+p{margin-top:14px;font-size:.92rem}
 #sock{padding:0 0 48px;max-width:70ch}#sock h2{font-size:1.3rem;letter-spacing:-.02em}
 main small {display:block;margin-top:4px;font-size:.88rem}
 .split {display:grid;grid-template-columns: 4fr 5fr;gap:6%;align-items:center}
@@ -65,7 +65,13 @@ main section,main header {padding:32px 0}
 <body>
 <div id="suite-nav" data-active="also-bought"></div>
 <main class="wrap">
-<header id="intro" class="split">Loading basket history…</header>
+<header id="intro" class="split"><div><p class="kicker">Also Bought · Working demo</p>
+<h1 class="big">What should customers buy together?</h1>
+<div class="ctx"><p><b>What it is:</b> I built a recommendation engine that finds products that go together and applies business rules. This is a public rebuild on fictional data.</p>
+<p><b>In production:</b> 5% more items per order in a live A/B test, replacing an outside vendor.</p>
+<p><b>Beyond retail:</b> Parts and accessories, banking, SaaS and complementary services.</p></div>
+<p class="lede">Pick a product to see what goes in the basket with it, and what the rules held back.</p></div>
+<div id="gap">Loading basket history…</div></header>
 <div id="browse"><div id="examples"></div>
 <input type="search" id="search" aria-label="Search products" maxlength="80" placeholder="Search by name, brand or model"></div>
 <div id="hits" aria-live="polite"></div>
@@ -76,7 +82,8 @@ main section,main header {padding:32px 0}
 <section id="results"></section>
 <section class="carry" id="industries"><h2>How it translates to other industries</h2>
 <div><p>It finds what goes together and applies business rules after scoring.</p><p><b>It would carry over to parts and accessories, and to cross-sell in banking or SaaS.</b></p><p>What changes: eligibility and compliance rules.</p></div>
-<p><a href="/#industry">Ask how it fits your industry</a></p></section>
+<p><a href="/#industry">Ask how it fits your industry</a></p>
+<p>Interested in applying this to your business? Message me where you found this site.</p></section>
 </main>
 <script src="/static/js/ui.js?v=4"></script>
 <script>
@@ -94,16 +101,14 @@ function bars(rows,format) {
 function overview(m) {
   const b=m.basket, h=m.holdout, old=m.previous;
   const rate=x=>pct(x,2);
-  const headline=b.difference>0
-    ? `Orders with a suggested extra averaged <strong>${e(money(b.difference))} more</strong>`
-    : `Suggested extras appeared in <strong>${e(pct(b.rate))}</strong> of product-order cases`;
+  const gap=b.difference>0
+    ? `Orders with a suggested extra averaged <strong>${e(money(b.difference))} more</strong>. That is a pattern in the sample data, not proof that the suggestion caused it.`
+    : `Suggested extras appeared in <strong>${e(pct(b.rate))}</strong> of product-order cases in the sample data.`;
   const winner=h.bestseller_baseline>h.hit_rate_at_n?'Bestsellers win.':
     h.bestseller_baseline===h.hit_rate_at_n?'The lists tie.':'Also Bought wins.';
-  $('intro').innerHTML=`<div><h1 class="big">${headline}</h1>
-    <p>Pick a product to see what goes in the basket with it, and what the rules held back.</p></div>
-    <div><p>Average order for the same product, across the catalog</p>
+  $('gap').innerHTML=`<p>Average order for the same product, across the catalog</p>
     ${bars([['With an extra',b.with_avg],['Without',b.without_avg]],money)}
-    <p>Sample data.</p></div>`;
+    <p>${gap}</p>`;
   $('results').innerHTML=`<h2>Does it beat a bestseller list?</h2><div class="split"><div>
     <p>On held-out orders, the model finds another item in ${e(rate(h.hit_rate_at_n))} of cases. A plain bestseller list finds one in ${e(rate(h.bestseller_baseline))}. <b>${winner}</b></p>
     ${bars([['Also Bought',h.hit_rate_at_n],['Bestsellers',h.bestseller_baseline]],rate)}
@@ -160,7 +165,7 @@ async function start(){
   try{shop(await api('recs/'+encodeURIComponent(id)))}
   catch{ $('product').textContent='Product unavailable. Choose an example above.'; }
 }
-start().catch(()=>{$('intro').textContent='Basket history unavailable.'});
+start().catch(()=>{$('gap').textContent='Basket history unavailable.'});
 </script>
 </body>
 </html>

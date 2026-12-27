@@ -313,5 +313,5 @@ def test_pages_carry_the_approved_industry_text():
 
 def test_home_and_work_pages_agree_with_the_facts():
     home, work = client.get("/").text, client.get("/work/").text
-    assert agent.DATA["headline"] in home and agent.DATA["headline"] in work and "about $1.8M measured, about $7M modeled" in home and "measured and modeled" in work
+    assert agent.DATA["headline"] in home and agent.DATA["headline"] in work and "measured and modeled business value from my work" in home and "measured and modeled" in work
     assert 'href="/work/"' in home

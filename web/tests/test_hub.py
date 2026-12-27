@@ -92,13 +92,26 @@ def test_the_site_does_not_link_to_the_code():
 
 def test_sample_data_disclosure():
     script = client.get("/static/js/ui.js").text
-    assert "Sample data as of November 28, 2026: the retailer, brands and shoppers are invented. The models and code are real." in script
+    assert "Rebuilt from my professional work using fictional data as of November 28, 2026. Working code and models, adaptable to other industries, data and platforms." in script
     assert 'href="/about-data/"' in script
     for path in ["/", "/work/", "/about-data/", *(f"/{p['slug']}/" for p in client.get("/api/products").json())]:
         page = client.get(path)
         assert page.status_code == 200
         assert 'id="suite-nav"' in page.text
         assert "£" not in page.text and "/real" not in page.text
+
+
+def test_every_product_page_explains_itself_on_arrival():
+    """Someone can land on a product page first. It must say what it is, without JavaScript, using approved results only."""
+    root = Path(__file__).resolve().parents[2]
+    facts = (root / "web/ask_me/facts.json").read_text(encoding="utf-8")
+    for p in client.get("/api/products").json():
+        html = client.get(f"/{p['slug']}/").text
+        context = html.split('<div class="ctx">')[1].split("</div>")[0]
+        assert "Working demo</p>" in html and html.index('class="ctx"') > html.index("<h1"), p["slug"]
+        assert all(t in context for t in ("What it is:", "public rebuild on fictional data", "Beyond retail:")), p["slug"]
+        for figure in re.findall(r"\$?\d[\d.]*(?:%|M\+|\+)?", context):
+            assert figure in facts, (p["slug"], figure)
 
 
 def test_site_carries_no_contact_details():

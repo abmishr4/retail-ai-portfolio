@@ -106,7 +106,7 @@ def test_every_prompt_answers_without_the_model(topic):
     ("I built forecasts for Acme Retail.", ["R9"]),
     ("I have 10 yrs of forecasting experience.", ["R9"]),
     ("I have 10-year experience in forecasting.", ["R9"]),
-    ("My work brought $8.8M in measured and modeled business value across retail, hotels and telecom.", ["R1"]),
+    ("My work brought $8.8M in measured and modeled business value across retail, hospitality and telecom.", ["R1"]),
     ("I have attended workshops on Snowflake.", ["T13"]),
     ("I would ramp up on Databricks.", ["T13"]),
     ("I studied SAP ERP in my master's.", ["N2"]),

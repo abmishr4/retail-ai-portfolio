@@ -139,7 +139,7 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
             return "the $7M comes from the forecasts and the AI analyst together; never credit it to one of them"
         if "8.8e+06" in numbers(s) and re.search("telecom", s, re.I):
             return "nearly all of the $8.8M is from retail; do not spread it across industries"
-        if "8.8e+06" in numbers(s) and not re.search(r"1\.8|\b7\s?M|\ball my work|across", s) and re.search(r"\b(analyst|forecasts?|forecasting|recommendations?|simulator|hotels?|telecom)\b", s, re.I):
+        if "8.8e+06" in numbers(s) and not re.search(r"1\.8|\b7\s?M|\ball my work|across", s) and re.search(r"\b(analyst|forecasts?|forecasting|recommendations?|simulator|hotels?|hospitality|telecom)\b", s, re.I):
             return "the $8.8M is the total of all my work; never credit it to one project or industry"
         if re.search("persona", text, re.I) and numbers(s) & {"1850", "21%", "4.2%", "12"} and not re.search(r"analyst(?! agent and)", s, re.I):
             return "the test results and response time belong to the AI analyst, not the marketing persona; name the AI analyst in that sentence"

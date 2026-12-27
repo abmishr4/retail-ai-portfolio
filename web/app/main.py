@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from site_mode import Pages, page, unlisted
 from starlette.datastructures import MutableHeaders
 
 from ask_me.api import router as ask_me
@@ -49,6 +49,8 @@ class FreshFiles:
         async def tagged(message):
             if message["type"] == "http.response.start":
                 MutableHeaders(scope=message).setdefault("Cache-Control", "max-age=86400" if scope["path"].endswith(".webp") else "no-cache")
+                if unlisted():
+                    MutableHeaders(scope=message)["X-Robots-Tag"] = "noindex"
             await send(message)
         await self.app(scope, receive, tagged if scope["type"] == "http" else send)
 
@@ -60,7 +62,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(FreshFiles)
 # Added last, so it runs first. The pages are read once: restart the server after editing a page's script.
 app.add_middleware(Guard, pages=[WEB / "static" / "about-data.html", WEB / "static" / "index.html", WEB / "static" / "work.html", *(REPO / "products" / p.folder / p.package / "static" / "index.html" for p in PRODUCTS)])
-app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
+app.mount("/static", Pages(directory=WEB / "static"), name="static")
 
 
 def _mount_products() -> None:
@@ -74,7 +76,7 @@ def _mount_products() -> None:
         app.include_router(api.router, prefix=f"/api/{p.slug}", tags=[p.title])
         static = REPO / "products" / p.folder / p.package / "static"
         if (static / "index.html").exists():
-            app.mount(f"/{p.slug}", StaticFiles(directory=static, html=True), name=p.slug)
+            app.mount(f"/{p.slug}", Pages(directory=static, html=True), name=p.slug)
             p.live = True
 
 
@@ -120,15 +122,15 @@ def meta():
 
 @app.get("/about-data/", response_class=HTMLResponse)
 def about_data():
-    return FileResponse(WEB / "static" / "about-data.html")
+    return page(WEB / "static" / "about-data.html")
 
 
 @app.get("/work/", response_class=HTMLResponse)
 def work():
-    return FileResponse(WEB / "static" / "work.html")
+    return page(WEB / "static" / "work.html")
 
 
 @app.head("/", include_in_schema=False)   # link previews and uptime checks ask for this
 @app.get("/", response_class=HTMLResponse)
 def landing():
-    return FileResponse(WEB / "static" / "index.html")
+    return page(WEB / "static" / "index.html")

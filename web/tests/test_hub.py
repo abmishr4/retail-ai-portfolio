@@ -115,7 +115,7 @@ def test_every_product_page_explains_itself_on_arrival():
 
 
 def test_site_carries_no_contact_details():
-    """Some places that link here do not allow contact details on linked pages."""
+    """The addresses are settings (see site_mode.py), so the source must stay free of them."""
     root = Path(__file__).resolve().parents[2]
     files = [f for d in ("web/static", "products") for f in (root / d).rglob("*") if f.suffix in {".html", ".js"} and "static" in f.parts]
     assert len(files) >= 9

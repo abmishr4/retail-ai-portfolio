@@ -37,6 +37,7 @@
   .sub { font-size: 1.1rem; color: var(--text-2); margin: 0; max-width: 50ch; text-wrap: balance; } .sub b { color: var(--text); font-weight: 600; }
   .proof { display: flex; margin: 30px 0 0; } .proof div { flex: 1; max-width: 236px; display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 28px; } .proof div + div { border-left: 1px solid var(--line); }
   .proof dd { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .proof dt { font-size: .84rem; color: var(--text-2); text-wrap: balance; }
+  .reach { justify-content: center; }
   .hint { position: absolute; left: 50%; bottom: 22px; border: 0; background: none; font: inherit; font-size: .88rem; color: var(--text-2); cursor: pointer; display: grid; justify-items: center; gap: 7px; padding: 6px 16px; white-space: nowrap; opacity: calc(1 - var(--hint)); transform: translate(-50%, calc(var(--hint) * 10px)); }
   .hint:hover { color: var(--text); } .hint .ic { color: var(--accent); animation: nudge 2.4s ease-in-out infinite; } @keyframes nudge { 50% { transform: translateY(5px); } }
 
@@ -95,7 +96,7 @@
     <a href="/work/" title="My work" aria-label="My work"><svg class="ic"><use href="#i-work"/></svg></a>
     <button id="to-how" class="last" title="How this chat works" aria-label="How this chat works"><svg class="ic"><use href="#i-help"/></svg></button>
   </nav>
-  <div id="suite-nav"></div>
+  <div id="suite-nav"><!--contact:nav--></div>
   <main id="stage" tabindex="-1"><div class="track"><div class="pin" id="pin">
     <div class="view home" id="home">
       <img class="me" src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="72" height="72">
@@ -106,6 +107,7 @@
         <div><dt>items per order, A/B tested</dt><dd>+5%</dd></div>
         <div><dt>median weekly forecast accuracy</dt><dd>93%</dd></div>
       </dl>
+      <!--contact:home-->
       <button class="hint" id="hint"><svg class="ic"><use href="#i-down"/></svg>Ask Abhishek, my live AI</button>
       <noscript><p>The chat needs JavaScript. <a href="/work/">See my work</a> instead.</p></noscript>
     </div>
@@ -203,7 +205,8 @@ function words(text) {   // escaped first, then **bold** and "- " bullets; each 
   return out.map((b) => (Array.isArray(b) ? `<ul>${b.map((i) => `<li>${i}</li>`).join("")}</ul>` : `<p>${b}</p>`)).join("");
 }
 function meta(ev) {
-  if (ev.engine === "rules") return "";
+  const reach = (ev.reach || []).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join("");
+  if (ev.engine === "rules" || reach) return reach;
   const links = ev.links.map((l) => `<a href="${esc(l.href)}">Open ${esc(l.label)}</a>`).join("");
   const how = ev.engine === "gemini" ? "Sources" : esc(ev.note);
   return links + (ev.facts.length ? `<details><summary>${how}</summary><ul>${ev.facts.map((f) => `<li>${esc(f.text)}</li>`).join("")}</ul></details>` : `<span>${how}</span>`);
@@ -230,7 +233,7 @@ async function ask(question, id) {
     if (!ev) throw new Error("");
     el.querySelector(".a").innerHTML = words(ev.text);
     el.insertAdjacentHTML("beforeend", `<div class="meta">${meta(ev)}</div><div class="next">${ev.next.map((n) => `<button type="button" data-id="${esc(n.id)}">${esc(n.text)}</button>`).join("")}</div>`);
-    turns.push({ question: question.slice(0, 1500), answer: ev.text.slice(0, 1500) });
+    turns.push({ question: question.slice(0, 1500), answer: ev.reach ? "" : ev.text.slice(0, 1500) });
   } catch (e) { el.querySelector(".a").innerHTML = `<p>${esc(/^That/.test(e.message) ? e.message : "The connection dropped. Please ask again.")} You can also <a href="/work/">see my work</a>.</p>`; }
   busy = false; size(); show(el);
 }

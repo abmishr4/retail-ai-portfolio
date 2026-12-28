@@ -68,7 +68,7 @@
    "id": "R5",
    "kind": "real",
    "project": "analyst",
-   "text": "AI analyst: 25+ business leaders got answers in under 12 seconds to questions that used to take 2 to 3 days."
+   "text": "AI analyst: 72+ people used it, 25+ of them business leaders. Answers typically took under 12 seconds, to questions that used to take 2 to 3 days."
   },
   {
    "id": "R6",
@@ -163,7 +163,7 @@
    "id": "T2",
    "kind": "real",
    "project": "also-bought",
-   "text": "Product-page recommendations: TensorFlow Recommenders, two-tower neural networks, and reranking by business rules (eligibility, inventory, price)."
+   "text": "Recommendations, in order: the first version used association rules on all store and online orders, and it is the one the A/B test measured. The next used two-tower neural networks with TensorFlow Recommenders. I later simplified it to lighter machine learning models. Business rules (eligibility, inventory, price) rerank the results."
   },
   {
    "id": "T3",
@@ -232,7 +232,7 @@
    "id": "W2",
    "kind": "real",
    "project": "forecast",
-   "text": "I ship the simplest model that wins. I built a stacked forecast, a single model beat it in every division, and I shipped the single model."
+   "text": "I ship the simplest model that wins. I built a stacked forecast, a single model beat it, and I shipped the single model. The stacked one stayed as a challenger, ready to take over."
   },
   {
    "id": "W3",

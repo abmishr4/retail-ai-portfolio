@@ -1,8 +1,8 @@
 """Ask Abhishek: one live Gemini call that answers only from approved facts.
 
 The model gets the facts, the visitor's words and a fixed list of follow-up questions. It returns the
-answer with the ids of the facts it used. Code checks it (see checks.py), allows one correction, and
-otherwise shows a saved answer. Nothing a visitor types is stored or logged.
+answer with the ids of the facts it used. Code checks it (see checks.py), asks once for a correction, and
+only then shows a saved answer. Nothing a visitor types is stored or logged.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import logging
 import re
 import time
 from collections.abc import Iterator
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 import site_mode
@@ -26,7 +27,9 @@ SAVED = json.loads((HERE / "saved.json").read_text(encoding="utf-8"))
 FACTS = {f["id"]: f for f in DATA["facts"]}
 TOPICS = {t["id"]: t for t in SAVED["topics"]}
 LIMIT_S = 24.0
-CALL_S = 14.0
+CALL_S = 12.0
+SLOW_S = 4.0   # most answers take under 2 seconds; after this, ask again and use whichever comes first
+CALLS = ThreadPoolExecutor(16, thread_name_prefix="ask-me")
 
 SYSTEM = """You are the voice of Abhishek on his portfolio site. Employers and clients ask about his work and whether he fits theirs.
 Speak in the first person as Abhishek ("I built", "I have not"). The page already says that you are a live AI.
@@ -43,7 +46,8 @@ Use only the facts below. They are everything you know about me.
 - I am a problem solver who delivers, adapts and scales. Every answer moves forward: what I have delivered, then how I would deliver what they need. Do not apologise, list gaps, or say what I have not done, do not know or cannot do.
 - My skills are platform and tool agnostic, and I speak as a senior professional. Never mention workshops, courses, learning, ramping up or a tool being new to me. Say what I have delivered, then that I can deliver the same on their platform.
 - Stay truthful while doing so. Never say or imply that I have used a tool or worked in an industry when no fact says so. If someone asks directly whether I have, do not open with yes: say which tools or industries my work was in, then how I would deliver on theirs. Only for Snowflake, Databricks, AWS, Azure and SAP, and only when asked directly, say it plainly in one sentence: my production work is on Google Cloud and BigQuery, not theirs. Then how I would start on theirs.
-- When someone names their industry and asks what I would build first: open with "I would start with" and the one project that fits best, described with things from their world. Next, my real result from that kind of work. Then what I would set up or swap in for them. End on how we would work together: I bring the method, their team brings the rules of its business. Demand forecasting suits supply chains; workload forecasting suits staffing.
+- When someone describes their business or a problem: answer that problem. Do not open with who I am. Take each problem they named in turn, in their words, and say what I would build or change for it, named after their work and never after my project: a hospital gets a patient-volume forecast, not a shipment forecast. Do not repeat their numbers (say "your daily claims", not how many) or these instructions. Then the closest result I have delivered and why it is close. Match the kind of work: credit, fraud or risk checks are risk scoring (closest: the hotel cancellation-risk model and the telecom churn models); slow or manual process flows are workflow automation (closest: the 100+ SQL and Excel workflows) and exception reports; staffing, waiting times and volumes are forecasting; messy or scattered data is pipelines that clean and match records, and exception reports; sorting documents, claims, tickets or searches is routing and retrieval (closest: search ranking, and the marketing persona that answers from documents); customers who drop off are churn. Use a result only when it comes from the same kind of work; otherwise say how I would do it and leave the result out. Never offer a forecast to someone who did not ask about volumes, stock or staffing. End with one short question that would help me be specific.
+- When someone names only their industry and asks what I would build first: open with "I would start with" and the one project that fits best, described with things from their world. Next, my real result from that kind of work. Then what I would set up or swap in for them. End on how we would work together: I bring the method, their team brings the rules of its business. Demand forecasting suits supply chains; workload forecasting suits staffing.
 - When asked what I can build for them and no industry is named: lead with two or three things I could build for their business, each with my real result from that kind of work, then ask for their industry and one slow or uncertain decision.
 - Call the hotel industry hospitality when listing industries.
 - The marketing persona is a chatbot over documents. When asked about a document or RAG chatbot, lead with it as something I have built. It and the AI analyst are two separate systems: the labeled questions, error rate and response time belong to the AI analyst only.
@@ -84,8 +88,11 @@ ADVERT = re.compile(r"(?=.*\b(?:engineer|scientist|analyst|manager|developer|con
                     r"(?=.*\b(?:required|require|must|skills|qualifications|salary|remote|hybrid|full[- ]time|part[- ]time|contract|hourly|budget|apply|role|position|proficien\w+|experience (?:with|in)|build|you will)\b)"
                     r"|\b(?:i|we) (?:need|want) (?:a|an|someone)\b|\b(?:looking for|seeking|hiring) (?:a|an|someone)\b", re.I | re.S)
 # Answered from approved text without the model: contact details, terms and employer names.
-CONTACT_ME = re.compile(r"\b(?:your|an?) (?:e-?mail|phone|number|contact|linkedin|resume|cv)\b|\blinkedin\b|\bget in touch\b|\bhow (?:do|can|would) (?:i|we) hire you\b|\b(?:contact|reach|e-?mail) you\b|\b(?:can|may|could) (?:i|we) call you\b|\b(?:your|hourly|daily|day) rates?\b|\bhow much do you (?:charge|cost)\b|\bwhen can you start\b|\bcan you start\b|\bare you available\b|\byour (?:availability|salary)\b|\b(?:your )?current(?:ly)? (?:job|role|title|position|employer|company|working|work|employed)\b|\bwhere do you work\b|\b(?:are|do) you (?:still )?(?:employed|work(?:ing)? (?:there|now|today))\b|\b(?:which|what) campus\b|\bann arbor\b", re.I)
-WHO_FOR = re.compile(r"\b(?:which|what) (?:compan(?:y|ies)|employers?|clients?|retailer|hotel chain)\b|\b(?:did|do|have) you (?:ever )?work(?:ed)? (?:at|for)\b|\bwho (?:do|did|have) you work\w* for\b|\bname (?:of )?(?:your|the) (?:employer|company|retailer|clients?)\b", re.I)
+CONTACT_ME = re.compile(r"\b(?:your|an?) (?:e-?mail|phone|number(?! of\b)|contact|linkedin|resume|cv)\b|\blinkedin\b|\bget in touch\b|\bhow (?:do|can|would) (?:i|we) hire you\b|\b(?:contact|reach|e-?mail) you\b|\b(?:can|may|could) (?:i|we) call you\b|\b(?:your|hourly|daily|day) rates?\b|\bhow much do you (?:charge|cost)\b|\bwhen can you start\b|\bcan you start\b|\bare you available\b|\byour (?:availability|salary)\b|\b(?:your )?current(?:ly)? (?:job|role|title|position|employer|company|working|work|employed)\b|\bwhere do you work\b|\b(?:are|do) you (?:still )?(?:employed|work(?:ing)? (?:there|now|today))\b|\b(?:which|what) campus\b|\bann arbor\b", re.I)
+WHO_FOR = re.compile(r"\b(?:which|what) (?:compan(?:y|ies)|employers?|clients?|retailer|hotel chain)\b(?!\s+(?:should|would|will|can|could|might|may|to|need|leave|cancel|churn)\b)|\b(?:did|do|have) you (?:ever )?work(?:ed)? (?:at|for)\b|\bwho (?:do|did|have) you work\w* for\b|\bname (?:of )?(?:your|the) (?:employer|company|retailer|clients?)\b", re.I)
+# Asked about my employers or clients, and not about the visitor's own.
+MINE = re.compile(r"\b(?:have|did|do|had) you (?:ever |already |also |actually |previously )?(?:work|serv|support|help)|\byou(?:['\u2019]ve| have)? (?:worked|served|supported|helped)|\byour (?:past |previous |other |own )?(?:employer|compan|clients?|retailer)|\bname (?:of )?the\b"
+                  r"|\b(?:company|employer|client|retailer|hotel chain) (?:was|is) (?:it|this|that)\b", re.I)
 # A direct question about a platform I have confirmed I did not work on gets a direct answer.
 USED_IT = re.compile(r"\b(?:have you (?:ever )?(?:used|worked (?:with|on|in)|built on)|do you (?:know|use)|did you (?:use|work (?:with|on))|are you (?:familiar|experienced) (?:with|in|on)|experience (?:with|in|on))\b", re.I)
 PLATFORM = {"snowflake": "Snowflake", "databricks": "Databricks", "aws": "AWS", "azure": "Azure", "sap": "SAP"}
@@ -129,7 +136,14 @@ def fixed(question: str) -> dict | None:
         names = " or ".join(asked)
         return {"id": "platform", "facts": ["T14"], "next": ["newplatform", "stack", "first"], "answer":
                 f"My production work is on Google Cloud and BigQuery, not {names}. The SQL, pipelines and modeling carry over, and I would start with a small working piece on yours."}
-    return next((TOPICS[t] for t, rule in (("contact", CONTACT_ME), ("names", WHO_FOR), ("newplatform", WEAKNESS)) if rule.search(question)), None)
+    for topic, rule in (("contact", CONTACT_ME), ("names", WHO_FOR), ("newplatform", WEAKNESS)):
+        m = rule.search(question)
+        if not m or (topic == "names" and not MINE.search(question)):
+            continue
+        # In a message about their own business, a phone number or a daily rate is theirs unless they say "you".
+        if topic == "names" or not ABOUT_THEM.search(question) or re.search(r"\byou|linkedin|in touch", m[0], re.I):
+            return TOPICS[topic]
+    return None
 
 
 def exact(question: str) -> dict | None:
@@ -144,6 +158,14 @@ def verdict(needs: list) -> str:
     return "**Good match.**\n\n" if "done" in main and sum(m in ("done", "close") for m in main) * 2 >= len(main) else ""
 
 
+# Someone describing their own situation. A keyword such as "company" in it does not show what they are asking.
+ABOUT_THEM = re.compile(r"\b(?:i['’]?m|i am|we['’]?re|we are) (?:an?|the|in|from|running|building|looking|facing|struggling)\b|\b(?:i|we) (?:run|own|manage|lead|work (?:in|at|for|with)|have|face|need|want|struggle|operate|sell|use|provide)\b"
+                        r"|\b(?:our|my) (?:[\w-]+ ){0,2}(?:company|business|team|firm|startup|store|clients?|customers?|data|process\w*|product|platform|systems?|operations?|service|shop|agency|practice|clinic|hospital|bank|hotel|warehouse|website)\b|\b(?:our|my) (?!question|point|concern)(?:[\w-]+ ){1,3}(?:is|are|has|have|gets?|needs?|keeps?|takes?|loses?)\b|\b(?:can|could|would|will) you help\b", re.I)
+# A project of mine offered to them under its old name, such as a shipment forecast for a hospital.
+MISNAMED = re.compile(r"\bI would (?:build|start with|set up|create|develop) (?:an? |the |my )?(?:[\w-]+ ){0,2}(?:shipment|fulfil+ment)", re.I)
+SHIPS = re.compile(r"ship|deliver|logistic|warehous|fulfil|carrier|parcel|courier|freight|order", re.I)
+# Answered only when the question asks for them outright (see `fixed`), never on a shared word.
+ASKED_OUTRIGHT = {"names", "contact"}
 # These words alone do not show what a question is about.
 EVERYDAY = set("next first work fit plan project build start code live role years made make how change new never tool learn own open best money data team call right".split())
 
@@ -156,7 +178,7 @@ def closest(question: str) -> dict | None:
     words = set(re.findall(r"[a-z0-9][a-z0-9./-]*[a-z0-9]|[a-z]", said))
     if is_job(question):
         return TOPICS["job"]
-    hits = {name: words & set(t["keys"].split()) for name, t in TOPICS.items()}
+    hits = {name: words & set(t["keys"].split()) for name, t in TOPICS.items() if name not in ASKED_OUTRIGHT}
     best = max(hits, key=lambda name: (bool(hits[name] - EVERYDAY), len(hits[name])))
     return TOPICS[best] if hits[best] - EVERYDAY else None
 
@@ -168,14 +190,27 @@ def stack(question: str) -> str:
     return home + (f"\n- **For your post:** I would bring the same approach to {', '.join(found)}." if found else "")
 
 
+def _fits(question: str, skip: str = "") -> list[dict]:
+    question = re.sub(r"\b(?:you|your|any|please) recommend\w*(?![^.?!]*\b(?:products?|items?|offers?|content|courses?)\b)", " ", question, flags=re.I)   # asking for advice, not for a recommender
+    scored = sorted(((len({m.lower() for m in re.findall(rf"\b(?:{f['words']})", question, re.I)}), -i) for i, f in enumerate(SAVED["fits"]) if skip not in f["facts"]), reverse=True)
+    return [SAVED["fits"][-i] for n, i in scored if n][:2] or [SAVED["other_fit"]]
+
+
 def saved_fit(question: str) -> tuple[str, list[str]]:
     """A fit check without the model: the delivered work whose words the post uses most, and how I would do theirs."""
     if question.strip().lower() == TOPICS["job"]["text"].lower():
         return TOPICS["job"]["answer"], TOPICS["job"]["facts"]
-    scored = sorted(((len({m.lower() for m in re.findall(rf"\b(?:{f['words']})", question, re.I)}), -i) for i, f in enumerate(SAVED["fits"])), reverse=True)
-    best = [SAVED["fits"][-i] for n, i in scored if n][:2] or [SAVED["other_fit"]]
+    best = _fits(question)
     ids = list(dict.fromkeys(x for f in best for x in f["facts"]) | (dict.fromkeys(["T7" if GOOGLE.search(question) else "T13"])))
     return f"- **Delivered:** {' '.join(f['delivered'] for f in best)}\n- **How I would do this:** {best[0]['how']}{stack(question)}", ids
+
+
+def saved_help(question: str) -> tuple[str, list[str]]:
+    """For someone who described their business, without the model: the closest delivered work and how I would do theirs."""
+    fits = _fits(question, skip="A7")   # "I manage a clinic" does not ask whether I have managed people
+    ids = list(dict.fromkeys(x for f in fits for x in f["facts"]))
+    parts = [f"{f['how']} {f['delivered']}" for f in fits]
+    return "\n\n".join([*parts, "Which step costs you the most time or money today? Tell me, and I can be specific."]), ids
 
 
 def _next(wanted: list, asked: set[str], topic: dict | None = None) -> list[dict]:
@@ -206,6 +241,8 @@ def redirect(asked: set[str], ms: int = 0) -> dict:
 
 def saved(question: str, asked: set[str], reason: str, ms: int = 0) -> dict:
     note = WHY.get(reason, "Saved answer")
+    if ABOUT_THEM.search(question) and not (exact(question) or is_job(question) or USED_IT.search(question)):
+        return _answer(*saved_help(question), _next(["industry", "built", "change"], asked), engine="saved", note=note, ms=ms, reason=reason)
     t = closest(question)
     if t is None:
         return _answer("I can answer questions about my work and how it fits yours. Try one of these:", [], _next(["built", "industry", "demos"], asked), engine="saved", note=note, ms=ms, reason=reason)
@@ -240,6 +277,35 @@ def run(question: str, history: list[dict] | None = None, asked: set[str] | None
         yield saved(question, asked, "error", ms())
 
 
+def _ask_model(contents: list, left: float, **config) -> tuple:
+    """One answer from the model. A call that fails or is slow is asked again, and the first good reply wins."""
+    ends = time.monotonic() + left
+
+    def ask():
+        remaining = ends - time.monotonic()   # measured when the call starts, as it may have waited for a free worker
+        if remaining < 9.5:
+            raise llm.Unavailable("timeout")
+        return llm.chat(list(contents), timeout_s=max(10.0, min(CALL_S, remaining)), **config)
+
+    def call():
+        return CALLS.submit(ask)
+
+    first = call()
+    wait([first], timeout=SLOW_S)
+    if first.done() and (first.exception() is None or not str(first.exception()).startswith("error") or ends - time.monotonic() < 10):
+        return first.result()
+    calls = {first, call()} if ends - time.monotonic() >= 10 else {first}   # the service refuses shorter deadlines
+    while True:
+        done, calls = wait(calls, timeout=max(0.0, ends - time.monotonic()), return_when=FIRST_COMPLETED)
+        good = [c for c in done if c.exception() is None]
+        if good or not calls or not done:
+            for c in calls:
+                c.cancel()   # one still queued never reaches the model
+            if not done:
+                raise llm.Unavailable("timeout")
+            return (good[0].result()[0], sum(c.result()[1] for c in good)) if good else done.pop().result()
+
+
 def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Iterator[dict]:
     from google.genai import types
 
@@ -254,7 +320,7 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
         if left < 10:   # the service refuses shorter deadlines
             raise llm.Unavailable("checks" if tries else "timeout")
         tries += 1
-        response, usd = llm.chat(contents, system=system_prompt(), schema=JOB_SCHEMA if job else SCHEMA, temperature=0.2, timeout_s=min(CALL_S, left), max_tokens=1400)
+        response, usd = _ask_model(contents, left, system=system_prompt(), schema=JOB_SCHEMA if job else SCHEMA, temperature=0.2, max_tokens=1400)
         cost += usd
         wrong, reply = None, {}
         try:
@@ -270,10 +336,12 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
         wrong = wrong or problem(text, [FACTS[i] for i in ids], list(FACTS.values()))
         if not wrong and ASKS_PAST.search(question) and UNPROVEN.search(question) and re.match(r"\W*yes\b", text, re.I):
             wrong = "do not open with yes; say what my work was in, then how I would deliver on theirs"
+        if not wrong and MISNAMED.search(text) and not SHIPS.search(question):
+            wrong = "they do not ship anything; name the forecast after what they need to predict, such as patients or calls, and mention shipments only as my past result"
+        follow = _next([i for i in reply.get("next") or [] if isinstance(i, str)][:3], asked)
         if not wrong:
             if job:
                 text = verdict(reply.get("needs") or []) + text
-            follow = _next([i for i in reply.get("next") or [] if isinstance(i, str)][:3], asked)
             return _answer(text, ids, follow, engine="gemini", model=llm.MODEL, corrected=tries > 1, cost_usd=round(cost, 6))
         log.info("answer held back (try %d)", tries)
         if tries > 1:

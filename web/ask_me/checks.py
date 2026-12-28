@@ -23,6 +23,14 @@ NEGATIVE = re.compile(r"\bI (?:have not|haven['’]t|have never|have no\b|do not
 UNPROVEN = re.compile(r"\b(aws|amazon web services|azure|sap|s/4hana|abap|snowflake|databricks|spark|pyspark|hadoop|kafka|flink|beam|fivetran|airbyte|nifi|teradata|informatica|synapse|redshift|sagemaker|kubernetes|docker|terraform|"
                       r"pytorch|keras|langchain|langgraph|llamaindex|openai|gpt[\w.-]*|chatgpt|mistral|power ?bi|qlik|dbt|oracle|salesforce|computer vision|robotics|speech recognition|"
                       r"react|node\.?js|java|scala|golang|rust|c\+\+(?!\w)|mlflow|kubeflow|pinecone|supply chain|manufacturing|healthcare|banking|insurance|energy|saas)(?!\w)", re.I)
+# A sentence that leans on an industry it does not prove.
+VAGUE = re.compile(r"\bmy (?:\w+ ){0,2}(?:experience|background|work|track record) (?:in|with|across) (?:this|that|your|the same) (?:\w+ )?(?:industry|field|sector|domain|space|business)\b", re.I)
+FIELDS = {"telecom": re.compile(r"\b(?:telecom\w*|churn|subscribers?|subscriptions?)\b", re.I), "hotels": re.compile(r"\b(?:hotels?|hospitality|bookings?)\b", re.I), "retail": re.compile(r"\b(?:retail\w*|stores?|assortment)\b", re.I)}
+# Industries I have not worked in, beyond those in UNPROVEN. My work was in retail, hospitality and telecom.
+ELSEWHERE = re.compile(r"\b(?:aviation|airlines?|aerospace|construction|real estate|pharma\w*|biotech\w*|medical|medicine|hospitals?|clinics?|clinical|health ?care|health|financ\w+(?! (?:teams?|leaders?|partners?|stakeholders?)\b)|fintech|banks?|lending|insurers?|legal|law|education|schools?|government|public sector|"
+                       r"military|defen[cs]e|automotive|automakers?|agricultur\w*|farming|mining|oil|gas|utilit(?:y|ies)|entertainment|gaming|transport\w*|maritime|railways?|factor(?:y|ies)|manufactur\w+|semiconductors?|chemicals?|crypto\w*|non-?profits?)\b", re.I)
+DEPARTMENT = re.compile(r"\b(merchandising|buying|marketing|promotions?|planning),? (?:and )?finance\b|\bfinance,? (?:and )?(?=(?:merchandising|buying|marketing|promotions?|planning)\b)", re.I)   # a team, not an industry
+WORKED_IN = re.compile(r"\b(?:I(?:['\u2019]ve| have)?(?: also| already)? (?:worked|work|delivered|consulted)|(?:experience|background|career|clients|projects)) (?:in|from) (?:the )?([\w-]+(?:(?:,? and |, | )[\w-]+){0,3})", re.I)
 CONTACT = re.compile(r"[\w.+-]+@[\w-]+\.\w{2,}|https?:|www\.|\blinkedin\b|\bgit" r"hub\b|\+?\d[\d\s().-]{8,}\d", re.I)
 CODE = re.compile(r"```|^\s*(?:def|import|from|class|SELECT|function|const|let|#include)\b.*[(;:*=]|\bprint\(|\bconsole\.log", re.M)
 PROMISE = re.compile(r"\bI(?:'m| am) available\b|\bI can start\b|\bI (?:will|'ll|can) (?:guarantee|deliver (?:it|this|that) (?:in|by|within))|\bguarantee[ds]?\b|\bmy (?:hourly )?rate\b|\bper hour\b", re.I)
@@ -93,6 +101,20 @@ def _strangers(s: str, vocabulary: set[str]) -> list[str]:
     return [w for w in names if w.lower() not in vocabulary | PLAIN and not all(p.lower() in vocabulary | PLAIN for p in re.split(r"[-/.]", w) if p)]
 
 
+def _other_field(s: str, holders: list[dict], beside: list[dict] = ()) -> str | None:
+    """The industry a sentence names, when every fact behind its number is from another one. The visitor's own does not count.
+
+    "In hospitality, I reduced churn" names two; what follows "in" must belong to a number in the sentence (`beside`: all of them)."""
+    s = re.sub(r"\b(?:your|carr(?:y|ies) over to|appl(?:y|ies) to)(?: [\w-]+){1,2}", " ", s, flags=re.I)
+    named = {k for k, rule in FIELDS.items() if rule.search(s)}
+    def of(facts):
+        return {k for f in facts if f["kind"] == "real" for k in FIELDS
+                if not f.get("project") or k == (f["project"] if f["project"] in FIELDS else "retail") or FIELDS[k].search(f["text"])}   # a total has no project and spans them all
+    real, every = of(holders), of([*holders, *beside])
+    placed = {k for k, rule in FIELDS.items() if re.search(rf"\bin (?:the )?{rule.pattern}", s, re.I)}
+    return ", ".join(sorted(placed - every or named)) if real and (placed - every or (named and not named & real)) else None
+
+
 def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
     """None when the answer can be shown."""
     if not text.strip():
@@ -118,6 +140,8 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
         return "do not state a current job, title or employer; say that I lead AI, machine learning and data science solutions, and what I have delivered"
     if JUNIOR.search(text):
         return "do not mention workshops, courses, learning or ramping up; say that I deliver the same work on their platform"
+    if VAGUE.search(text):
+        return "do not claim experience in their industry; name the industry the work was in"
     known = numbers(source)
     for s in sentences(text):
         boast = BOAST.search(s)
@@ -130,6 +154,8 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
             holders = [f for f in cited if n in numbers(f["text"])]
             if not any(_stems(s) & _stems(f["text"]) for f in holders):
                 return f"say what the number {n} measures, in the words of its fact"
+            if field := _other_field(s, holders, [f for f in cited if numbers(s) & numbers(f["text"])]):
+                return f"the fact behind {n} is not from {field}; name the industry it came from"
             if holders and (wrong := next(filter(None, (_twisted(part, holders) for part in re.split(r",\s|;\s|\s(?:and|but|while)\s", s) if n in numbers(part))), None)):
                 return f"the fact behind {n} does not say {wrong}; describe it the way the fact does"
             if all(f["kind"] == "demo" for f in holders) and not re.search(r"\b(demo|sample|invented)", text, re.I):
@@ -151,7 +177,15 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
     if re.search(r"8\.8\s?(?:M\b|million)", text) and not re.search(r"measured and modeled", text, re.I) and "R2" not in {f["id"] for f in cited}:
         return 'write "measured and modeled" beside $8.8M'
     vocabulary = {w.lower() for f in everything for w in re.findall(r"[A-Za-z][\w&'-]*", f["text"])}
+    done = {w.lower() for f in everything if f["kind"] == "real" for w in re.findall(r"[A-Za-z][\w&'-]*", f["text"])}
     for s in sentences(text):
+        plain = DEPARTMENT.sub(" ", s)
+        m = ELSEWHERE.search(plain)   # fine as the visitor's business or as future work, never as something I did
+        away = m[0] if m and (any(ELSEWHERE.search(part) for part in _said(plain)) or not (WOULD.search(s) or re.search(r"\byou(?:rs?)?\b", s, re.I))) else None
+        for m in WORKED_IN.finditer(s) if not away else ():
+            away = next((w for w in re.findall(r"[\w-]{4,}", TURN.split(m[1])[0]) if w.lower() not in done | {"both", "many", "several", "these", "those", "production", "which", "where", "that", "with"}), None) or away
+        if away:
+            return f'do not say that I have worked in "{away}"; my work was in retail, hospitality and telecom, and I would deliver the same there'
         s = NOT_ON.sub("", s)
         hit = UNPROVEN.search(s)
         for part in _said(s) if hit else ():

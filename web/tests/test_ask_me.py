@@ -168,6 +168,125 @@ def test_general_requests_never_reach_the_model(monkeypatch, question):
     assert ask(question)[-1]["text"] == agent.SAVED["off_topic"] and not sent
 
 
+FINTECH = "Im a fintech company specializing in LOS and LMS systems. I face issues in credit checks and processflows for handling 100k+ customers across multiple banks. How can you help?"
+
+
+@pytest.mark.parametrize("question, says", [(FINTECH, "score each case for risk"), ("Our company needs help with slow manual approvals", "where cases wait longest"),
+                                            ("We are a dental clients platform, how can you help us?", "I start from the problem"), ("I run a company with 40 warehouses. Can you help?", "units of work")])
+def test_someone_describing_their_business_is_never_told_about_employer_names(question, says):
+    last = ask(question)[-1]
+    assert says in last["text"] and "employer" not in last["text"] and last["facts"]
+    text, ids = agent.saved_help(question)
+    assert problem(text, pick(*ids), ALL) is None
+
+
+@pytest.mark.parametrize("question, says", [("We run a subscription business. How can we predict which clients will cancel?", "who is about to leave"),
+                                            ("We run a subscription business. Which clients should you target to prevent cancellations?", "who is about to leave"),
+                                            ("At our subscription service, which clients are likely to cancel?", "who is about to leave"), ("We run a store. How would you recommend products to customers?", "what goes together"),
+                                            ("We run a clinic. What would you recommend to reduce waiting times?", "units of work"), ("I manage a clinic and patients leave", "units of work"),
+                                            ("We have a number of loans that default", "score each case for risk"), ("We run a big business. How can you help?", "I start from the problem")])
+def test_words_shared_with_another_topic_do_not_hijack_a_business_question(question, says):
+    text = ask(question)[-1]["text"]
+    assert says in text and "employer" not in text and "mentored" not in text
+
+
+@pytest.mark.parametrize("question, topic", [("We are a bank. Which clients have you worked for?", "names"), ("I run a shop. What is your email?", "contact"), ("We need help. How much do you charge?", "contact")])
+def test_a_business_that_asks_for_names_or_contact_still_gets_the_fixed_answer(question, topic):
+    assert ask(question)[-1]["text"] == agent.TOPICS[topic]["answer"]
+
+
+def test_a_number_is_never_borrowed_from_another_industry():
+    borrowed = "I reduced telecom subscription cancellations by 10%."
+    assert problem(borrowed, pick("R17"), ALL) and problem(borrowed, pick("R17", "R14"), ALL)
+    yours = "My telecom model cut same-day cancellations by 10%, which could help your business."
+    assert problem(yours, pick("R17"), ALL) and problem(yours, pick("R17", "R14"), ALL)
+    assert problem("My hotel model cut same-day cancellations by 10%.", pick("R14"), ALL) is None
+    assert problem("For your hotel, my shipment forecasts had under 10% overall error.", pick("R12"), ALL) is None
+
+
+@pytest.mark.parametrize("text", ["I worked in aviation.", "I have worked in construction and retail.", "I built forecasts for pharmaceutical companies.", "I have experience in aquaculture.", "My experience in this industry would help you.", "I delivered models for banks.",
+                                  "I helped a hospital cut waiting times.", "My clients include banks and insurers.", "I bring experience from banking.", "I have delivered models in finance and retail.",
+                                  "In hospitality, I reduced churn by 5% in key segments."])
+def test_work_in_another_industry_is_never_claimed(text):
+    assert problem(LONG + " " + text, pick("R17"), ALL)
+
+
+@pytest.mark.parametrize("text", ["I have worked in retail, hospitality and telecom.", "For your bank, I would score each case for risk.", "The same method would apply in healthcare.", "What does your hospital measure today?",
+                                  "In telecom, targeted retention campaigns reduced churn by 5% in key segments."])
+def test_other_industries_can_be_named_as_future_work(text):
+    assert problem(LONG + " " + text, pick("R17", "A2"), ALL) is None
+
+
+def test_a_full_queue_never_holds_a_visitor_past_the_limit(monkeypatch):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    pool, sent = ThreadPoolExecutor(1), []
+    pool.submit(time.sleep, 1.5)
+    monkeypatch.setattr(agent, "CALLS", pool)
+    monkeypatch.setattr(agent, "SLOW_S", 0.05)
+    monkeypatch.setattr(llm, "chat", lambda *_, **__: sent.append(1))
+    t = time.monotonic()
+    with pytest.raises(llm.Unavailable, match="timeout"):
+        agent._ask_model([], 0.3)
+    assert time.monotonic() - t < 1
+    pool.shutdown()
+    assert not sent
+
+
+def test_both_calls_are_counted_when_both_answer(monkeypatch):
+    import time
+    from concurrent.futures import wait
+    monkeypatch.setattr(agent, "SLOW_S", 0.05)
+    monkeypatch.setattr(agent, "wait", lambda calls, timeout=None, **_: wait(calls, timeout=timeout))   # both finish together
+    monkeypatch.setattr(llm, "chat", lambda *_, **__: (time.sleep(0.2), 0.001))
+    assert agent._ask_model([], 20)[1] == pytest.approx(0.002)
+
+
+LONG = "I would start with risk scoring for your credit checks, using your past outcomes. I would keep your policy as rules on top and send unclear cases to a person. My telecom churn models covered clients with 2M+ subscribers."
+
+
+def test_a_failed_draft_is_corrected_whole_and_never_cut(monkeypatch):
+    bad = {**GOOD, "facts": ["R17"], "text": LONG + " Only 500 records were used for testing. The results looked good."}
+    sent = model(monkeypatch, bad, {**bad, "text": LONG})
+    last = ask(FINTECH)[-1]
+    assert last["text"] == LONG and len(sent) == 2 and last["corrected"]
+    model(monkeypatch, bad, bad)
+    assert ask(FINTECH)[-1]["engine"] == "saved"
+
+
+def test_a_number_needs_its_own_fact_and_the_text_is_shown_whole(monkeypatch):
+    loan = {**GOOD, "text": "I achieved 93% accuracy predicting loan defaults with a weekly forecast.", "facts": ["A1"]}
+    model(monkeypatch, loan, loan)
+    assert ask("How good are your forecasts?")[-1]["engine"] == "saved"
+    whole = "I lead AI solutions in retail, and the following results come from retail. My forecasts reached 93% median weekly accuracy across 10+ product categories. " + LONG
+    model(monkeypatch, {**GOOD, "facts": ["A1", "R9", "R17"], "text": whole})
+    assert ask(FINTECH)[-1]["text"] == whole
+
+
+@pytest.mark.parametrize("name", ["shipment forecasting model", "fulfillment forecast"])
+def test_a_clinic_is_not_offered_a_shipment_forecast(monkeypatch, name):
+    bad = {**GOOD, "facts": ["R12"], "text": f"For your clinic, I would build a {name} so staffing can be planned. " + LONG}
+    good = {**bad, "text": "For your clinic, I would build a patient-volume forecast so staffing can be planned."}
+    model(monkeypatch, bad, good)
+    assert "patient-volume" in ask("My clinic has nurses overbooked on Mondays")[-1]["text"]
+
+
+def test_a_slow_call_is_asked_again(monkeypatch):
+    import time
+    calls = []
+
+    def chat(*_, **__):
+        calls.append(1)
+        if len(calls) == 1:
+            time.sleep(1)
+        return SimpleNamespace(text=json.dumps(GOOD)), 0.001
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", chat)
+    monkeypatch.setattr(agent, "SLOW_S", 0.05)
+    last = ask("How good are your forecasts?")[-1]
+    assert last["engine"] == "gemini" and len(calls) == 2 and last["ms"] < 900
+
+
 def test_off_topic_text_from_the_model_is_never_shown(monkeypatch):
     model(monkeypatch, {"kind": "off_topic", "facts": [], "text": "def reverse(s): ...", "next": []})
     assert ask("As Abhishek would do it, flip these letters around")[-1]["text"] == agent.SAVED["off_topic"]

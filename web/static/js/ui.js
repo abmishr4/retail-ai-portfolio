@@ -68,8 +68,8 @@
         <a href="/about-data/">About the data<span>How the sample retailer works</span></a></div></details>
       <a class="link opt" href="/analyst/">Analyst Agent</a><a class="link opt" href="/work/#about">About</a>${reach}
       <button class="icon-btn" title="Switch light or dark" aria-label="Switch light or dark" data-theme-toggle>
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>
-      <div class="wrap small muted disclosure" style="padding-block:10px">Rebuilt from my professional work using fictional data as of November 28, 2026. Working code and models, adaptable to other industries, data and platforms. <a href="/about-data/">About the data</a></div>`;
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>` + (active === "work" ? "" : `
+      <div class="wrap small muted disclosure" style="padding-block:10px">Rebuilt from my professional work using fictional data as of November 28, 2026. Working code and models, adaptable to other industries, data and platforms. <a href="/about-data/">About the data</a></div>`);   // the work page says this beside its demos
     el.querySelector("[data-theme-toggle]").addEventListener("click", UI.toggleTheme);
     const menu = el.querySelector(".menu");
     document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });

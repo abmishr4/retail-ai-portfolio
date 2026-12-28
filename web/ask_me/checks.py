@@ -160,6 +160,11 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
                 return f"the fact behind {n} does not say {wrong}; describe it the way the fact does"
             if all(f["kind"] == "demo" for f in holders) and not re.search(r"\b(demo|sample|invented)", text, re.I):
                 return "say that this figure comes from a demo on invented data"
+    for s in sentences(text):   # the missing-products result: tracked sales, not proven extra revenue, and an estimate stays one
+        if "1e+06" in numbers(s) and (not re.search(r"\btracked\b", s, re.I) or re.search(r"\b(?:revenue|incremental\w*|added|adding|extra|additional|lift)\b", s, re.I)):
+            return 'the $1M is "approximately $1M in tracked online sales after identified products went live"; never call it revenue, added or incremental'
+        if "20000" in numbers(s) and not re.search(r"\bestimat", s, re.I):
+            return "the $20K daily opportunity was estimated; say so in that sentence"
     for s in sentences(text):   # the parts of the total belong to several projects, never to one
         if "7e+06" in numbers(s) and bool(re.search("forecast", s, re.I)) != bool(re.search("analyst", s, re.I)):
             return "the $7M comes from the forecasts and the AI analyst together; never credit it to one of them"

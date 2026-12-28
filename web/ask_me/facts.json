@@ -52,7 +52,7 @@
   {
    "id": "R2",
    "kind": "real",
-   "text": "About $1.8M of the $8.8M is measured: added online sales, an outside vendor's contract ended, and recovered hotel bookings. About $7M is modeled, from decisions teams made with my forecasts and AI analyst."
+   "text": "About $1.8M of the $8.8M is measured: tracked online sales after identified products went live, an outside vendor's contract ended, and recovered hotel bookings. About $7M is modeled, from decisions teams made with my forecasts and AI analyst."
   },
   {
    "id": "R3",
@@ -86,7 +86,25 @@
    "id": "R8",
    "kind": "real",
    "project": "reports",
-   "text": "Missing online products: $1M+ in added revenue and a 550 basis point gain in online assortment visibility, from finding products sold in stores but missing online."
+   "text": "Missing online products: approximately $1M in tracked online sales after identified products went live, and online assortment visibility improved by 550 basis points. My analysis found products sold in stores but missing online. Business teams published them."
+  },
+  {
+   "id": "R20",
+   "kind": "real",
+   "project": "reports",
+   "text": "Missing online products: the work began with an investigation in footwear. A common SKU identifier linked store sales and stock to the online catalog, which showed what stores sold and the website did not."
+  },
+  {
+   "id": "R21",
+   "kind": "real",
+   "project": "reports",
+   "text": "Missing online products: the original estimate was a product's daily store sales times its class's online share of total sales over the trailing seven days. The daily opportunity was estimated at approximately $20K."
+  },
+  {
+   "id": "R22",
+   "kind": "real",
+   "project": "reports",
+   "text": "Missing online products: I compared the number of stores with stock today with the product's own historical peak. A regional product can be healthy in few stores. Far fewer stores than before is a signal to investigate, not proof of a problem."
   },
   {
    "id": "R9",
@@ -221,7 +239,7 @@
   {
    "id": "T10",
    "kind": "real",
-   "text": "This site: seven working rebuilds on one invented retailer, with tests and published limits. No employer data, code or business rules are in it. This chat is one more: a live Gemini call limited to these facts."
+   "text": "This site: seven working rebuilds on one invented retailer, with tests and published limits. I rebuilt these demos with newly written code and synthetic data. They contain no employer data or code. This chat is one more: a live Gemini call limited to these facts."
   },
   {
    "id": "W1",
@@ -267,7 +285,13 @@
    "id": "M2",
    "kind": "demo",
    "project": "reports",
-   "text": "Retail Reports: $107K in online sales missed in 90 days because items on shelves were missing online."
+   "text": "Retail Reports: an estimated $107K in online sales missed in 90 days, across 209 SKUs in 45 styles that sell in stores but are missing online. It multiplies 90-day store sales by the class's online-to-store ratio."
+  },
+  {
+   "id": "M9",
+   "kind": "demo",
+   "project": "reports",
+   "text": "Retail Reports, in a controlled simulation: two sneakers are each stocked in 13 stores today. One never had more than 13 stores; the other once had 54."
   },
   {
    "id": "M3",

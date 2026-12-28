@@ -35,6 +35,8 @@
   main select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; color: var(--text); background: var(--surface); max-width: 100%; margin: 0 0 14px 6px; }
   #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 26px 20px; margin-top: 8px; }
   #tiles .tile { border: 0; background: none; padding: 0; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 26px 44px; margin-top: 20px; } .pair h4 { margin: 0; font-size: 1rem; } .pair p { color: var(--text-2); margin: 10px 0 0; }
+  .pair .bars { margin-top: 12px; } .pair .bars i { min-width: 3px; } .block h3 .badge { margin-left: 8px; vertical-align: middle; }
   details.more { margin-top: 30px; } details.more > summary { cursor: pointer; color: var(--accent); width: fit-content; }
   details.more pre { overflow: auto; max-height: 420px; background: var(--surface-2); padding: 18px; border-radius: 8px; font-size: .84rem; } details.more pre b { color: var(--accent); font-weight: 500; }
   @media (max-width: 960px) { .fix { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 32px 0; } }
@@ -48,7 +50,7 @@
     <p class="kicker">Retail Reports · Working demo</p>
 <h1 class="big">Three things to fix this week.</h1>
 <div class="ctx"><p><b>What it is:</b> I built automated reports that find costly business problems and tell teams where to act. This is a public rebuild on fictional data.</p>
-<p><b>In production:</b> $1M+ in added revenue from finding products missing online.</p>
+<p><b>In production:</b> Approximately $1M in tracked online sales after identified products went live. My analysis found them; business teams published them.</p>
 <p><b>Beyond retail:</b> Revenue leakage, inventory exceptions, service-level reporting and operational monitoring.</p></div>
     <p class="lede" id="lede">Four reports run on the data. This page reads them first and leads with the money.</p>
     <div class="fixes" id="fixes"><div class="skeleton" style="height:320px"></div></div>
@@ -81,7 +83,7 @@ function fixes(t){
  $('lede').textContent=`The first is worth about ${usd(g.value)}. Four reports run on this demo retailer's data, and this page leads with what they found on ${new Date(t.as_of+'T00:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'})}.`
  const fix=(amt,when,title,text,visual,more)=>`<div class="fix"><div><div class="amt num">${amt}</div><span>${when}</span></div><div><h2>${title}</h2><p>${text}</p>${more}</div><div>${visual}</div></div>`
  $('fixes').innerHTML=
- fix(usd(g.value),`estimated sales missed in ${g.days} days`,`Put ${g.products} products back on the website`,'They sell in stores and there is stock, but nobody can buy them online.',
+ fix(usd(g.value),`estimated sales missed in ${g.days} days`,`Review ${g.products} styles missing from the website`,'They sell in stores and there is stock, but nobody can buy them online. Some variants are clearance items, so check each one before publishing.',
   `<div class="shelf">${g.top.map(p=>`<div>${UI.pic(p.class_name)}<strong>${esc(plain(p.style_name))}</strong><span class="num">${usd(p.missed_sales)}</span></div>`).join('')}</div>`,`<button data-open="assortment-gaps">See all ${g.products}</button>`)+
  fix(usd(f.value),`lost in ${f.days/7} weeks`,`Find out why online ${esc(f.class_name.toLowerCase())} fell ${F.pct(-f.change,0)}`,
   volume?`Mostly fewer sales, not lower prices: units are down ${F.pct(-f.units_change,0)} and the average price ${F.pct(Math.abs(f.price_change),0)}.`:`Mostly price: the average is down ${F.pct(-f.price_change,0)} and units ${F.pct(Math.abs(f.units_change),0)}.`,
@@ -125,8 +127,34 @@ function scorecard(d){
  }),{yaxis:{tickprefix:'$'}})
 }
 function gaps(d){
+ const items=d.items,total=d.summary.reduce((s,r)=>s+r.missed_sales,0)
  put(card('Missed online sales by class, last 90 days',table([['class_name','Class'],['skus','SKUs',count],['missed_sales','Opportunity',money]],d.summary))+
- card('Worklist, biggest first','<p>Store sales × class online-to-store sales ratio. Review vendor and clearance items separately.</p>'+table([['priority','Rank',count],['queue','Queue'],['sku_id','SKU'],['style_name','Style'],['stock','On hand',count],['store_sales','Store sales',money],['missed_sales','Estimate',money]],d.items)))
+ card(`Worklist, biggest first: ${F.count(items.length)} SKUs in ${new Set(items.map(r=>r.style_id)).size} styles`,'<p>Store sales × class online-to-store sales ratio. Review vendor and clearance items separately.</p>'+table([['priority','Rank',count],['queue','Queue'],['sku_id','SKU'],['style_name','Style'],['stock','On hand',count],['store_sales','Store sales',money],['missed_sales','Estimate',money]],items))+(d.example?history(d.example)+original(d.example,total):''))
+}
+const day=s=>new Date(s+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),cents=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD'})
+const SIM='<span class="badge">Controlled simulation</span>'
+function history(x){
+ const [a,b]=x.comparison
+ const one=(p,title,text)=>`<div><h4>${title}</h4><span class="small muted">${esc(plain(p.style_name))}, SKU ${p.sku_id}</span>
+  <div class="bars"><div class="rest"><span>Peak, ${day(p.peak_date)}</span><i style="width:${100*p.stores_peak/b.stores_peak}%"></i><span class="num">${p.stores_peak}</span></div>
+  <div><span>Now, ${day(x.as_of)}</span><i style="width:${100*p.stores_now/b.stores_peak}%"></i><span class="num">${p.stores_now}</span></div></div><p>${text}</p></div>`
+ return card(`Same store count today, different history ${SIM}`,`<p>Two products in ${esc(x.class_name)}, each in stock in ${a.stores_now} stores. A stock report for today can't tell them apart. Their own peaks can.</p><div class="pair">`+
+  one(a,`Keeps ${F.pct(a.retention,0)} of its peak`,`Every store that carries it is in the ${esc(a.region)} region, and it never had more than ${a.stores_peak}. ${a.stores_now} stores is its normal, healthy range.`)+
+  one(b,`Keeps ${F.pct(b.retention,0)} of its peak`,`It was in ${b.stores_peak} stores and is now in ${b.stores_now}. That is a signal to investigate, not proof of a problem: the cut may be planned.`)+
+  `</div><p class="small faint" style="margin-top:16px">Store counts from ${day(x.history_from)} to ${day(x.as_of)}; the peak date is the last day at the peak. This example comes from a separate simulated history and is not part of the totals above.</p>`)
+}
+function original(x,total){
+ const e=x.estimate,r=x.restored
+ return `<details class="more"><summary>How the original analysis worked</summary><div class="block"><h3>One product, one day ${SIM}</h3>
+ <p>The original estimate was a product's store sales for the day × its class's online share of total sales over the trailing seven days.</p>`+
+ table([['label','Input'],['value','Value',v=>v]],[
+  {label:`Store sales of SKU ${e.sku_id} on ${day(e.date)}, while it was missing online`,value:cents(e.store_sales)},
+  {label:`${x.class_name}, online sales, ${day(e.class_from)} to ${day(e.class_to)}`,value:cents(e.class_online_sales)},
+  {label:`${x.class_name}, store sales, same seven days`,value:cents(e.class_store_sales)},
+  {label:'Online share of total sales',value:F.pct(e.online_share,2)},
+  {label:`Estimated missed online sales that day: ${cents(e.store_sales)} × ${F.pct(e.online_share,2)}`,value:cents(e.missed_sales)}])+
+ `<p style="margin-top:14px">The ${usd(total)} worklist above works differently: 90 days of store sales × the class's online-to-store ratio.</p>
+ <p><b>After it went live.</b> The same SKU was published on ${day(r.published)}. Observed online sales over the next ${r.days} complete days, ${day(r.from)} to ${day(r.to)}, were ${cents(r.online_sales)} from ${F.count(r.online_units)} units. This is what was sold, not what publishing added: some of it may have been bought anyway.</p></div></details>`
 }
 function picks(d){
  put(card('Share of units not found, by store, last eight weeks',plot+table([['store_name','Store'],...units,['inventory_short','Inventory missing',count],['rate','Rate',pct],['ly_rate','Last year',pct]],d.stores))+

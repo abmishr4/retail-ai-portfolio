@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from ask_me import agent
-from ask_me.checks import problem, sources, trimmed
+from ask_me.checks import problem, sources
 from retail_core import llm
 
 client = TestClient(app, client=("10.9.9.9", 1))   # its own address, so these calls do not use up another test's limit
@@ -181,6 +181,7 @@ def test_someone_describing_their_business_is_never_told_about_employer_names(qu
 
 
 @pytest.mark.parametrize("question, says", [("We run a subscription business. How can we predict which clients will cancel?", "who is about to leave"),
+                                            ("We run a subscription business. Which clients should you target to prevent cancellations?", "who is about to leave"),
                                             ("We run a clinic. What would you recommend to reduce waiting times?", "units of work"), ("I manage a clinic and patients leave", "units of work"),
                                             ("We have a number of loans that default", "score each case for risk"), ("We run a big business. How can you help?", "I start from the problem")])
 def test_words_shared_with_another_topic_do_not_hijack_a_business_question(question, says):
@@ -196,14 +197,23 @@ def test_a_business_that_asks_for_names_or_contact_still_gets_the_fixed_answer(q
 def test_a_number_is_never_borrowed_from_another_industry():
     borrowed = "I reduced telecom subscription cancellations by 10%."
     assert "R14" not in [f["id"] for f in sources(borrowed, pick("R17"), ALL)] and problem(borrowed, pick("R17", "R14"), ALL)
+    yours = "My telecom model cut same-day cancellations by 10%, which could help your business."
+    assert "R14" not in [f["id"] for f in sources(yours, pick("R17"), ALL)] and problem(yours, pick("R17", "R14"), ALL)
     assert problem("My hotel model cut same-day cancellations by 10%.", pick("R14"), ALL) is None
     assert problem("For your hotel, my shipment forecasts had under 10% overall error.", pick("R12"), ALL) is None
 
 
-def test_a_disclaimer_is_never_dropped_to_leave_a_claim():
-    text = LONG + " I have never worked in banking. My experience in this industry would help you decide which cases to prioritize."
-    assert trimmed(text, pick("R17"), ALL) == "" and problem(LONG + " My experience in this industry would help you.", pick("R17"), ALL)
-    assert trimmed(LONG + " I built this at Contoso Bank. It would carry over to you.", pick("R17"), ALL) == ""
+@pytest.mark.parametrize("text", ["I worked in aviation.", "I have worked in construction and retail.", "I built forecasts for pharmaceutical companies.", "I have experience in aquaculture.", "My experience in this industry would help you.", "I delivered models for banks.",
+                                  "I helped a hospital cut waiting times.", "My clients include banks and insurers.", "I bring experience from banking.", "I have delivered models in finance and retail.",
+                                  "In hospitality, I reduced churn by 5% in key segments."])
+def test_work_in_another_industry_is_never_claimed(text):
+    assert problem(LONG + " " + text, pick("R17"), ALL)
+
+
+@pytest.mark.parametrize("text", ["I have worked in retail, hospitality and telecom.", "For your bank, I would score each case for risk.", "The same method would apply in healthcare.", "What does your hospital measure today?",
+                                  "In telecom, targeted retention campaigns reduced churn by 5% in key segments."])
+def test_other_industries_can_be_named_as_future_work(text):
+    assert problem(LONG + " " + text, pick("R17", "A2"), ALL) is None
 
 
 def test_a_full_queue_never_holds_a_visitor_past_the_limit(monkeypatch):
@@ -240,10 +250,13 @@ def test_a_right_number_without_its_fact_is_kept(monkeypatch):
 LONG = "I would start with risk scoring for your credit checks, using your past outcomes. I would keep your policy as rules on top and send unclear cases to a person. My telecom churn models covered clients with 2M+ subscribers."
 
 
-def test_one_bad_sentence_does_not_lose_the_answer(monkeypatch):
-    sent = model(monkeypatch, {**GOOD, "facts": ["R17"], "text": LONG + " I handled 100K customers."})
+def test_a_failed_draft_is_corrected_whole_and_never_cut(monkeypatch):
+    bad = {**GOOD, "facts": ["R17"], "text": LONG + " Only 500 records were used for testing. The results looked good."}
+    sent = model(monkeypatch, bad, {**bad, "text": LONG})
     last = ask(FINTECH)[-1]
-    assert last["text"] == LONG and len(sent) == 1
+    assert last["text"] == LONG and len(sent) == 2 and last["corrected"]
+    model(monkeypatch, bad, bad)
+    assert ask(FINTECH)[-1]["engine"] == "saved"
 
 
 def test_an_answer_to_a_described_problem_starts_with_the_problem(monkeypatch):
@@ -259,17 +272,6 @@ def test_a_clinic_is_not_offered_a_shipment_forecast(monkeypatch, name):
     good = {**bad, "text": "For your clinic, I would build a patient-volume forecast so staffing can be planned."}
     model(monkeypatch, bad, good)
     assert "patient-volume" in ask("My clinic has nurses overbooked on Mondays")[-1]["text"]
-
-
-def test_a_kept_draft_is_used_when_the_correction_fails(monkeypatch):
-    model(monkeypatch, {**GOOD, "facts": ["R17"], "text": "I built this at Contoso Bank. " + LONG}, llm.Unavailable("daily_spend"))
-    last = ask(FINTECH)[-1]
-    assert last["text"] == LONG and "Contoso" not in last["text"]
-
-
-def test_a_direct_question_about_the_past_is_never_trimmed(monkeypatch):
-    model(monkeypatch, *[{**GOOD, "facts": ["R17"], "text": LONG + " I have not used Teradata."}] * 2)
-    assert ask("Have you used Teradata?")[-1]["engine"] == "saved"
 
 
 def test_a_slow_call_is_asked_again(monkeypatch):

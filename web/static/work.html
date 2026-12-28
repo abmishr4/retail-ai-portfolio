@@ -24,7 +24,7 @@
   .proof b { font-size: 2.5rem; font-weight: 600; letter-spacing: -.045em; line-height: 1; color: var(--accent); white-space: nowrap; }
   .proof i { font-style: normal; font-size: .9rem; color: var(--accent); white-space: nowrap; }
   .hero .proof p { border-top: 1px solid var(--border); padding-top: 16px; margin: 0; font-size: .9rem; max-width: none; }
-  .proof h2 { font-size: 1.5rem; letter-spacing: -.02em; } .hero .proof .from { border: 0; padding: 0; margin: 8px 0 22px; font-size: 1rem; } .hero h1 + p { margin-bottom: 14px; }
+  .proof h2 { font-size: 1.5rem; letter-spacing: -.02em; } .hero .proof .from { border: 0; padding: 0; margin: 8px 0 22px; font-size: 1rem; } .hero h1 ~ p:not(:last-child) { margin-bottom: 14px; }
   .hero .proof strong { color: var(--text); }
   .also { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 40px; border-top: 1px solid var(--border); padding-top: 28px; }
   .also h2 { grid-column: 1 / -1; font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; margin: 0; } .also a { color: var(--text-2); font-size: .95rem; } .also a:hover { text-decoration: none; }
@@ -84,6 +84,7 @@
     <h1>I build AI tools for everyday business decisions.</h1>
     <p>I'm Abhishek Mishra, a senior data scientist and AI technical lead. I started working in analytics in 2015.</p>
     <p>I've led teams of data scientists and engineers building systems that help businesses forecast demand, understand customer behaviour and make better commercial decisions.</p>
+    <p>Before retail, I worked in hospitality and telecom. My hotel cancellation-risk model cut same-day cancellations by 10%, and targeted retention campaigns reduced telecom churn by 5% in key segments.</p>
   </div>
   <div class="proof">
     <h2>What my work delivered</h2>
@@ -117,7 +118,7 @@
   <p class="muted" style="margin:14px 0 0">These seven figures come from the invented retailer.</p>
   <div class="work">
     <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales at risk over eight weeks if no new stock arrives. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
-    <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated online sales missed in 90 days, because items on store shelves were missing from the website.</p></div><span class="go">See the items</span></a>
+    <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated missed online sales over 90 days. Two products each sell in 13 stores today. One peaked at 13 stores, the other at 54. That difference helps the team decide which missing styles to review first.</p></div><span class="go">Review the missing styles</span></a>
     <a class="lead" href="/next-purchase/"><span class="fig num">$33K</span><div><h3>Next Purchase</h3><p>Repeat sales that went missing in a year. It spots which members are due, what to offer and when to ask.</p></div><span class="go">Meet the shoppers</span></a>
     <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to fewer orders and a shift to promotions, and shows its SQL.</p></div><span class="go">Ask a question</span></a>
     <a class="lead" href="/also-bought/"><span class="fig num">$7.95</span><div><h3>Also Bought</h3><p>Higher average spending in baskets containing a suggested pair. It shows what goes together, and what the rules hold back.</p></div><span class="go">See what pairs</span></a>

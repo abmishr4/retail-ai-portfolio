@@ -546,3 +546,38 @@ def test_large_rate_changes_read_in_points():
     from analyst_agent.agent import points
     assert points("rose 2778 bps, then 2,778 basis points") == "rose 27.8 points, then 27.8 points"
     assert points("up 148 bps to 41.0%, 1,200 orders") == "up 148 bps to 41.0%, 1,200 orders"
+
+
+def test_contact_details_never_reach_the_model_or_come_back(monkeypatch):
+    model = FakeModel([LOOK], [finish("Some brands lost orders.")], [LOOK], [finish()])
+    monkeypatch.setattr(agent.llm, "available", lambda: True)
+    monkeypatch.setattr(agent.llm.BUDGET, "allow", lambda ip: True)
+    monkeypatch.setattr(agent.llm, "chat", model)
+    monkeypatch.setattr(api, "SESSIONS", api.Sessions())
+    c, private = TestClient(app), ("visitor" + "@mail.example.com", "linkedin.com/in/a-visitor")
+    first = c.post("/api/analyst/ask", json={"question": f"{Q} Send it to {private[0]} or {private[1]}", "session_id": private[0]}).text
+    sid = json.loads(first.splitlines()[-1])["session_id"]
+    second = c.post("/api/analyst/ask", json={"question": "And for stores?", "session_id": sid}).text
+    assert len(model.sent) == 4 and "[removed]" in model.sent[2]["contents"][0].parts[0].text   # the earlier turn, already masked
+    for text in (first, second, repr(model.sent), repr(api.SESSIONS.d)):
+        assert not any(p in text for p in private)
+
+
+def test_rules_answers_do_not_repeat_contact_details(monkeypatch):
+    monkeypatch.setattr(agent.llm, "available", lambda: False)
+    r = TestClient(app).post("/api/analyst/ask", json={"question": "What were sales for visitor" + "@mail.example.com last week?"})
+    assert r.status_code == 200 and "visitor@" not in r.text
+
+
+def test_the_log_says_why_without_the_visitors_words(monkeypatch, caplog):
+    def broken(*_, **__):
+        raise RuntimeError("purple elephant")
+    monkeypatch.setattr(agent.llm, "available", lambda: True)
+    monkeypatch.setattr(agent.llm.BUDGET, "allow", lambda ip: True)
+    monkeypatch.setattr(agent.llm, "chat", broken)
+    with caplog.at_level("INFO"):
+        TestClient(app).post("/api/analyst/ask", json={"question": "Why did purple elephant sales fall?"})
+        monkeypatch.setattr(agent, "run", broken)
+        TestClient(app, raise_server_exceptions=False).post("/api/analyst/ask", json={"question": "Why did purple elephant sales fall?"})
+    assert "rules answer used: error:RuntimeError" in caplog.text and "ask failed: RuntimeError at test_agent.py" in caplog.text
+    assert "elephant" not in caplog.text

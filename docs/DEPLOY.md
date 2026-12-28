@@ -41,7 +41,8 @@ Vertex AI needs a paid billing account in a supported region. If Google refuses 
 |---|---|---|
 | `GOOGLE_CLOUD_PROJECT` | not set | Turns Gemini on |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Which model answers |
-| `LLM_PER_IP_PER_DAY` | 10 | Questions one visitor can put to Gemini in a day |
+| `LLM_PER_IP_PER_DAY` | 15 | Questions one visitor can put to Gemini in a day |
+| `LLM_PER_HOUR` | 25 | Questions all visitors together can put to Gemini in an hour, for each site |
 | `LLM_DAILY_CAP` | 800 | Model calls a day |
 | `LLM_DAILY_USD` | 0.15 | Estimated spend a day, after which rules take over |
 

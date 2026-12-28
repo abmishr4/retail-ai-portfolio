@@ -12,16 +12,20 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from site_mode import Pages, masked, page, unlisted
+from site_mode import Pages, page, unlisted
 from starlette.datastructures import MutableHeaders
 
 from ask_me.api import router as ask_me
 from retail_core import db
+from retail_core.privacy import masked
 
 from .guard import Guard
 from .registry import PRODUCTS
 
 log = logging.getLogger("hub")
+logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")
+for name in ("ask_me", "analyst"):   # why a saved or rules answer was used; never what the visitor typed
+    logging.getLogger(name).setLevel(logging.INFO)
 WEB = Path(__file__).resolve().parents[1]
 REPO = WEB.parent
 

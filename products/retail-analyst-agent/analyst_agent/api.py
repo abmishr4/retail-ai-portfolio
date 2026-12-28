@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 import uuid
@@ -13,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from retail_core import db, llm
+from retail_core.privacy import masked, where
 
 from . import agent, answer, data, saved_answers
 from .router import Intent
@@ -71,25 +73,28 @@ def example():
 
 @router.post("/ask")
 def ask(body: Ask, request: Request):
-    sid = body.session_id or uuid.uuid4().hex
+    sid = body.session_id or ""
+    if not re.fullmatch(r"[0-9a-f]{32}", sid):   # only ids made here are used and sent back
+        sid = uuid.uuid4().hex
+    question = masked(body.question)
     ip = llm.visitor(request.headers, request.client.host if request.client else None)
 
     def stream():
         try:
             last, history = SESSIONS.get(sid)
             headline = None
-            for ev in saved_answers.replay(body.question) or agent.run(body.question, history, ip, last):
+            for ev in saved_answers.replay(question) or agent.run(question, history, ip, last):
                 if ev["type"] == "narrative":
                     headline = ev["headline"]
                 if ev["type"] == "done":
                     intent = ev.get("intent")
                     if headline:
                         seen = [{k: x[k] for k in ("metric", "dimension", "filters", "start", "end")} for x in ev["analyses"]]
-                        SESSIONS.put(sid, intent or last, [*history, {"question": body.question, "headline": headline, "looked_at": seen}])
+                        SESSIONS.put(sid, intent or last, [*history, {"question": question, "headline": headline, "looked_at": seen}])
                     ev = {**ev, "intent": intent.as_dict() if intent else None, "session_id": sid}
                 yield json.dumps(ev, default=str) + "\n"
-        except Exception:
-            log.exception("ask failed")
+        except Exception as e:
+            log.error("ask failed: %s at %s", type(e).__name__, where(e))   # the text could hold what the visitor typed
             yield json.dumps({"type": "error", "text": "Something went wrong while answering that. Try rephrasing the question."}) + "\n"
 
     return StreamingResponse(stream(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})

@@ -13,6 +13,7 @@ import time
 from collections.abc import Iterator
 
 from retail_core import llm
+from retail_core.privacy import where
 
 from . import answer, tools
 from .answer import STARTERS
@@ -106,21 +107,21 @@ def run(question: str, history: list[dict] | None = None, ip: str = "local", las
         if not llm.available():
             raise llm.Unavailable("not_configured")
         if not llm.BUDGET.allow(ip):
-            raise llm.Unavailable("rate_limited")
+            raise llm.Unavailable(llm.BUDGET.refusal(ip))
         final = yield from _loop(question, history or [], ds or retailer(), name, r)
     except llm.Unavailable as e:
         reason = e.reason
     except Stop as e:
         reason = str(e)
     except Exception as e:
-        log.exception("agent failed")
+        log.warning("agent failed: %s at %s", type(e).__name__, where(e))   # the text could hold what the visitor typed
         reason = f"error:{type(e).__name__}"
     if reason is None:
         yield from final
         intent = parse(question, last)
         yield r.done(name, intent if intent.kind not in ("refuse", "help") else None)
         return
-    log.info("rules answer used: %s", reason)
+    log.info("rules answer used: %s", reason if reason.startswith("error:") else reason.split(":")[0])   # a failed check can quote the answer
     for ev in answer.run(question, last):
         if ev["type"] == "done":
             ev |= {"fallback": reason, "cost_usd": round(r.cost, 6), "turns": r.turns, "model": name if r.turns else None,

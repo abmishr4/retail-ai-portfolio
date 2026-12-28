@@ -18,7 +18,7 @@ import os
 import subprocess
 import threading
 import time
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -46,7 +46,7 @@ class LLMResult:
 
 
 class _Budget:
-    """Per-visitor daily limit, a daily number of questions and a daily spend limit.
+    """Per-visitor daily limit, an hourly limit for the whole site, a daily number of questions and a daily spend limit.
 
     Kept in memory: the site runs as a single instance, and a restart only resets the day's count.
     The Google Cloud spend cap is the hard stop.
@@ -54,8 +54,10 @@ class _Budget:
 
     HOLD = 0.006   # dollars set aside for a call when its size isn't given
 
-    def __init__(self, per_ip_per_day: int = 10, daily_cap: int = 800, daily_usd: float = 0.15):
-        self.per_ip, self.cap, self.usd = per_ip_per_day, daily_cap, daily_usd
+    def __init__(self, per_ip_per_day: int = 15, daily_cap: int = 800, daily_usd: float = 0.15, per_hour: int = 25,
+                 clock: Callable[[], float] = time.monotonic):
+        self.per_ip, self.cap, self.usd, self.per_hour, self.clock = per_ip_per_day, daily_cap, daily_usd, per_hour, clock
+        self.recent: deque[float] = deque()   # when the last hour's questions were asked
         self.hits: Counter = Counter()
         self.day, self.today, self.spent, self.held = "", 0, 0.0, 0.0
         self.lock = threading.Lock()
@@ -65,15 +67,31 @@ class _Budget:
         if day != self.day:
             self.day, self.today, self.spent = day, 0, 0.0
             self.hits.clear()
+        while self.recent and self.clock() - self.recent[0] >= 3600:
+            self.recent.popleft()
+
+    def _why_not(self, ip: str) -> str | None:
+        if self.hits[ip] >= self.per_ip:
+            return "rate_limited"
+        if self.today >= self.cap or self.spent >= self.usd:
+            return "daily_spend"
+        return "hourly_limit" if len(self.recent) >= self.per_hour else None
 
     def allow(self, ip: str) -> bool:
         with self.lock:
             self._roll()
-            if self.hits[ip] >= self.per_ip or self.today >= self.cap or self.spent >= self.usd:
+            if self._why_not(ip):
                 return False
             self.hits[ip] += 1
             self.today += 1
+            self.recent.append(self.clock())
             return True
+
+    def refusal(self, ip: str) -> str:
+        """Which limit stopped this visitor, for the log and the note on the page."""
+        with self.lock:
+            self._roll()
+            return self._why_not(ip) or "rate_limited"
 
     def hold(self, usd: float = HOLD) -> bool:
         """Set money aside before a call, so calls made at the same moment can't all pass the check. `settle` returns it."""
@@ -91,8 +109,8 @@ class _Budget:
             self.spent += usd
 
 
-BUDGET = _Budget(int(os.getenv("LLM_PER_IP_PER_DAY", "10")), int(os.getenv("LLM_DAILY_CAP", "800")),
-                 float(os.getenv("LLM_DAILY_USD", "0.15")))
+BUDGET = _Budget(int(os.getenv("LLM_PER_IP_PER_DAY", "15")), int(os.getenv("LLM_DAILY_CAP", "800")),
+                 float(os.getenv("LLM_DAILY_USD", "0.15")), int(os.getenv("LLM_PER_HOUR", "25")))
 _client = None
 _client_lock = threading.Lock()
 
@@ -199,7 +217,7 @@ def generate(prompt: str, fallback: Callable[[], Any], *, system: str = "", as_j
     if not available():
         return LLMResult(fallback(), False, "no_key")
     if not BUDGET.allow(ip):
-        return LLMResult(fallback(), False, "rate_limited")
+        return LLMResult(fallback(), False, BUDGET.refusal(ip))
     try:
         response, _ = chat([prompt], system=system or "You are a careful retail analyst.", temperature=temperature,
                            timeout_s=timeout_s)
@@ -213,5 +231,5 @@ def generate(prompt: str, fallback: Callable[[], Any], *, system: str = "", as_j
     except Unavailable as e:
         return LLMResult(fallback(), False, e.reason)
     except Exception as e:  # any other failure -> deterministic path
-        log.warning("LLM fallback: %s", e)
+        log.warning("LLM fallback: %s", type(e).__name__)   # the text could hold what the visitor typed
         return LLMResult(fallback(), False, f"error:{type(e).__name__}")

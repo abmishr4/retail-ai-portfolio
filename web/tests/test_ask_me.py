@@ -459,3 +459,19 @@ def test_home_and_work_pages_agree_with_the_facts():
     home, work = client.get("/").text, client.get("/work/").text
     assert agent.DATA["headline"] in home and agent.DATA["headline"] in work and "measured and modeled business value from my work" in home and "measured and modeled" in work
     assert 'href="/work/"' in home
+
+
+def test_a_busy_hour_is_not_blamed_on_the_visitor(monkeypatch):
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "BUDGET", llm._Budget(per_hour=0))
+    last = list(agent.run("How would you help a hospital plan staffing?"))[-1]
+    assert last["engine"] == "saved" and last["reason"] == "hourly_limit" and "You have used" not in last["note"]
+
+
+def test_the_server_prints_why_a_saved_answer_was_used():
+    """The default log level hides these lines, so the hub turns them on."""
+    import logging
+
+    import app.main  # noqa: F401
+    assert all(logging.getLogger(n).isEnabledFor(logging.INFO) for n in ("ask_me", "analyst.agent"))
+    assert logging.getLogger().handlers

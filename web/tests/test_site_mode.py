@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from retail_core import llm
+from retail_core.privacy import masked
 
 ROOT = Path(__file__).resolve().parents[2]
 EMAIL, LINKEDIN = "me@example.com", "https://www.linkedin.com/in/someone"
@@ -111,7 +112,7 @@ def test_the_model_is_never_given_them(personal, monkeypatch):
 
 @pytest.mark.parametrize("text", ["We have 1,200,000 orders, 300+ stores and $8.8M in 2025-2026.", "Budget 5000 to 10000, 40 hours, SKU 12345, 2026-11-28."])
 def test_masking_leaves_ordinary_numbers_alone(text):
-    assert site_mode.masked(text) == text
+    assert masked(text) == text
 
 
 @pytest.mark.parametrize("path", ["/work", "/about-data", "/api/me/start/", *(f"/{s}" for s in SLUGS)])

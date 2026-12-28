@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from retail_core import llm
+from retail_core.privacy import masked, where
 
 
 @pytest.fixture(autouse=True)
@@ -46,7 +47,37 @@ def test_daily_spend_stops_calls(monkeypatch):
 
 def test_each_visitor_has_a_limit():
     assert [llm.BUDGET.allow("a") for _ in range(4)] == [True, True, True, False]
-    assert llm.BUDGET.allow("b")
+    assert llm.BUDGET.allow("b") and llm.BUDGET.refusal("a") == "rate_limited"
+
+
+def test_the_whole_site_has_an_hourly_limit():
+    now = [0.0]
+    b = llm._Budget(99, 99, 1.0, per_hour=2, clock=lambda: now[0])
+    assert b.allow("a")
+    now[0] = 1800
+    assert b.allow("b") and not b.allow("c") and b.refusal("c") == "hourly_limit"
+    now[0] = 3600   # the first question is an hour old, the second is not
+    assert b.allow("c") and not b.allow("d")
+    assert b.hits["d"] == 0   # a refused question does not use up the visitor's own allowance
+
+
+def test_a_spent_day_is_named_before_a_busy_hour():
+    b = llm._Budget(99, 99, 0.01, per_hour=0)
+    b.settle(0.02)
+    assert not b.allow("a") and b.refusal("a") == "daily_spend"
+
+
+def test_default_limits():
+    b = llm._Budget()
+    assert (b.per_ip, b.per_hour, b.usd) == (15, 25, 0.15)
+
+
+def test_contact_details_are_masked_and_errors_are_located_without_their_message():
+    assert masked("Ask jo.b" + "@mail.example.com or linkedin.com/in/jo-b about 1,200 units") == "Ask [removed] or [removed] about 1,200 units"
+    try:
+        raise ValueError("secret words")
+    except ValueError as e:
+        assert where(e).startswith("test_llm.py:") and "secret" not in where(e)
 
 
 def test_failures_and_bad_json_fall_back(monkeypatch):

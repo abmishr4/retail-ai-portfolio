@@ -39,7 +39,7 @@ def one(question: str) -> dict:
 
 
 if __name__ == "__main__":
-    agent.llm.BUDGET.per_ip = 1000
+    agent.llm.BUDGET.per_ip = agent.llm.BUDGET.per_hour = 1000
     with ThreadPoolExecutor(4) as pool:
         rows = list(pool.map(one, ON + OFF))
     for i, r in enumerate(rows, 1):

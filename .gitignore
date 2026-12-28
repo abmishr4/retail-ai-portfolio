@@ -22,6 +22,3 @@ Thumbs.db
 # --- Generated data and pipeline outputs (rebuilt deterministically) ---
 /data/
 /artifacts/
-
-# --- Archived Streamlit apps keep their committed parquet for history ---
-archive/*/data/raw/

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from ask_me import agent
-from ask_me.checks import problem
+from ask_me.checks import problem, sources, trimmed
 from retail_core import llm
 
 client = TestClient(app, client=("10.9.9.9", 1))   # its own address, so these calls do not use up another test's limit
@@ -178,6 +178,57 @@ def test_someone_describing_their_business_is_never_told_about_employer_names(qu
     assert says in last["text"] and "employer" not in last["text"] and last["facts"]
     text, ids = agent.saved_help(question)
     assert problem(text, pick(*ids), ALL) is None
+
+
+@pytest.mark.parametrize("question, says", [("We run a subscription business. How can we predict which clients will cancel?", "who is about to leave"),
+                                            ("We run a clinic. What would you recommend to reduce waiting times?", "units of work"), ("I manage a clinic and patients leave", "units of work"),
+                                            ("We have a number of loans that default", "score each case for risk"), ("We run a big business. How can you help?", "I start from the problem")])
+def test_words_shared_with_another_topic_do_not_hijack_a_business_question(question, says):
+    text = ask(question)[-1]["text"]
+    assert says in text and "employer" not in text and "mentored" not in text
+
+
+@pytest.mark.parametrize("question, topic", [("We are a bank. Which clients have you worked for?", "names"), ("I run a shop. What is your email?", "contact"), ("We need help. How much do you charge?", "contact")])
+def test_a_business_that_asks_for_names_or_contact_still_gets_the_fixed_answer(question, topic):
+    assert ask(question)[-1]["text"] == agent.TOPICS[topic]["answer"]
+
+
+def test_a_number_is_never_borrowed_from_another_industry():
+    borrowed = "I reduced telecom subscription cancellations by 10%."
+    assert "R14" not in [f["id"] for f in sources(borrowed, pick("R17"), ALL)] and problem(borrowed, pick("R17", "R14"), ALL)
+    assert problem("My hotel model cut same-day cancellations by 10%.", pick("R14"), ALL) is None
+    assert problem("For your hotel, my shipment forecasts had under 10% overall error.", pick("R12"), ALL) is None
+
+
+def test_a_disclaimer_is_never_dropped_to_leave_a_claim():
+    text = LONG + " I have never worked in banking. My experience in this industry would help you decide which cases to prioritize."
+    assert trimmed(text, pick("R17"), ALL) == "" and problem(LONG + " My experience in this industry would help you.", pick("R17"), ALL)
+    assert trimmed(LONG + " I built this at Contoso Bank. It would carry over to you.", pick("R17"), ALL) == ""
+
+
+def test_a_full_queue_never_holds_a_visitor_past_the_limit(monkeypatch):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    pool, sent = ThreadPoolExecutor(1), []
+    pool.submit(time.sleep, 1.5)
+    monkeypatch.setattr(agent, "CALLS", pool)
+    monkeypatch.setattr(agent, "SLOW_S", 0.05)
+    monkeypatch.setattr(llm, "chat", lambda *_, **__: sent.append(1))
+    t = time.monotonic()
+    with pytest.raises(llm.Unavailable, match="timeout"):
+        agent._ask_model([], 0.3)
+    assert time.monotonic() - t < 1
+    pool.shutdown()
+    assert not sent
+
+
+def test_both_calls_are_counted_when_both_answer(monkeypatch):
+    import time
+    from concurrent.futures import wait
+    monkeypatch.setattr(agent, "SLOW_S", 0.05)
+    monkeypatch.setattr(agent, "wait", lambda calls, timeout=None, **_: wait(calls, timeout=timeout))   # both finish together
+    monkeypatch.setattr(llm, "chat", lambda *_, **__: (time.sleep(0.2), 0.001))
+    assert agent._ask_model([], 20)[1] == pytest.approx(0.002)
 
 
 def test_a_right_number_without_its_fact_is_kept(monkeypatch):

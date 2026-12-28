@@ -88,7 +88,7 @@ ADVERT = re.compile(r"(?=.*\b(?:engineer|scientist|analyst|manager|developer|con
                     r"(?=.*\b(?:required|require|must|skills|qualifications|salary|remote|hybrid|full[- ]time|part[- ]time|contract|hourly|budget|apply|role|position|proficien\w+|experience (?:with|in)|build|you will)\b)"
                     r"|\b(?:i|we) (?:need|want) (?:a|an|someone)\b|\b(?:looking for|seeking|hiring) (?:a|an|someone)\b", re.I | re.S)
 # Answered from approved text without the model: contact details, terms and employer names.
-CONTACT_ME = re.compile(r"\b(?:your|an?) (?:e-?mail|phone|number|contact|linkedin|resume|cv)\b|\blinkedin\b|\bget in touch\b|\bhow (?:do|can|would) (?:i|we) hire you\b|\b(?:contact|reach|e-?mail) you\b|\b(?:can|may|could) (?:i|we) call you\b|\b(?:your|hourly|daily|day) rates?\b|\bhow much do you (?:charge|cost)\b|\bwhen can you start\b|\bcan you start\b|\bare you available\b|\byour (?:availability|salary)\b|\b(?:your )?current(?:ly)? (?:job|role|title|position|employer|company|working|work|employed)\b|\bwhere do you work\b|\b(?:are|do) you (?:still )?(?:employed|work(?:ing)? (?:there|now|today))\b|\b(?:which|what) campus\b|\bann arbor\b", re.I)
+CONTACT_ME = re.compile(r"\b(?:your|an?) (?:e-?mail|phone|number(?! of\b)|contact|linkedin|resume|cv)\b|\blinkedin\b|\bget in touch\b|\bhow (?:do|can|would) (?:i|we) hire you\b|\b(?:contact|reach|e-?mail) you\b|\b(?:can|may|could) (?:i|we) call you\b|\b(?:your|hourly|daily|day) rates?\b|\bhow much do you (?:charge|cost)\b|\bwhen can you start\b|\bcan you start\b|\bare you available\b|\byour (?:availability|salary)\b|\b(?:your )?current(?:ly)? (?:job|role|title|position|employer|company|working|work|employed)\b|\bwhere do you work\b|\b(?:are|do) you (?:still )?(?:employed|work(?:ing)? (?:there|now|today))\b|\b(?:which|what) campus\b|\bann arbor\b", re.I)
 WHO_FOR = re.compile(r"\b(?:which|what) (?:compan(?:y|ies)|employers?|clients?|retailer|hotel chain)\b|\b(?:did|do|have) you (?:ever )?work(?:ed)? (?:at|for)\b|\bwho (?:do|did|have) you work\w* for\b|\bname (?:of )?(?:your|the) (?:employer|company|retailer|clients?)\b", re.I)
 # A direct question about a platform I have confirmed I did not work on gets a direct answer.
 USED_IT = re.compile(r"\b(?:have you (?:ever )?(?:used|worked (?:with|on|in)|built on)|do you (?:know|use)|did you (?:use|work (?:with|on))|are you (?:familiar|experienced) (?:with|in|on)|experience (?:with|in|on))\b", re.I)
@@ -133,7 +133,12 @@ def fixed(question: str) -> dict | None:
         names = " or ".join(asked)
         return {"id": "platform", "facts": ["T14"], "next": ["newplatform", "stack", "first"], "answer":
                 f"My production work is on Google Cloud and BigQuery, not {names}. The SQL, pipelines and modeling carry over, and I would start with a small working piece on yours."}
-    return next((TOPICS[t] for t, rule in (("contact", CONTACT_ME), ("names", WHO_FOR), ("newplatform", WEAKNESS)) if rule.search(question)), None)
+    for topic, rule in (("contact", CONTACT_ME), ("names", WHO_FOR), ("newplatform", WEAKNESS)):
+        m = rule.search(question)
+        # "Which clients will cancel?" from someone describing their business is about their clients, not mine.
+        if m and (not ABOUT_THEM.search(question) or re.search(r"\byou|linkedin|in touch", m[0] + (question[m.end():m.end() + 20] if topic == "names" else ""), re.I)):
+            return TOPICS[topic]
+    return None
 
 
 def exact(question: str) -> dict | None:
@@ -181,8 +186,9 @@ def stack(question: str) -> str:
     return home + (f"\n- **For your post:** I would bring the same approach to {', '.join(found)}." if found else "")
 
 
-def _fits(question: str) -> list[dict]:
-    scored = sorted(((len({m.lower() for m in re.findall(rf"\b(?:{f['words']})", question, re.I)}), -i) for i, f in enumerate(SAVED["fits"])), reverse=True)
+def _fits(question: str, skip: str = "") -> list[dict]:
+    question = re.sub(r"\b(?:you|your|any|please) recommend\w*", " ", question, flags=re.I)   # asking for advice, not for a recommender
+    scored = sorted(((len({m.lower() for m in re.findall(rf"\b(?:{f['words']})", question, re.I)}), -i) for i, f in enumerate(SAVED["fits"]) if skip not in f["facts"]), reverse=True)
     return [SAVED["fits"][-i] for n, i in scored if n][:2] or [SAVED["other_fit"]]
 
 
@@ -197,7 +203,7 @@ def saved_fit(question: str) -> tuple[str, list[str]]:
 
 def saved_help(question: str) -> tuple[str, list[str]]:
     """For someone who described their business, without the model: the closest delivered work and how I would do theirs."""
-    fits = _fits(question)
+    fits = _fits(question, skip="A7")   # "I manage a clinic" does not ask whether I have managed people
     ids = list(dict.fromkeys(x for f in fits for x in f["facts"]))
     parts = [f"{f['how']} {f['delivered']}" for f in fits]
     return "\n\n".join([*parts, "Which step costs you the most time or money today? Tell me, and I can be specific."]), ids
@@ -271,8 +277,14 @@ def _ask_model(contents: list, left: float, **config) -> tuple:
     """One answer from the model. A call that fails or is slow is asked again, and the first good reply wins."""
     ends = time.monotonic() + left
 
+    def ask():
+        remaining = ends - time.monotonic()   # measured when the call starts, as it may have waited for a free worker
+        if remaining < 9.5:
+            raise llm.Unavailable("timeout")
+        return llm.chat(list(contents), timeout_s=max(10.0, min(CALL_S, remaining)), **config)
+
     def call():
-        return CALLS.submit(llm.chat, list(contents), timeout_s=min(CALL_S, ends - time.monotonic()), **config)
+        return CALLS.submit(ask)
 
     first = call()
     wait([first], timeout=SLOW_S)
@@ -280,10 +292,14 @@ def _ask_model(contents: list, left: float, **config) -> tuple:
         return first.result()
     calls = {first, call()} if ends - time.monotonic() >= 10 else {first}   # the service refuses shorter deadlines
     while True:
-        done, calls = wait(calls, return_when=FIRST_COMPLETED)
-        good = next((c for c in done if c.exception() is None), None)
-        if good or not calls:
-            return (good or done.pop()).result()
+        done, calls = wait(calls, timeout=max(0.0, ends - time.monotonic()), return_when=FIRST_COMPLETED)
+        good = [c for c in done if c.exception() is None]
+        if good or not calls or not done:
+            for c in calls:
+                c.cancel()   # one still queued never reaches the model
+            if not done:
+                raise llm.Unavailable("timeout")
+            return (good[0].result()[0], sum(c.result()[1] for c in good)) if good else done.pop().result()
 
 
 def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Iterator[dict]:

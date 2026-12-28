@@ -23,6 +23,10 @@ NEGATIVE = re.compile(r"\bI (?:have not|haven['’]t|have never|have no\b|do not
 UNPROVEN = re.compile(r"\b(aws|amazon web services|azure|sap|s/4hana|abap|snowflake|databricks|spark|pyspark|hadoop|kafka|flink|beam|fivetran|airbyte|nifi|teradata|informatica|synapse|redshift|sagemaker|kubernetes|docker|terraform|"
                       r"pytorch|keras|langchain|langgraph|llamaindex|openai|gpt[\w.-]*|chatgpt|mistral|power ?bi|qlik|dbt|oracle|salesforce|computer vision|robotics|speech recognition|"
                       r"react|node\.?js|java|scala|golang|rust|c\+\+(?!\w)|mlflow|kubeflow|pinecone|supply chain|manufacturing|healthcare|banking|insurance|energy|saas)(?!\w)", re.I)
+# A sentence that leans on an industry it does not prove, or on the sentence before it.
+VAGUE = re.compile(r"\bmy (?:\w+ ){0,2}(?:experience|background|work|track record) (?:in|with|across) (?:this|that|your|the same) (?:\w+ )?(?:industry|field|sector|domain|space|business)\b", re.I)
+LEANS = re.compile(r"(?:it|that|this|these|those|they|there|which|so|both|also|instead|but|however)\b", re.I)
+FIELDS = {"telecom": re.compile(r"\b(?:telecom\w*|subscribers?|subscriptions?)\b", re.I), "hotels": re.compile(r"\b(?:hotels?|hospitality|bookings?)\b", re.I), "retail": re.compile(r"\b(?:retail\w*|stores?|assortment)\b", re.I)}
 CONTACT = re.compile(r"[\w.+-]+@[\w-]+\.\w{2,}|https?:|www\.|\blinkedin\b|\bgit" r"hub\b|\+?\d[\d\s().-]{8,}\d", re.I)
 CODE = re.compile(r"```|^\s*(?:def|import|from|class|SELECT|function|const|let|#include)\b.*[(;:*=]|\bprint\(|\bconsole\.log", re.M)
 PROMISE = re.compile(r"\bI(?:'m| am) available\b|\bI can start\b|\bI (?:will|'ll|can) (?:guarantee|deliver (?:it|this|that) (?:in|by|within))|\bguarantee[ds]?\b|\bmy (?:hourly )?rate\b|\bper hour\b", re.I)
@@ -93,22 +97,38 @@ def _strangers(s: str, vocabulary: set[str]) -> list[str]:
     return [w for w in names if w.lower() not in vocabulary | PLAIN and not all(p.lower() in vocabulary | PLAIN for p in re.split(r"[-/.]", w) if p)]
 
 
+def _other_field(s: str, holders: list[dict]) -> str | None:
+    """The industry a sentence about the past names, when every fact behind its number is from another one."""
+    named = {k for k, rule in FIELDS.items() if rule.search(s)}
+    real = {k for f in holders if f["kind"] == "real" for k in FIELDS
+            if not f.get("project") or k == (f["project"] if f["project"] in FIELDS else "retail") or FIELDS[k].search(f["text"])}   # a total has no project and spans them all
+    return ", ".join(sorted(named)) if named and real and not named & real and not re.search(r"\byours?\b", s, re.I) and not WOULD.search(s) else None
+
+
 def sources(text: str, cited: list[dict], everything: list[dict]) -> list[dict]:
     """The cited facts, plus the approved fact behind any other number in the text. The model often states a right
     number and forgets to list its fact; that is no reason to lose the answer. `problem` still checks what is said."""
     found = list(cited)
     for s in sentences(text):
         for n in numbers(s) - numbers("\n".join(f["text"] for f in found)):
-            near = [(len(_stems(s) & _stems(f["text"])), f["kind"] != "demo", f) for f in everything if n in numbers(f["text"])]
+            near = [(len(_stems(s) & _stems(f["text"])), f["kind"] != "demo", f) for f in everything if n in numbers(f["text"]) and not _other_field(s, [f])]
             best = max(near, key=lambda x: x[:2], default=(0, False, None))
-            if best[0]:
+            if best[0] >= 2:   # one shared word is chance, not the same result
                 found.append(best[2])
     return found
 
 
 def trimmed(text: str, cited: list[dict], everything: list[dict]) -> str:
-    """The text without the sentences that fail a check, or "" when what is left can't stand alone."""
-    lines = []
+    """The text without the sentences that fail a check, or "" when what is left can't stand alone.
+
+    A sentence that says what I have not done is never dropped quietly, and nor is one that the next sentence leans on."""
+    lines, failed = [], False
+    for s in sentences(text):
+        if failed and LEANS.match(s):
+            return ""
+        failed = problem(s, cited, everything) is not None
+        if failed and NEGATIVE.search(s):
+            return ""
     for line in text.split("\n"):
         bullet = re.match(r"\s*[-*•]\s+", line)
         start = bullet[0] if bullet else ""
@@ -143,6 +163,8 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
         return "do not state a current job, title or employer; say that I lead AI, machine learning and data science solutions, and what I have delivered"
     if JUNIOR.search(text):
         return "do not mention workshops, courses, learning or ramping up; say that I deliver the same work on their platform"
+    if VAGUE.search(text):
+        return "do not claim experience in their industry; name the industry the work was in"
     known = numbers(source)
     for s in sentences(text):
         boast = BOAST.search(s)
@@ -155,6 +177,8 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
             holders = [f for f in cited if n in numbers(f["text"])]
             if not any(_stems(s) & _stems(f["text"]) for f in holders):
                 return f"say what the number {n} measures, in the words of its fact"
+            if field := _other_field(s, holders):
+                return f"the fact behind {n} is not from {field}; name the industry it came from"
             if holders and (wrong := next(filter(None, (_twisted(part, holders) for part in re.split(r",\s|;\s|\s(?:and|but|while)\s", s) if n in numbers(part))), None)):
                 return f"the fact behind {n} does not say {wrong}; describe it the way the fact does"
             if all(f["kind"] == "demo" for f in holders) and not re.search(r"\b(demo|sample|invented)", text, re.I):

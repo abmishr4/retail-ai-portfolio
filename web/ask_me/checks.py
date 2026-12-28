@@ -93,6 +93,31 @@ def _strangers(s: str, vocabulary: set[str]) -> list[str]:
     return [w for w in names if w.lower() not in vocabulary | PLAIN and not all(p.lower() in vocabulary | PLAIN for p in re.split(r"[-/.]", w) if p)]
 
 
+def sources(text: str, cited: list[dict], everything: list[dict]) -> list[dict]:
+    """The cited facts, plus the approved fact behind any other number in the text. The model often states a right
+    number and forgets to list its fact; that is no reason to lose the answer. `problem` still checks what is said."""
+    found = list(cited)
+    for s in sentences(text):
+        for n in numbers(s) - numbers("\n".join(f["text"] for f in found)):
+            near = [(len(_stems(s) & _stems(f["text"])), f["kind"] != "demo", f) for f in everything if n in numbers(f["text"])]
+            best = max(near, key=lambda x: x[:2], default=(0, False, None))
+            if best[0]:
+                found.append(best[2])
+    return found
+
+
+def trimmed(text: str, cited: list[dict], everything: list[dict]) -> str:
+    """The text without the sentences that fail a check, or "" when what is left can't stand alone."""
+    lines = []
+    for line in text.split("\n"):
+        bullet = re.match(r"\s*[-*•]\s+", line)
+        start = bullet[0] if bullet else ""
+        kept = [s for s in sentences(line[len(start):]) if problem(s, cited, everything) is None]
+        lines.append(start + " ".join(kept) if kept else "")
+    left = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return left if len(left.split()) >= 30 and problem(left, cited, everything) is None else ""
+
+
 def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
     """None when the answer can be shown."""
     if not text.strip():

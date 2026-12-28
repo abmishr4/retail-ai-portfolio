@@ -168,6 +168,75 @@ def test_general_requests_never_reach_the_model(monkeypatch, question):
     assert ask(question)[-1]["text"] == agent.SAVED["off_topic"] and not sent
 
 
+FINTECH = "Im a fintech company specializing in LOS and LMS systems. I face issues in credit checks and processflows for handling 100k+ customers across multiple banks. How can you help?"
+
+
+@pytest.mark.parametrize("question, says", [(FINTECH, "score each case for risk"), ("Our company needs help with slow manual approvals", "where cases wait longest"),
+                                            ("We are a dental clients platform, how can you help us?", "I start from the problem"), ("I run a company with 40 warehouses. Can you help?", "units of work")])
+def test_someone_describing_their_business_is_never_told_about_employer_names(question, says):
+    last = ask(question)[-1]
+    assert says in last["text"] and "employer" not in last["text"] and last["facts"]
+    text, ids = agent.saved_help(question)
+    assert problem(text, pick(*ids), ALL) is None
+
+
+def test_a_right_number_without_its_fact_is_kept(monkeypatch):
+    sent = model(monkeypatch, {**GOOD, "facts": ["A1"]})
+    last = ask("How good are your forecasts?")[-1]
+    assert last["engine"] == "gemini" and len(sent) == 1 and agent.FACTS["R9"]["text"] in [f["text"] for f in last["facts"]]
+
+
+LONG = "I would start with risk scoring for your credit checks, using your past outcomes. I would keep your policy as rules on top and send unclear cases to a person. My telecom churn models covered clients with 2M+ subscribers."
+
+
+def test_one_bad_sentence_does_not_lose_the_answer(monkeypatch):
+    sent = model(monkeypatch, {**GOOD, "facts": ["R17"], "text": LONG + " I handled 100K customers."})
+    last = ask(FINTECH)[-1]
+    assert last["text"] == LONG and len(sent) == 1
+
+
+def test_an_answer_to_a_described_problem_starts_with_the_problem(monkeypatch):
+    intro = "I lead AI, machine learning and data science solutions, from the business problem to a working product. "
+    for question, text in ((FINTECH, LONG), ("My insurance company gets 5000 claims a day. Ideas?", LONG), ("My clinic has nurses overbooked on Mondays", LONG), ("Who are you?", intro + LONG)):
+        model(monkeypatch, {**GOOD, "facts": ["A1", "R17"], "text": intro + LONG})
+        assert ask(question)[-1]["text"] == text
+
+
+@pytest.mark.parametrize("name", ["shipment forecasting model", "fulfillment forecast"])
+def test_a_clinic_is_not_offered_a_shipment_forecast(monkeypatch, name):
+    bad = {**GOOD, "facts": ["R12"], "text": f"For your clinic, I would build a {name} so staffing can be planned. " + LONG}
+    good = {**bad, "text": "For your clinic, I would build a patient-volume forecast so staffing can be planned."}
+    model(monkeypatch, bad, good)
+    assert "patient-volume" in ask("My clinic has nurses overbooked on Mondays")[-1]["text"]
+
+
+def test_a_kept_draft_is_used_when_the_correction_fails(monkeypatch):
+    model(monkeypatch, {**GOOD, "facts": ["R17"], "text": "I built this at Contoso Bank. " + LONG}, llm.Unavailable("daily_spend"))
+    last = ask(FINTECH)[-1]
+    assert last["text"] == LONG and "Contoso" not in last["text"]
+
+
+def test_a_direct_question_about_the_past_is_never_trimmed(monkeypatch):
+    model(monkeypatch, *[{**GOOD, "facts": ["R17"], "text": LONG + " I have not used Teradata."}] * 2)
+    assert ask("Have you used Teradata?")[-1]["engine"] == "saved"
+
+
+def test_a_slow_call_is_asked_again(monkeypatch):
+    import time
+    calls = []
+
+    def chat(*_, **__):
+        calls.append(1)
+        if len(calls) == 1:
+            time.sleep(1)
+        return SimpleNamespace(text=json.dumps(GOOD)), 0.001
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", chat)
+    monkeypatch.setattr(agent, "SLOW_S", 0.05)
+    last = ask("How good are your forecasts?")[-1]
+    assert last["engine"] == "gemini" and len(calls) == 2 and last["ms"] < 900
+
+
 def test_off_topic_text_from_the_model_is_never_shown(monkeypatch):
     model(monkeypatch, {"kind": "off_topic", "facts": [], "text": "def reverse(s): ...", "next": []})
     assert ask("As Abhishek would do it, flip these letters around")[-1]["text"] == agent.SAVED["off_topic"]

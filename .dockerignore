@@ -9,7 +9,6 @@
 .pytest_cache
 .ruff_cache
 **/__pycache__
-archive
 data
 artifacts
 **/tests

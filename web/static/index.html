@@ -9,7 +9,7 @@
 <meta property="og:description" content="Ask my live AI about my work and how it fits yours.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/static/favicon.svg?v=3" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css?v=4">
 <style>
   /* ---- fixed shell: side rail, header, and one stage that changes ---- */
@@ -37,7 +37,7 @@
   .sub { font-size: 1.1rem; color: var(--text-2); margin: 0; max-width: 50ch; text-wrap: balance; } .sub b { color: var(--text); font-weight: 600; }
   .proof { display: flex; margin: 30px 0 0; } .proof div { flex: 1; max-width: 236px; display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 28px; } .proof div + div { border-left: 1px solid var(--line); }
   .proof dd { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .proof dt { font-size: .84rem; color: var(--text-2); text-wrap: balance; }
-  .reach { justify-content: center; }
+  .explore { margin-top: 28px; flex: none; } .reach { justify-content: center; }
   .hint { position: absolute; left: 50%; bottom: 22px; border: 0; background: none; font: inherit; font-size: .88rem; color: var(--text-2); cursor: pointer; display: grid; justify-items: center; gap: 7px; padding: 6px 16px; white-space: nowrap; opacity: calc(1 - var(--hint)); transform: translate(-50%, calc(var(--hint) * 10px)); }
   .hint:hover { color: var(--text); } .hint .ic { color: var(--accent); animation: nudge 2.4s ease-in-out infinite; } @keyframes nudge { 50% { transform: translateY(5px); } }
 
@@ -65,13 +65,13 @@
   .send { flex: none; width: 36px; height: 36px; margin-bottom: 1px; border: 0; border-radius: 9px; background: var(--accent); color: var(--on-accent); cursor: pointer; display: grid; place-items: center; transition: background .15s; } .send:disabled { background: none; color: var(--accent); cursor: default; } .send .ic { width: 17px; height: 17px; }
   .fine { font-size: .77rem; color: var(--text-3); margin: 9px 0 0; text-align: center; text-wrap: balance; }
 
-  @media (max-height: 700px) { .me { width: 58px; height: 58px; margin-bottom: 16px; } h1 { margin-bottom: 14px; } .proof { margin-top: 22px; } .hint { bottom: 12px; } }
+  @media (max-height: 700px) { .explore { margin-top: 18px; } .me { width: 58px; height: 58px; margin-bottom: 16px; } h1 { margin-bottom: 14px; } .proof { margin-top: 22px; } .hint { bottom: 12px; } }
   @media (max-width: 720px) {
     .shell { grid-template: 58px minmax(0, 1fr) / minmax(0, 1fr); } .rail { display: none; } .suite-nav .wrap { height: 57px; } #again span { display: none; } #again { padding: 8px; }
     .sub { font-size: 1rem; } .proof div { padding: 0 14px; } .proof dd { font-size: 1.12rem; } .proof dt { font-size: .78rem; line-height: 1.35; }
     .col { padding: 0 16px; } #cards { gap: 10px; } #cards button { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; font-size: .93rem; } .dock { padding-bottom: 10px; } .fine { font-size: .72rem; }
   }
-  @media (max-width: 720px) and (max-height: 700px) { .home { padding-inline: 16px; } h1 { font-size: 1.45rem; margin-bottom: 10px; } .sub { font-size: .93rem; } .proof { margin-top: 16px; } }
+  @media (max-width: 720px) and (max-height: 700px) { .home { padding: 12px 16px 74px; } .me { width: 46px; height: 46px; margin-bottom: 10px; } .explore { margin-top: 12px; padding: 7px 14px; } .reach { margin: 6px 0 0; } h1 { font-size: 1.45rem; margin-bottom: 10px; } .sub { font-size: .93rem; } .proof { margin-top: 16px; } }
   @media (prefers-reduced-motion: reduce) { .view, .dock, #cards button { transform: none; filter: none; } .hint { transform: translate(-50%, 0); } .hint .ic { animation: none; } .w { opacity: 1; animation: none; } }
 </style>
 </head>
@@ -103,10 +103,11 @@
       <h1>I'm Abhishek. <span>I lead and build AI and ML solutions that help businesses automate analysis, predict demand and make better decisions.</span></h1>
       <p class="sub"><b>$8.8M</b> in measured and modeled business value from my work.<br>I have worked in retail, hospitality and telecom.</p>
       <dl class="proof">
-        <div><dt>for answers that took 2 to 3 days</dt><dd>&lt;12 sec</dd></div>
+        <div><dt>typical answer time, down from 2 to 3 days</dt><dd>&lt;12 sec</dd></div>
         <div><dt>items per order, A/B tested</dt><dd>+5%</dd></div>
         <div><dt>median weekly forecast accuracy</dt><dd>93%</dd></div>
       </dl>
+      <a class="btn explore" href="/work/">Explore my work</a>
       <!--contact:home-->
       <button class="hint" id="hint"><svg class="ic"><use href="#i-down"/></svg>Ask Abhishek, my live AI</button>
       <noscript><p>The chat needs JavaScript. <a href="/work/">See my work</a> instead.</p></noscript>

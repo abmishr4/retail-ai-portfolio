@@ -50,7 +50,12 @@ def scorecard():
 def gaps(limit: int = Query(100, ge=1, le=1000)):
     d = read("assortment-gaps").sort_values("priority")
     summary = d.groupby("class_name", as_index=False).agg(skus=("sku_id", "size"), missed_sales=("missed_sales", "sum"))
-    return dict(summary=records(summary.sort_values("missed_sales", ascending=False)), items=records(d.head(limit)))
+    example = OUT / "assortment-example.json"       # from a separate simulated history, kept out of the totals
+    return dict(
+        summary=records(summary.sort_values("missed_sales", ascending=False)),
+        items=records(d.head(limit)),
+        example=json.loads(example.read_text()) if example.exists() else None,
+    )
 
 
 @router.get("/short-picks")

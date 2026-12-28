@@ -101,6 +101,15 @@ def test_sample_data_disclosure():
         assert "£" not in page.text and "/real" not in page.text
 
 
+def test_the_work_page_explains_the_demos_beside_them():
+    """Its opening is about the person. What the demos are, and the link to the data, sit next to the demos, and no date is given."""
+    html = client.get("/work/").text
+    top, demos = html.split('<section id="try">')
+    assert "fictional retailer and synthetic data" in demos and 'href="/about-data/"' in demos
+    assert "November" not in top and "What my work delivered" in top
+    assert 'active === "work" ? "" :' in client.get("/static/js/ui.js").text
+
+
 def test_every_product_page_explains_itself_on_arrival():
     """Someone can land on a product page first. It must say what it is, without JavaScript, using approved results only."""
     root = Path(__file__).resolve().parents[2]

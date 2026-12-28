@@ -5,6 +5,7 @@ from time import perf_counter
 from retail_core import db
 
 from . import takeaways
+from .assortment import examples
 
 OUT = db.artifacts_dir() / "analytics"
 REPORTS = {
@@ -46,6 +47,8 @@ def run():
         results[name] = df
         df.to_parquet(OUT / f"{name}.parquet", index=False)
     (OUT / "takeaways.json").write_text(json.dumps(takeaways.build(results["assortment-gaps"], results["short-picks"])))
+    example = examples.build()
+    (OUT / "assortment-example.json").write_text(json.dumps(example))
     metrics = dict(rows=counts, checks=checks, seconds=perf_counter() - start)
     (OUT / "metrics.json").write_text(json.dumps(metrics))
     print(metrics)

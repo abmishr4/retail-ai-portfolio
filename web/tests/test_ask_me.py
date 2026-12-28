@@ -114,6 +114,10 @@ def test_every_prompt_answers_without_the_model(topic):
     ("My AI analyst drove about $7M in modeled business value.", ["R2"]),
     ("My forecasting brought $8.8M in measured and modeled value.", ["R1"]),
     ("I am a certified Google Cloud expert.", ["T7"]),
+    ("I found products missing online, for $1 million in added revenue.", ["R8"]),
+    ("My report brought $1M in incremental tracked online sales.", ["R8"]),
+    ("Products missing online were worth $1M in online sales.", ["R8"]),
+    ("Products missing online cost $20K in sales daily.", ["R21"]),
 ])
 def test_unsupported_answers_are_held_back(text, ids):
     assert problem(text, pick(*ids), ALL)
@@ -127,10 +131,11 @@ def test_unsupported_answers_are_held_back(text, ids):
     ("My production work runs on Google Cloud, and the same design carries over to AWS.", ["T7"]),
     ("I built a chatbot that answers from documents and data together.", ["T12"]),
     ("My demand forecasting would carry over to spare parts in a supply chain.", ["I2"]),
-    ("Of the $8.8M, about $1.8M is measured: added online sales, a vendor contract ended, and recovered hotel bookings.", ["R2"]),
+    ("Of the $8.8M, about $1.8M is measured: tracked online sales after identified products went live, a vendor contract ended, and recovered hotel bookings.", ["R2"]),
     ("I earned $8.8M in measured and modeled business value.", ["R1"]),
     ("The demo flags $301K in sales at risk if no new stock arrives.", ["M1"]),
-    ("I found products sold in stores but missing online, for $1 million in added revenue.", ["R8"]),
+    ("I found products missing online, and approximately $1 million in tracked online sales followed.", ["R8"]),
+    ("The daily opportunity was estimated at approximately $20K.", ["R21"]),
 ])
 def test_supported_answers_pass(text, ids):
     assert problem(text, pick(*ids), ALL) is None
@@ -379,6 +384,26 @@ def test_no_current_job_is_claimed(text):
 def test_current_role_questions_go_to_a_person(monkeypatch, question):
     sent = model(monkeypatch)
     assert ask(question)[-1]["text"] == agent.TOPICS["contact"]["answer"] and not sent
+
+
+def test_the_report_figures_match_the_report():
+    """The chat quotes the demo's estimate and its simulated example as text, so both must agree with what the page shows."""
+    d = client.get("/api/analytics/assortment-gaps?limit=1000").json()
+    a, b = d["example"]["comparison"]
+    estimate = f"${sum(r['missed_sales'] for r in d['summary']) / 1e3:.0f}K"
+    counts = f"{len(d['items'])} SKUs in {len({r['style_id'] for r in d['items']})} styles"
+    for text in (agent.FACTS["M2"]["text"], agent.TOPICS["estimate"]["answer"]):
+        assert estimate in text and counts in text and "90" in text
+    assert d["example"]["class_name"] == "Womens Sneakers" and a["stores_now"] == b["stores_now"] == a["stores_peak"]
+    for text in (agent.FACTS["M9"]["text"], agent.TOPICS["peak"]["answer"]):
+        assert f"{a['stores_now']} stores" in text and f"more than {a['stores_peak']}" in text and f"had {b['stores_peak']}" in text
+
+
+def test_the_missing_products_result_is_worded_the_same_everywhere():
+    approved = "tracked online sales after identified products went live"
+    pages = [client.get(p).text for p in ("/analytics/", "/work/")]
+    assert all(approved in t for t in [*pages, agent.FACTS["R8"]["text"], agent.TOPICS["missing"]["answer"]])
+    assert not [t for t in [*pages, json.dumps(agent.SAVED), json.dumps(agent.DATA)] if "added revenue" in t or "added online sales" in t or "$1M+" in t]
 
 
 def test_job_dates_are_not_in_the_facts():

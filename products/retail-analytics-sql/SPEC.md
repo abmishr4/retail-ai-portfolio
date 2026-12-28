@@ -17,3 +17,8 @@ A suite of scheduled SQL reports, run early each morning, writing reporting tabl
 - Assortment gaps: among planted `online_assortment_gaps.style_ids` with store sales in the last 90 days, recall **≥ 95%**; precision **≥ 90%** (flagged styles that are planted gaps).
 - Short picks: at least **4 of the 5** planted hot-spot stores are in the top 5 by short-pick rate.
 - Scorecard reconciliation exact to the cent; LY dates come from `dim_calendar.date_ly`.
+
+## M1A: assortment history prototype (isolated, not integrated)
+- `analytics_sql/assortment/` rebuilds up to 24 months of synthetic daily SKU inventory, catalog availability, onboarding stages and publication events around the frozen tables. Entry point: `simulation.generate(AssortmentConfig(...))`. It returns data in memory and writes nothing.
+- The report, pipeline, API and page don't use it. It is a synthetic reconstruction, not observed history, and must not be used to measure forecast accuracy.
+- Contracts, limits, scenario coverage and open decisions: `ASSORTMENT_DESIGN.md`. Tests: `tests/test_assortment_simulation.py`.

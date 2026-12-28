@@ -22,7 +22,7 @@ h2 {font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.03em}
 main strong,main output {color:var(--accent)}
 main p,main small {color:var(--text-2)}
 .lede{margin:16px 0 0;font-size:1.08rem;max-width:54ch}.duel+p{margin-top:14px;font-size:.92rem}
-#sock{padding:0 0 48px;max-width:70ch}#sock h2{font-size:1.3rem;letter-spacing:-.02em}
+#why{padding:40px 0 0;max-width:70ch}#why h2{font-size:1.3rem;letter-spacing:-.02em}#why table{width:100%;border-collapse:collapse;margin:18px 0}#why th,#why td{padding:10px 0 10px 12px;border-top:1px solid var(--border);text-align:right;font-weight:400;vertical-align:top}#why th:first-child{text-align:left;padding-left:0;color:var(--text-2)}#why thead :is(th,td){border:0;font-weight:600}#why td,#why thead th{white-space:nowrap}
 main small {display:block;margin-top:4px;font-size:.88rem}
 .split {display:grid;grid-template-columns: 4fr 5fr;gap:6%;align-items:center}
 header.split {grid-template-columns: 5fr 4fr}
@@ -68,7 +68,9 @@ main section,main header {padding:32px 0}
 <header id="intro" class="split"><div><p class="kicker">Also Bought · Working demo</p>
 <h1 class="big">What should customers buy together?</h1>
 <div class="ctx"><p><b>What it is:</b> I built a recommendation engine that finds products that go together and applies business rules. This is a public rebuild on fictional data.</p>
-<p><b>In production:</b> 5% more items per order in a live A/B test, replacing an outside vendor.</p>
+<p><b>In production:</b> My in-house version, built on association rules, delivered 5% more units per order than an outside vendor’s recommendations. That was a 50/50 website A/B test across selected categories.</p>
+<p><b>What came later:</b> I chose association rules plus SVD over a two-tower neural network. The top-four picks were similar, and refreshes were cheaper and faster.</p>
+<p><b>How it ranked:</b> In production, I used relative price and basket evidence together to give affordable accessories more weight. Where direct purchase history was thin, SVD helped find candidates. This demo ranks on basket evidence and uses price only as a ceiling.</p>
 <p><b>Beyond retail:</b> Parts and accessories, banking, SaaS and complementary services.</p></div>
 <p class="lede">Pick a product to see what goes in the basket with it, and what the rules held back.</p></div>
 <div id="gap">Loading basket history…</div></header>
@@ -78,7 +80,7 @@ main section,main header {padding:32px 0}
 <section class="split" id="product"></section>
 <section><h2>Similar options</h2><div id="similar" class="options"></div></section>
 <section><h2>What the model wanted, what the rules allowed</h2>
-<p>In model order. Crossed-out items were held back.</p><div id="audit"></div><aside id="sock" style="padding:40px 0 0"></aside></section>
+<p>In model order. Crossed-out items were held back.</p><div id="audit"></div><aside id="why"></aside></section>
 <section id="results"></section>
 <section class="carry" id="industries"><h2>How it translates to other industries</h2>
 <div><p>It finds what goes together and applies business rules after scoring.</p><p><b>It would carry over to parts and accessories, and to cross-sell in banking or SaaS.</b></p><p>What changes: eligibility and compliance rules.</p></div>
@@ -110,14 +112,26 @@ function overview(m) {
     ${bars([['With an extra',b.with_avg],['Without',b.without_avg]],money)}
     <p>${gap}</p>`;
   $('results').innerHTML=`<h2>Does it beat a bestseller list?</h2><div class="split"><div>
-    <p>On held-out orders, the model finds another item in ${e(rate(h.hit_rate_at_n))} of cases. A plain bestseller list finds one in ${e(rate(h.bestseller_baseline))}. <b>${winner}</b></p>
+    <p>On held-out online orders, the model finds another item in ${e(rate(h.hit_rate_at_n))} of cases. A plain bestseller list finds one in ${e(rate(h.bestseller_baseline))}. <b>${winner}</b></p>
     ${bars([['Also Bought',h.hit_rate_at_n],['Bestsellers',h.bestseller_baseline]],rate)}
     <p>Twelve suggestions per product, scored on orders the model never saw. The previous version scored ${e(pct(old.hit))} against ${e(pct(old.baseline))}. The scoring weights were first compared on this same period, so the figure is slightly optimistic.</p></div>
     <div>${m.planted?`<h2>${e(pct(m.planted.partner_recall,0))}</h2><p>of the ${e(count(m.planted.partner_pairs))} product pairs hidden in the data were found. That is easier than predicting a whole basket, which is where bestsellers are hard to beat.</p>`:''}</div></div>
     <details><summary>How we measured this</summary>
-    <p>Each online order counts once per product with a bundle. We compare full order sales with and without any of its listed extras, using the same history that produced the list. Products need both groups to contribute to the gap. We weight each difference by the number of orders with an extra. The checkboxes only change the shopping total.</p>
+    <p>The model learns from store and online orders, and only suggests products sold online. Each order counts once per product with a bundle. We compare full order sales with and without any of its listed extras, using the same history that produced the list. Products need both groups to contribute to the gap. We weight each difference by the number of orders with an extra. The checkboxes only change the shopping total.</p>
     <p>We shrink pair lift toward chance and use category matches when evidence is thin. The earlier window ending ${e(h.cutoff)} selected a minimum adjusted lift of ${e(m.min_lift)}.</p>
-    <p>Through ${e(m.as_of_date)}, a hit means another item in the order appeared anywhere in the full list, including alternatives and bestsellers. Both methods use the current catalog snapshot. ${e(count(m.pairs_scored))} pairs scored · ${e(pct(m.coverage))} catalog coverage.</p></details>`;
+    <p>Through ${e(m.as_of_date)}, a hit means another item in a later online order appeared anywhere in the full list, including alternatives and bestsellers. Both methods use the current catalog snapshot. ${e(count(m.pairs_scored))} pairs scored · ${e(pct(m.coverage))} catalog coverage.</p></details>`;
+}
+function decision(x) {
+  // Only while the published run still shows it: the popular item leads on count, and only the other is recommended.
+  if(!x||x.popular.co_count<=x.picked.co_count||!x.picked.rank||x.popular.rank) return;
+  const {anchor:a,picked:s,popular:c}=x, r=v=>e(pct(v,2));
+  const row=(label,f)=>`<tr><th scope="row">${label}</th><td>${f(c)}</td><td>${f(s)}</td></tr>`;
+  $('why').innerHTML=`<h2>Why the more popular add-on ranks lower</h2>
+    <p>The ${e(money(c.price))} shoe cleaner appeared in <b>${e(count(c.co_count))}</b> baskets with ${link(a,'this sneaker')}. The ${e(money(s.price))} socks appeared in <b>${e(count(s.co_count))}</b>. The socks are recommended and the cleaner is not.</p>
+    <table><thead><tr><td></td><th scope="col">Shoe cleaner</th><th scope="col">Socks</th></tr></thead><tbody>
+    ${row('Share of sneaker baskets',i=>r(i.rate))}${row('Share of all baskets',i=>r(i.overall_rate))}${row('Sneaker baskets against all baskets',i=>`<strong>${e(i.lift.toFixed(2))}×</strong>`)}</tbody></table>
+    <p>The cleaner sells at about the same rate with or without the sneaker, so it is popular, not related. The socks turn up ${e(s.lift.toFixed(2))} times as often in sneaker baskets as they do overall.</p>
+    <small>${e(a.name)}, ${e(count(a.orders))} store and online baskets over three years. ${e(c.name)} against ${e(s.name)}.</small>`;
 }
 function shop({anchor:a,recs,filtered,basket:b,price_ceiling_text}) {
   const bundle=recs.filter(x=>x.section==='bundle');
@@ -155,13 +169,9 @@ async function start(){
   const examples=await api('examples');
   const id=new URLSearchParams(location.search).get('style')||String(examples[0].style_id);
   $('examples').innerHTML=examples.map(x=>`<a href="?style=${e(x.style_id)}" aria-current="${String(x.style_id)===id}" title="${e(x.name)}" aria-label="${e(x.class_name)}">${pic(x)}${e(x.class_name)}</a>`).join('');
-  overview(await api('metrics'));
-  api('recs/10531').then(({anchor,filtered})=>{
-    const other=filtered.find(x=>x.style_id===10529);
-    if(other) $('sock').innerHTML=`<h2>High counts can mislead</h2>
-      <p>${link(anchor,e(anchor.name))} shared ${e(count(other.co_count))} orders with ${e(other.name)}.
-      That is a repeat buy, not something that goes with it, so the rules leave it out of the basket.${other.blocked_by==='offline'?' It is also offline today.':''}</p>`;
-  }).catch(()=>$('sock').replaceChildren());
+  const m=await api('metrics');
+  overview(m);
+  decision(m.example);
   try{shop(await api('recs/'+encodeURIComponent(id)))}
   catch{ $('product').textContent='Product unavailable. Choose an example above.'; }
 }

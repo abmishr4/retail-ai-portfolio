@@ -45,3 +45,24 @@ def test_shrinkage_and_weak_pair_rejection():
     assert scored.set_index("rec_style_id").at[2, "adjusted_lift"] == pytest.approx((15+15)/(5+15))
     engine = Recommender(cat, scored, classes, cfg)
     assert [candidate.style_id for candidate in engine.pairs[1]] == [4]
+
+
+def test_basket_repeats_a_category_only_when_no_other_fits():
+    import pandas as pd
+
+    from also_bought.engine import Recommender
+    from also_bought.pipeline import load_config
+
+    cfg = load_config()
+    cfg["scoring"]["min_lift"] = 1.8
+    cat = pd.DataFrame([_item(1, class_id=1), _item(2, class_id=2), _item(3, class_id=2), _item(4, class_id=2), _item(5, class_id=3)])
+    cat = cat.assign(recent_units=10, division_name="D", class_name="C").set_index("style_id", drop=False).rename_axis(None)
+    pairs = pd.DataFrame({"anchor_style_id": [1] * 3, "rec_style_id": [2, 3, 4], "co_count": [50] * 3,
+                          "confidence": [.3, .2, .1], "lift": [5.] * 3, "adjusted_lift": [3.] * 3, "score": [.9, .8, .7]})
+
+    def basket(other_lift):
+        classes = pd.DataFrame({"anchor_class_id": [1, 1], "rec_class_id": [2, 3], "class_lift": [4., other_lift]})
+        return [c.style_id for c in Recommender(cat, pairs, classes, cfg).recommend(1).chosen[:3]]
+
+    assert basket(1.21) == [2, 5, 3]   # another category qualifies, so it comes before a repeat
+    assert basket(1.19) == [2, 3, 4]   # below the 1.2 minimum, so repeating is allowed

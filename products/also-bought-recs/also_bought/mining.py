@@ -11,7 +11,7 @@ create or replace temp table basket as
 with lines as (
     select order_id, style_id, any_value(class_id) class_id, sum(sales) sales
     from fact_order_lines
-    where channel = 'ONLINE' and order_date > ? and order_date <= ?
+    where list_contains(?, channel) and order_date > ? and order_date <= ?
     group by order_id, style_id
 ), sized as (
     select *, count(*) over (partition by order_id) n_styles from lines
@@ -58,7 +58,7 @@ order by anchor_class_id, rec_class_id
 
 
 def mine(con: duckdb.DuckDBPyConnection, start: date, end: date, max_basket: int,
-         min_co_count: int) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(style pairs, class pairs) from online orders in (start, end]."""
-    con.execute(_BASKETS, [start, end, max_basket])
+         min_co_count: int, channels: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(style pairs, class pairs) from orders placed through `channels` in (start, end]."""
+    con.execute(_BASKETS, [channels, start, end, max_basket])
     return con.execute(_STYLE_PAIRS, [min_co_count]).df(), con.execute(_CLASS_PAIRS).df()

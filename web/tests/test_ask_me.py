@@ -332,7 +332,7 @@ JOBS = {
     "genai": ("Job post: GenAI engineer to build an internal assistant over our policies. LangChain. Must stop hallucinations.", "1,850 labeled questions"),
     "title": ("Senior Data Scientist — Build churn models for subscription renewals on Azure. Python and SQL required.", "reduced churn by 5%"),
     "google": ("Job post: demand forecasting analyst. You will build weekly forecasts in BigQuery on Google Cloud.", "production work runs on Google Cloud"),
-    "need": ("I need someone to build a recommendation model for my online store. Budget is fixed and it must go live.", "live A/B test"),
+    "need": ("I need someone to build a recommendation model for my online store. Budget is fixed and it must go live.", "website A/B test"),
     "fabric": ("Job post: Build a demand forecasting pipeline on Microsoft Fabric for our stores.", "carries over to the tools your team already uses"),
     "short": ("Job post: Build demand forecasts on Azure.", "93% median weekly accuracy"),
     "head": ("Job post: Head of data science. Lead a team, reduce churn and own pricing.", "reduced churn by 5%"),

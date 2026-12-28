@@ -2,6 +2,8 @@
 # merchants change `rules` without re-arguing about the model, and vice versa.
 mining:
   history_years: 3
+  channels: [STORE, ONLINE]  # what the recommendations learn from; only products sold online are shown
+  feed_channels: [ONLINE]    # pairs.parquet, the export Next Purchase reads
   max_basket_styles: 30      # very large baskets are bulk orders; their pairs are noise
   min_co_count: 3
 scoring:                     # weights of the per-anchor normalised signals
@@ -29,9 +31,13 @@ evaluation:
   lift_thresholds: [1.4, 1.6, 1.8]
   holdout_days: 56
 previous:
-  hit: 0.1557
+  hit: 0.1612
   baseline: 0.171
   recall: 1.0
+example:                     # the ranking decision explained on the page: two add-ons at the same price
+  anchor: 10327
+  picked: 10526
+  popular: 10557
 reasons:
   frequent_min_orders: 40
   often_min_orders: 10

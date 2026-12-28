@@ -80,7 +80,7 @@
    "id": "R7",
    "kind": "real",
    "project": "also-bought",
-   "text": "Recommendations: +5% items per order in a live A/B test of an in-house engine that replaced an outside vendor."
+   "text": "Recommendations: +5% units per order for my in-house association-rules engine against the outside vendor's recommendations, in a 50/50 website A/B test across selected categories. The engine replaced the vendor."
   },
   {
    "id": "R8",
@@ -181,7 +181,7 @@
    "id": "T2",
    "kind": "real",
    "project": "also-bought",
-   "text": "Recommendations, in order: the first version used association rules on all store and online orders, and it is the one the A/B test measured. The next used two-tower neural networks with TensorFlow Recommenders. I later simplified it to lighter machine learning models. Business rules (eligibility, inventory, price) rerank the results."
+   "text": "Recommendations, in order: the first version used association rules on all store and online orders, and it is the one the A/B test measured. The next used two-tower neural networks with TensorFlow Recommenders. I later chose association rules plus SVD, because the top-four picks were similar and refreshes were cheaper and faster. The A/B result belongs to the first version only. In production, I used relative price and basket evidence together to give affordable accessories more weight. Where direct purchase history was thin, SVD helped find candidates. Business rules (eligibility, inventory, price) rerank the results."
   },
   {
    "id": "T3",
@@ -309,7 +309,7 @@
    "id": "M5",
    "kind": "demo",
    "project": "also-bought",
-   "text": "Also Bought: $7.95 higher average spend in baskets with a suggested pair."
+   "text": "Also Bought: $8.85 higher average spend in baskets with a suggested pair. This is a pattern in the demo data, not proof the suggestion caused it."
   },
   {
    "id": "M6",

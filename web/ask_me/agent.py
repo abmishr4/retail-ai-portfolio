@@ -18,7 +18,7 @@ import site_mode
 
 from retail_core import llm
 
-from .checks import LINKS, UNPROVEN, problem, sentences, sources
+from .checks import LINKS, UNPROVEN, problem
 
 log = logging.getLogger("ask_me")
 HERE = Path(__file__).parent
@@ -90,8 +90,9 @@ ADVERT = re.compile(r"(?=.*\b(?:engineer|scientist|analyst|manager|developer|con
 # Answered from approved text without the model: contact details, terms and employer names.
 CONTACT_ME = re.compile(r"\b(?:your|an?) (?:e-?mail|phone|number(?! of\b)|contact|linkedin|resume|cv)\b|\blinkedin\b|\bget in touch\b|\bhow (?:do|can|would) (?:i|we) hire you\b|\b(?:contact|reach|e-?mail) you\b|\b(?:can|may|could) (?:i|we) call you\b|\b(?:your|hourly|daily|day) rates?\b|\bhow much do you (?:charge|cost)\b|\bwhen can you start\b|\bcan you start\b|\bare you available\b|\byour (?:availability|salary)\b|\b(?:your )?current(?:ly)? (?:job|role|title|position|employer|company|working|work|employed)\b|\bwhere do you work\b|\b(?:are|do) you (?:still )?(?:employed|work(?:ing)? (?:there|now|today))\b|\b(?:which|what) campus\b|\bann arbor\b", re.I)
 WHO_FOR = re.compile(r"\b(?:which|what) (?:compan(?:y|ies)|employers?|clients?|retailer|hotel chain)\b(?!\s+(?:should|would|will|can|could|might|may|to|need|leave|cancel|churn)\b)|\b(?:did|do|have) you (?:ever )?work(?:ed)? (?:at|for)\b|\bwho (?:do|did|have) you work\w* for\b|\bname (?:of )?(?:your|the) (?:employer|company|retailer|clients?)\b", re.I)
-# In a message about the visitor's own business, only these words ask about mine.
-MINE = re.compile(r"\b(?:have|did|do|had) you\b.{0,20}\b(?:work|serv|support|help)|\byour (?:past |previous |other |own )?(?:employer|compan|clients?|retailer)|\byou work", re.I)
+# Asked about my employers or clients, and not about the visitor's own.
+MINE = re.compile(r"\b(?:have|did|do|had) you (?:ever |already |also |actually |previously )?(?:work|serv|support|help)|\byou(?:['\u2019]ve| have)? (?:worked|served|supported|helped)|\byour (?:past |previous |other |own )?(?:employer|compan|clients?|retailer)|\bname (?:of )?the\b"
+                  r"|\b(?:company|employer|client|retailer|hotel chain) (?:was|is) (?:it|this|that)\b", re.I)
 # A direct question about a platform I have confirmed I did not work on gets a direct answer.
 USED_IT = re.compile(r"\b(?:have you (?:ever )?(?:used|worked (?:with|on|in)|built on)|do you (?:know|use)|did you (?:use|work (?:with|on))|are you (?:familiar|experienced) (?:with|in|on)|experience (?:with|in|on))\b", re.I)
 PLATFORM = {"snowflake": "Snowflake", "databricks": "Databricks", "aws": "AWS", "azure": "Azure", "sap": "SAP"}
@@ -137,8 +138,10 @@ def fixed(question: str) -> dict | None:
                 f"My production work is on Google Cloud and BigQuery, not {names}. The SQL, pipelines and modeling carry over, and I would start with a small working piece on yours."}
     for topic, rule in (("contact", CONTACT_ME), ("names", WHO_FOR), ("newplatform", WEAKNESS)):
         m = rule.search(question)
-        # "Which clients will cancel?" from someone describing their business is about their clients, not mine.
-        if m and (not ABOUT_THEM.search(question) or (MINE.search(question[m.start():]) if topic == "names" else re.search(r"\byou|linkedin|in touch", m[0], re.I))):
+        if not m or (topic == "names" and not MINE.search(question)):
+            continue
+        # In a message about their own business, a phone number or a daily rate is theirs unless they say "you".
+        if topic == "names" or not ABOUT_THEM.search(question) or re.search(r"\byou|linkedin|in touch", m[0], re.I):
             return TOPICS[topic]
     return None
 
@@ -157,8 +160,7 @@ def verdict(needs: list) -> str:
 
 # Someone describing their own situation. A keyword such as "company" in it does not show what they are asking.
 ABOUT_THEM = re.compile(r"\b(?:i['’]?m|i am|we['’]?re|we are) (?:an?|the|in|from|running|building|looking|facing|struggling)\b|\b(?:i|we) (?:run|own|manage|lead|work (?:in|at|for|with)|have|face|need|want|struggle|operate|sell|use|provide)\b"
-                        r"|\b(?:our|my) (?:[\w-]+ ){0,2}(?:company|business|team|firm|startup|store|clients?|customers?|data|process\w*|product|platform|systems?|operations?)\b|\b(?:our|my) (?!question|point|concern)(?:[\w-]+ ){1,3}(?:is|are|has|have|gets?|needs?|keeps?|takes?|loses?)\b|\b(?:can|could|would|will) you help\b", re.I)
-INTRO = re.compile(r"I lead (?:and build )?(?:AI|data|solutions)\b")
+                        r"|\b(?:our|my) (?:[\w-]+ ){0,2}(?:company|business|team|firm|startup|store|clients?|customers?|data|process\w*|product|platform|systems?|operations?|service|shop|agency|practice|clinic|hospital|bank|hotel|warehouse|website)\b|\b(?:our|my) (?!question|point|concern)(?:[\w-]+ ){1,3}(?:is|are|has|have|gets?|needs?|keeps?|takes?|loses?)\b|\b(?:can|could|would|will) you help\b", re.I)
 # A project of mine offered to them under its old name, such as a shipment forecast for a hospital.
 MISNAMED = re.compile(r"\bI would (?:build|start with|set up|create|develop) (?:an? |the |my )?(?:[\w-]+ ){0,2}(?:shipment|fulfil+ment)", re.I)
 SHIPS = re.compile(r"ship|deliver|logistic|warehous|fulfil|carrier|parcel|courier|freight|order", re.I)
@@ -189,7 +191,7 @@ def stack(question: str) -> str:
 
 
 def _fits(question: str, skip: str = "") -> list[dict]:
-    question = re.sub(r"\b(?:you|your|any|please) recommend\w*", " ", question, flags=re.I)   # asking for advice, not for a recommender
+    question = re.sub(r"\b(?:you|your|any|please) recommend\w*(?![^.?!]*\b(?:products?|items?|offers?|content|courses?)\b)", " ", question, flags=re.I)   # asking for advice, not for a recommender
     scored = sorted(((len({m.lower() for m in re.findall(rf"\b(?:{f['words']})", question, re.I)}), -i) for i, f in enumerate(SAVED["fits"]) if skip not in f["facts"]), reverse=True)
     return [SAVED["fits"][-i] for n, i in scored if n][:2] or [SAVED["other_fit"]]
 
@@ -330,12 +332,8 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
         text = re.sub(r"\s*[\[(](?:[A-Z]\d+(?:,\s*)?)+[\])]", "", str(reply.get("text") or "")).strip()   # ids that slipped into the text
         if job or not (USED_IT.search(question) or ASKS_PAST.search(question)):
             text = UNASKED.sub("", text)
-        if not job and ABOUT_THEM.search(question) and INTRO.match(text) and len(rest := text[len(sentences(text)[0]):].strip()) > 150:
-            text = rest   # they described their problem, so the answer starts there
         ids = [i for i in dict.fromkeys(reply.get("facts") or []) if i in FACTS]
-        ids = [f["id"] for f in sources(text, [FACTS[i] for i in ids], list(FACTS.values()))]
-        cited = [FACTS[i] for i in ids]
-        wrong = wrong or problem(text, cited, list(FACTS.values()))
+        wrong = wrong or problem(text, [FACTS[i] for i in ids], list(FACTS.values()))
         if not wrong and ASKS_PAST.search(question) and UNPROVEN.search(question) and re.match(r"\W*yes\b", text, re.I):
             wrong = "do not open with yes; say what my work was in, then how I would deliver on theirs"
         if not wrong and MISNAMED.search(text) and not SHIPS.search(question):

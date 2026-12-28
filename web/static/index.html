@@ -130,11 +130,18 @@
 UI.init();
 /* A phone set to "Desktop site" gets a page about 980 px wide, then zooms in on the text box and cuts the chat off. Give it the phone layout, scaled to fill. */
 (function phone() {
-  const wide = document.documentElement.clientWidth / Math.min(screen.width, screen.height);
-  if (Math.min(screen.width, screen.height) >= 600 || screen.width > screen.height || wide < 1.3 || !navigator.maxTouchPoints) return;
-  for (const sheet of document.styleSheets) { let rules = []; try { rules = sheet.cssRules; } catch { /* the font service's own styles */ }
-    for (const r of rules) if (r.media && /^\(max-width: \d+px\)$/.test(r.media.mediaText) && parseInt(r.media.mediaText.slice(12)) >= screen.width) r.media.mediaText = "all"; }
-  document.documentElement.style.zoom = wide; document.body.style.height = "100%";
+  const root = document.documentElement; let changed = null;
+  function fit() {   // again after a turn; the keyboard changes the page's shape but not the screen's
+    const small = Math.min(screen.width, screen.height), upright = small < 600 && screen.width <= screen.height && navigator.maxTouchPoints > 0;
+    if (upright === !!changed) return;
+    if (changed) { for (const [r, was] of changed) r.media.mediaText = was; root.style.zoom = document.body.style.height = ""; changed = null; return; }
+    const wide = root.clientWidth / small; if (wide < 1.3) return;
+    changed = [];
+    for (const sheet of document.styleSheets) { let rules = []; try { rules = sheet.cssRules; } catch { /* the font service's own styles */ }
+      for (const r of rules) if (r.media && /^\(max-width: \d+px\)$/.test(r.media.mediaText) && parseInt(r.media.mediaText.slice(12)) >= small) { changed.push([r, r.media.mediaText]); r.media.mediaText = "all"; } }
+    root.style.zoom = wide; document.body.style.height = "100%";
+  }
+  fit(); addEventListener("resize", fit);
 })();
 const $ = (id) => document.getElementById(id), esc = UI.esc, box = $("box"), room = $("room"), stage = $("stage");
 const FIELDS = [["Supply chain", "I run a supply chain team."], ["SAP data", "Our data lives in SAP."], ["Healthcare", "I work in healthcare operations."], ["Finance", "I run a finance team."], ["SaaS", "I run a SaaS product."]];

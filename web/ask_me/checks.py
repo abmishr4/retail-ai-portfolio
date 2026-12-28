@@ -115,19 +115,6 @@ def _other_field(s: str, holders: list[dict], beside: list[dict] = ()) -> str | 
     return ", ".join(sorted(placed - every or named)) if real and (placed - every or (named and not named & real)) else None
 
 
-def sources(text: str, cited: list[dict], everything: list[dict]) -> list[dict]:
-    """The cited facts, plus the approved fact behind any other number in the text. The model often states a right
-    number and forgets to list its fact; that is no reason to lose the answer. `problem` still checks what is said."""
-    found = list(cited)
-    for s in sentences(text):
-        for n in numbers(s) - numbers("\n".join(f["text"] for f in found)):
-            near = [(len(_stems(s) & _stems(f["text"])), f["kind"] != "demo", f) for f in everything if n in numbers(f["text"]) and not _other_field(s, [f])]
-            best = max(near, key=lambda x: x[:2], default=(0, False, None))
-            if best[0] >= 2:   # one shared word is chance, not the same result
-                found.append(best[2])
-    return found
-
-
 def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
     """None when the answer can be shown."""
     if not text.strip():

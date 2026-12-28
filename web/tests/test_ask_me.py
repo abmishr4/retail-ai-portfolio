@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from ask_me import agent
-from ask_me.checks import problem, sources
+from ask_me.checks import problem
 from retail_core import llm
 
 client = TestClient(app, client=("10.9.9.9", 1))   # its own address, so these calls do not use up another test's limit
@@ -182,6 +182,7 @@ def test_someone_describing_their_business_is_never_told_about_employer_names(qu
 
 @pytest.mark.parametrize("question, says", [("We run a subscription business. How can we predict which clients will cancel?", "who is about to leave"),
                                             ("We run a subscription business. Which clients should you target to prevent cancellations?", "who is about to leave"),
+                                            ("At our subscription service, which clients are likely to cancel?", "who is about to leave"), ("We run a store. How would you recommend products to customers?", "what goes together"),
                                             ("We run a clinic. What would you recommend to reduce waiting times?", "units of work"), ("I manage a clinic and patients leave", "units of work"),
                                             ("We have a number of loans that default", "score each case for risk"), ("We run a big business. How can you help?", "I start from the problem")])
 def test_words_shared_with_another_topic_do_not_hijack_a_business_question(question, says):
@@ -196,9 +197,9 @@ def test_a_business_that_asks_for_names_or_contact_still_gets_the_fixed_answer(q
 
 def test_a_number_is_never_borrowed_from_another_industry():
     borrowed = "I reduced telecom subscription cancellations by 10%."
-    assert "R14" not in [f["id"] for f in sources(borrowed, pick("R17"), ALL)] and problem(borrowed, pick("R17", "R14"), ALL)
+    assert problem(borrowed, pick("R17"), ALL) and problem(borrowed, pick("R17", "R14"), ALL)
     yours = "My telecom model cut same-day cancellations by 10%, which could help your business."
-    assert "R14" not in [f["id"] for f in sources(yours, pick("R17"), ALL)] and problem(yours, pick("R17", "R14"), ALL)
+    assert problem(yours, pick("R17"), ALL) and problem(yours, pick("R17", "R14"), ALL)
     assert problem("My hotel model cut same-day cancellations by 10%.", pick("R14"), ALL) is None
     assert problem("For your hotel, my shipment forecasts had under 10% overall error.", pick("R12"), ALL) is None
 
@@ -241,12 +242,6 @@ def test_both_calls_are_counted_when_both_answer(monkeypatch):
     assert agent._ask_model([], 20)[1] == pytest.approx(0.002)
 
 
-def test_a_right_number_without_its_fact_is_kept(monkeypatch):
-    sent = model(monkeypatch, {**GOOD, "facts": ["A1"]})
-    last = ask("How good are your forecasts?")[-1]
-    assert last["engine"] == "gemini" and len(sent) == 1 and agent.FACTS["R9"]["text"] in [f["text"] for f in last["facts"]]
-
-
 LONG = "I would start with risk scoring for your credit checks, using your past outcomes. I would keep your policy as rules on top and send unclear cases to a person. My telecom churn models covered clients with 2M+ subscribers."
 
 
@@ -259,11 +254,13 @@ def test_a_failed_draft_is_corrected_whole_and_never_cut(monkeypatch):
     assert ask(FINTECH)[-1]["engine"] == "saved"
 
 
-def test_an_answer_to_a_described_problem_starts_with_the_problem(monkeypatch):
-    intro = "I lead AI, machine learning and data science solutions, from the business problem to a working product. "
-    for question, text in ((FINTECH, LONG), ("My insurance company gets 5000 claims a day. Ideas?", LONG), ("My clinic has nurses overbooked on Mondays", LONG), ("Who are you?", intro + LONG)):
-        model(monkeypatch, {**GOOD, "facts": ["A1", "R17"], "text": intro + LONG})
-        assert ask(question)[-1]["text"] == text
+def test_a_number_needs_its_own_fact_and_the_text_is_shown_whole(monkeypatch):
+    loan = {**GOOD, "text": "I achieved 93% accuracy predicting loan defaults with a weekly forecast.", "facts": ["A1"]}
+    model(monkeypatch, loan, loan)
+    assert ask("How good are your forecasts?")[-1]["engine"] == "saved"
+    whole = "I lead AI solutions in retail, and the following results come from retail. My forecasts reached 93% median weekly accuracy across 10+ product categories. " + LONG
+    model(monkeypatch, {**GOOD, "facts": ["A1", "R9", "R17"], "text": whole})
+    assert ask(FINTECH)[-1]["text"] == whole
 
 
 @pytest.mark.parametrize("name", ["shipment forecasting model", "fulfillment forecast"])

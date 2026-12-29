@@ -4,10 +4,9 @@ from __future__ import annotations
 import json
 
 from fastapi import APIRouter, Request
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from retail_core import llm
+from retail_core import llm, questions
 
 from . import agent
 
@@ -21,8 +20,10 @@ class Turn(BaseModel):
 
 class Ask(BaseModel):
     question: str = Field(min_length=1, max_length=6000)   # room for a job post
-    history: list[Turn] = Field(default=[], max_length=2)   # kept by the browser, so the server stores nothing
+    history: list[Turn] = Field(default=[], max_length=2)   # kept by the browser, not the server
     asked: list[str] = Field(default=[], max_length=40)
+    conversation: str | None = Field(default=None, max_length=64)
+    turn: int = Field(default=1, ge=1, le=10_000)
 
 
 @router.get("/start")
@@ -34,8 +35,17 @@ def start():
 def ask(body: Ask, request: Request):
     ip = llm.visitor(request.headers, request.client.host if request.client else None)
 
-    def stream():
-        for ev in agent.run(body.question.strip(), [t.model_dump() for t in body.history], set(body.asked), ip):
-            yield json.dumps({k: v for k, v in ev.items() if k not in ("reason", "cost_usd")}, ensure_ascii=False) + "\n"
+    turn = questions.Turn("Ask Abhishek", body.question.strip(), request, body.conversation, body.turn)
 
-    return StreamingResponse(stream(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})
+    def stream():
+        try:
+            for ev in agent.run(body.question.strip(), [t.model_dump() for t in body.history], set(body.asked), ip):
+                yield json.dumps({k: v for k, v in ev.items() if k not in ("reason", "cost_usd")}, ensure_ascii=False) + "\n"
+                if ev["type"] == "answer":   # reached only once the line above has been sent
+                    turn.show(ev["text"])
+                    turn.end("live" if ev["engine"] == "gemini" else "fallback" if ev.get("reason") else "rules", ev.get("reason"))
+        except Exception as e:
+            turn.end("error", type(e).__name__)
+            raise
+
+    return questions.Stream(stream(), turn)

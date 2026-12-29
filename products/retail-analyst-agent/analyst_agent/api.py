@@ -10,10 +10,9 @@ import uuid
 from collections import OrderedDict
 
 from fastapi import APIRouter, Request
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from retail_core import db, llm
+from retail_core import db, llm, questions
 from retail_core.privacy import masked, where
 
 from . import agent, answer, data, saved_answers
@@ -48,6 +47,7 @@ SESSIONS = Sessions()
 class Ask(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     session_id: str | None = Field(default=None, max_length=64)
+    turn: int = Field(default=1, ge=1, le=10_000)
 
 
 def warm() -> None:
@@ -58,8 +58,8 @@ def warm() -> None:
 
 @router.get("/suggestions")
 def suggestions():
-    limits = (f"Gemini answers up to {llm.BUDGET.per_ip} questions a day for each visitor, within a daily budget for the site. After that, rules answer. Questions go to Google, so leave out anything private."
-              if llm.available() else "Rules answer every question, with no limit.")
+    limits = (f"Gemini answers up to {llm.BUDGET.per_ip} questions a day for each visitor, within a daily budget for the site. After that, rules answer. {questions.notice(True)}"
+              if llm.available() else f"Rules answer every question, with no limit. {questions.notice(False)}".strip())
     return {"items": answer.STARTERS, "as_of_date": db.as_of_date().isoformat(), "llm": llm.available(), "limits": limits}
 
 
@@ -71,13 +71,25 @@ def example():
     return {"question": q, "events": [ev for ev in events if ev["type"] != "suggestions"]}
 
 
+def _note(turn: questions.Turn, ev: dict) -> None:
+    """What the visitor has just been shown, in words. Charts, tables and queries are left out."""
+    if ev["type"] == "narrative":
+        turn.show(ev["headline"], *ev.get("notes") or [], *(f"{f['title']}: {f['text']}" for f in ev.get("findings") or []), *(f"Next: {n}" for n in ev.get("next") or []))
+    elif ev["type"] == "message":
+        turn.show(ev["text"])
+    elif ev["type"] == "done":
+        turn.end("saved" if ev.get("saved") else "live" if ev.get("engine") == "gemini" else "fallback" if ev.get("fallback") else "rules", ev.get("fallback"))
+
+
 @router.post("/ask")
 def ask(body: Ask, request: Request):
     sid = body.session_id or ""
-    if not re.fullmatch(r"[0-9a-f]{32}", sid):   # only ids made here are used and sent back
+    if not re.fullmatch(r"[0-9a-f]{32}", sid):   # anything else is replaced
         sid = uuid.uuid4().hex
     question = masked(body.question)
     ip = llm.visitor(request.headers, request.client.host if request.client else None)
+
+    turn = questions.Turn("Retail Analyst", question, request, sid, body.turn)
 
     def stream():
         try:
@@ -93,8 +105,12 @@ def ask(body: Ask, request: Request):
                         SESSIONS.put(sid, intent or last, [*history, {"question": question, "headline": headline, "looked_at": seen}])
                     ev = {**ev, "intent": intent.as_dict() if intent else None, "session_id": sid}
                 yield json.dumps(ev, default=str) + "\n"
+                _note(turn, ev)   # reached only once the line above has been sent
         except Exception as e:
+            turn.end("error", type(e).__name__)
             log.error("ask failed: %s at %s", type(e).__name__, where(e))   # the text could hold what the visitor typed
-            yield json.dumps({"type": "error", "text": "Something went wrong while answering that. Try rephrasing the question."}) + "\n"
+            sorry = "Something went wrong while answering that. Try rephrasing the question."
+            yield json.dumps({"type": "error", "text": sorry}) + "\n"
+            turn.show(sorry)
 
-    return StreamingResponse(stream(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})
+    return questions.Stream(stream(), turn)

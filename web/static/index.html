@@ -121,7 +121,7 @@
         <form id="form"><textarea id="box" rows="1" aria-label="Your question or job description" placeholder="Ask a question or paste a job post"></textarea>
           <button class="send" id="send" aria-label="Ask" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button></form>
         <p class="fine" id="long" role="status" hidden></p>
-        <p class="fine" id="note"><span id="state">Live AI</span> representing my professional experience. It can make mistakes. Questions go to Google, so leave out anything private.</p>
+        <p class="fine" id="note"><span id="state">Live AI</span> representing my professional experience. It can make mistakes. <!--chat-notice--></p>
       </div>
     </div>
   </div></div></main>
@@ -146,7 +146,7 @@ UI.init();
 })();
 const $ = (id) => document.getElementById(id), esc = UI.esc, box = $("box"), room = $("room"), stage = $("stage");
 const FIELDS = [["Supply chain", "I run a supply chain team."], ["SAP data", "Our data lives in SAP."], ["Healthcare", "I work in healthcare operations."], ["Finance", "I run a finance team."], ["SaaS", "I run a SaaS product."]];
-let items = [], turns = [], asked = [], busy = false;
+let items = [], turns = [], asked = [], busy = false, conversation = UI.id(), order = 0;
 document.querySelector(".suite-nav .wrap").insertAdjacentHTML("beforeend", `<button id="again" hidden aria-label="New chat"><svg class="ic"><use href="#i-plus"/></svg><span>New chat</span></button>`);
 
 /* ---- one page, two states: the stage scrolls 240 px, and that distance drives the morph ---- */
@@ -208,7 +208,7 @@ function size() { box.style.height = "40px"; const tall = box.value ? box.scroll
 box.addEventListener("input", size);
 box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
 $("form").addEventListener("submit", (e) => { e.preventDefault(); const q = box.value.trim(); if (q && q.length <= 6000 && !busy) { box.value = ""; size(); ask(q); } });
-$("again").addEventListener("click", () => { if (busy) return; turns = []; asked = []; $("thread").innerHTML = ""; $("hello").hidden = false; $("again").hidden = true; opening(); prefill("", "Ask a question or paste a job post"); go(true); });
+$("again").addEventListener("click", () => { if (busy) return; turns = []; asked = []; conversation = UI.id(); order = 0; $("thread").innerHTML = ""; $("hello").hidden = false; $("again").hidden = true; opening(); prefill("", "Ask a question or paste a job post"); go(true); });
 
 /* ---- answers ---- */
 function words(text) {   // escaped first, then **bold** and "- " bullets; each word fades in
@@ -230,14 +230,14 @@ function meta(ev) {
 const show = (el) => { room.scrollTop = el.offsetTop; };   // not scrollIntoView, which would also move the stage
 async function ask(question, id) {
   if (busy) return;
-  busy = true; if (id) asked.push(id); size();
+  busy = true; order += 1; if (id) asked.push(id); size();
   $("hello").hidden = true; $("again").hidden = false; box.placeholder = "Ask a follow-up";
   const el = document.createElement("article"); el.className = "turn";
   el.innerHTML = `<p class="q">${esc(question.length > 220 ? question.slice(0, 220) + "…" : question)}</p><div class="a"><p class="wait">Thinking</p></div>`;
   $("thread").append(el); show(el);
   let ev = null;
   try {
-    const r = await fetch("/api/me/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, asked: asked.slice(-40), history: turns.slice(-2) }) });
+    const r = await fetch("/api/me/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, asked: asked.slice(-40), history: turns.slice(-2), conversation, turn: order }) });
     if (!r.ok) throw new Error(r.status === 429 ? "That's a lot of questions at once. Please wait a minute." : r.status === 413 || r.status === 422 ? "That's too long for me. Please paste the main part, up to 6,000 characters." : "");
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) {

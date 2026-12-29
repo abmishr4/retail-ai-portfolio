@@ -18,6 +18,8 @@ from starlette.datastructures import Headers
 from starlette.responses import HTMLResponse, Response
 from starlette.staticfiles import NotModifiedResponse, StaticFiles
 
+from retail_core import llm, questions
+
 ASK = "Interested in applying this to your business?"
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 LINKEDIN = re.compile(r"https://(?:www\.)?linkedin\.com/in/[\w-]+/?")
@@ -77,13 +79,13 @@ PLACES = {
 }
 
 
-def render(path: str | Path) -> str:
+def render(path: str | Path, remembered: bool = False) -> str:
     html, shown = Path(path).read_text(encoding="utf-8"), bool(contacts())
-    return re.sub(r"<!--contact:([\w-]+)-->", lambda m: PLACES[m[1]][0]() if shown else PLACES[m[1]][1], html)
+    return re.sub(r"<!--contact:([\w-]+)-->", lambda m: PLACES[m[1]][0]() if shown else PLACES[m[1]][1], html).replace("<!--chat-notice-->", escape(questions.notice(llm.available()))).replace("<!--chat-privacy-->", questions.privacy(llm.available(), remembered))
 
 
-def page(path: str | Path) -> HTMLResponse:
-    return HTMLResponse(render(path))
+def page(path: str | Path, remembered: bool = False) -> HTMLResponse:
+    return HTMLResponse(render(path, remembered))
 
 
 class Pages(StaticFiles):

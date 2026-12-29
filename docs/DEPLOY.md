@@ -45,8 +45,23 @@ Vertex AI needs a paid billing account in a supported region. If Google refuses 
 | `LLM_PER_HOUR` | 25 | Questions all visitors together can put to Gemini in an hour, for each site |
 | `LLM_DAILY_CAP` | 800 | Model calls a day |
 | `LLM_DAILY_USD` | 0.15 | Estimated spend a day, after which rules take over |
+| `LOG_QUESTIONS` | not set | `1` keeps a history of both chats and tells visitors about it |
+| `TEST_DEVICE_CODE` | not set | A private code of 12 or more characters that opens `/test-device` |
 
 The limits live in memory, so they start again when the service restarts, and calls already running can take the day slightly over. Set a spend cap on **Vertex AI** in Billing as the real ceiling.
+
+### Chat history
+With `LOG_QUESTIONS=1`, each turn of either chat becomes one log entry: agent, conversation ID, turn, question, answer, outcome and whether it came from a test device. A `browser_id` is added only for visitors who choose **Remember this browser** on the About the data page. Without it, conversations cannot be linked. Emails, LinkedIn links and phone numbers are masked, and no IP address or browser type is written. `outcome` is `live`, `saved`, `rules`, `fallback` (Gemini was meant to answer and could not), `error` or `interrupted` (the visitor left first; the answer holds what had been sent). Requests refused before they reach a chat, for size or rate, are not turns.
+
+The words shown to visitors live in `retail_core/questions.py` and follow the settings. They promise 30 days, so check the bucket before a release: `gcloud logging buckets describe _Default --location=global --format="value(retentionDays)"`.
+
+To read visitors' chats in Logs Explorer:
+```
+resource.type="cloud_run_revision"
+jsonPayload.message="chat turn"
+jsonPayload.test=false
+```
+To keep your own chats out, open `/test-device` once in each browser you use and enter the code. The label lasts a year. Changing the code cancels every label.
 
 ## Two addresses, one image: with and without contact details
 Upwork does not allow contact details to be shared before a contract, so the same image runs as two services. `web/site_mode.py` decides what each one shows.

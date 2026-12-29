@@ -35,6 +35,8 @@
   };
   UI.deltaClass = (x) => (x == null || isNaN(x) ? "" : x >= 0 ? "pos" : "neg");
 
+  UI.id = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");   // names one conversation
+
   // ---- theme ----
   UI.cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   UI.palette = () => ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6", "--c7"].map(UI.cssVar);

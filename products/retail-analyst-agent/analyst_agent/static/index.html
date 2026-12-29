@@ -84,7 +84,7 @@
 <script>
 UI.init();
 const $ = (id) => document.getElementById(id), esc = UI.esc;
-let session = null, busy = false, about = "Synthetic data. ";
+let session = UI.id(), order = 0, busy = false, about = "Synthetic data. ";
 const foot = (text) => { $("foot").textContent = about + text; };
 
 const axis = (unit) => unit === "pct" ? { tickformat: ".1%" } : (unit === "money" || unit === "ratio_money") ? { tickformat: unit === "money" ? "$~s" : "$,.2f" } : { tickformat: "~s" };
@@ -197,7 +197,7 @@ async function ask(text) {
   $("thread").append(q, box); q.scrollIntoView({ behavior: "smooth", block: "start" });
   const on = renderer(box);
   try {
-    const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text, session_id: session }) });
+    const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text, session_id: session, turn: ++order }) });
     if (r.status === 429) return on.error({ text: (await r.json()).detail });
     if (!r.ok) throw new Error(r.status);
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";

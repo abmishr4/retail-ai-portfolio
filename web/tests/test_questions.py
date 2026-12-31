@@ -19,6 +19,12 @@ ADDRESS = (f"10.8.0.{n}" for n in itertools.count(1))   # one per test, or the r
 KEYS = {"severity", "message", "agent", "conversation_id", "turn", "question", "answer", "outcome", "test"}
 
 
+@pytest.fixture(autouse=True)
+def no_gemini(monkeypatch):
+    """Even with a key on this computer, these tests make no live call and leave the shared budget alone."""
+    monkeypatch.setattr(llm, "available", lambda: False)
+
+
 @pytest.fixture
 def on(monkeypatch):
     monkeypatch.setenv("LOG_QUESTIONS", "1")

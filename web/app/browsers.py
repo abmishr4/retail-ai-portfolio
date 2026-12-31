@@ -55,6 +55,8 @@ def show(request: Request):
 async def change(request: Request):
     if not questions.can_label():
         raise HTTPException(404)
+    if not _ours(request):
+        raise HTTPException(400, "Please use the button on the test device page.")
     form = parse_qs((await request.body()).decode("utf-8", "replace"))
     on = "remove" not in form
     if on and not questions.right_code(form.get("code", [""])[0]):

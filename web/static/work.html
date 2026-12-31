@@ -202,10 +202,7 @@ const VIEWS = [
       <div style="margin-top:5px;height:9px;border-radius:4px;background:var(--accent);width:${100 * c.risk / top[0].risk}%"></div></div>`).join("")
       + (rest.length ? `<div style="margin:12px 0;color:var(--text-2)">${rest.length} other categories <b style="float:right">${k(rest.reduce((s, c) => s + c.risk, 0))}</b></div>` : "");
     return { ask: `What if no new stock arrives for ${r.weeks} weeks?`, say: `${r.highlight} in sales at risk.`, href: "/demand-forecast/", go: "Open Demand Forecast", art }; },
-  async () => { const q = "Why is online Small Appliances down over the last 6 weeks?";
-    const r = await fetch("/api/analyst/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
-    if (!r.ok) throw new Error(r.status);
-    const ev = (await r.text()).trim().split("\n").map((l) => JSON.parse(l)), c = ev.find((e) => e.kind === "waterfall");
+  async () => { const { question: q, events } = await UI.api("/api/analyst/example"), c = events.find((e) => e.kind === "waterfall");   // our question, not the visitor's, so it is not asked as a chat
     const names = ["Last year", "Orders", "Basket size", "Price", "This year"], last = c.values.length - 1;
     return { ask: q, say: `Down ${Math.round(100 * (1 - c.values[last] / c.values[0]))}%. Fewer orders did most of it.`, href: `/analyst/`, go: "Ask your own question",
       art: steps(c.values.map((v, i) => [names[i], Math.abs(v), i === 0 ? "total" : i === last ? "win" : v < 0 ? "down" : "up"])) }; },

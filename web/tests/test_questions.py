@@ -45,6 +45,10 @@ def choose(web, remember: str, origin: str = "http://testserver"):
     return web.post("/remember-browser", data={"remember": remember}, headers={"origin": origin}, follow_redirects=False)
 
 
+def device(web, origin: str | None = "http://testserver", **form):
+    return web.post("/test-device", data=form, headers={"origin": origin} if origin else {})
+
+
 def talk(web, capsys) -> list[dict]:
     """Two turns with one chat and one with the other. Returns what was kept, and checks that chatting sets no cookie."""
     asks = [(ME, {"conversation": "a" * 32, "turn": 1}), (ME, {"conversation": "a" * 32, "turn": 2}), (AN, {"session_id": "b" * 32, "turn": 1})]
@@ -87,7 +91,7 @@ def test_only_the_visitor_can_choose(on, web, monkeypatch):
 
 
 def test_my_device_is_left_out_with_or_without_recognition(on, capsys, web):
-    web.post("/test-device", data={"code": CODE})
+    device(web, code=CODE)
     rows = talk(web, capsys)
     assert all(r["test"] for r in rows) and not any("browser_id" in r for r in rows)
     choose(web, "yes")
@@ -172,6 +176,50 @@ def test_contact_details_are_masked_on_both_sides(on, capsys, web, monkeypatch):
     assert questions._clean(text) == text
 
 
+DATED = "2026-11-28 "
+PHONES = ["212-555-0147", "212\u2014555\u20140147", "212\u00a0555\u00a00147", "212\u202f555\u202f0147", "212 - 555 - 0147", "212\u2011555\u20110147", "+91 9876-54-32 10",
+          DATED + "212-555-0147", DATED + "(212) 555-0147", DATED + "98765 43210", DATED + "212\u2014555\u20140147"]
+
+
+@pytest.mark.parametrize("url,module", [(ME, home), (AN, analyst)])
+def test_a_phone_number_is_masked_however_it_is_written(on, capsys, web, monkeypatch, url, module):
+    for n, phone in enumerate([*PHONES, "2026-11-28", "2026-11-01\u20142026-11-28"]):
+        typed = f"Call me on {phone} about sales"
+        said = {"type": "answer", "text": typed, "engine": "rules"} if url == ME else {"type": "message", "text": typed}
+        monkeypatch.setattr(module, "run", lambda *_a, said=said, **_k: iter([said]))
+        TestClient(app, client=(f"10.7.{len(url)}.{n}", 1)).post(url, json={"question": typed})
+        row, = kept(capsys)
+        want = f"Call me on {DATED if phone.startswith(DATED) else ''}[removed] about sales" if phone in PHONES else typed
+        assert row["question"] == row["answer"] == want, ascii(phone)
+
+
+def test_digits_on_separate_lines_are_not_one_number():
+    assert questions._clean("orders 12345\n67890 lines") == "orders 12345\n67890 lines"
+
+
+def test_the_work_page_preview_is_not_a_visitors_question(on, capsys, web):
+    page = web.get("/work/").text
+    assert "/api/analyst/example" in page and "/api/analyst/ask" not in page
+    got = web.get("/api/analyst/example").json()
+    assert any(e.get("kind") == "waterfall" for e in got["events"]) and kept(capsys) == []
+    assert '"done"' in web.post(AN, json={"question": "Why sales fell"}).text
+    row, = kept(capsys)
+    assert row["question"] == "Why sales fell"
+
+
+def test_only_my_own_page_can_change_the_test_label(on, capsys, web):
+    device(web, code=CODE)
+    for origin in ("https://elsewhere.example", "null", None):
+        for form in ({"remove": "1"}, {"code": CODE}):
+            r = device(web, origin, **form)
+            assert r.status_code == 400 and "set-cookie" not in r.headers
+        web.post(ME, json={"question": "What have you built?"})
+        assert kept(capsys)[0]["test"] is True
+    assert device(web, remove="1").status_code == 200
+    web.post(ME, json={"question": "What have you built?"})
+    assert kept(capsys)[0]["test"] is False
+
+
 def test_a_logging_failure_leaves_the_chat_working(on, web, monkeypatch):
     monkeypatch.setattr(questions, "_clean", lambda _t: 1 / 0)
     assert '"answer"' in web.post(ME, json={"question": "What have you built?"}).text
@@ -192,19 +240,19 @@ def test_a_test_device_needs_the_code_and_can_be_undone(on, capsys, web, monkeyp
     web.cookies.set("test_device", "1")   # a guess at the label
     assert asked() is False
     web.cookies.clear()
-    assert web.post("/test-device", data={"code": "wrong"}).status_code == 403 and asked() is False
-    page = web.post("/test-device", data={"code": CODE})
+    assert device(web, code="wrong").status_code == 403 and asked() is False
+    page = device(web, code=CODE)
     assert "is a <b>test device" in page.text and CODE not in page.text + str(page.headers) and asked() is True
     web.post(AN, json={"question": "How were sales last week?"})
     assert kept(capsys)[0]["test"] is True
     monkeypatch.setenv("TEST_DEVICE_CODE", "another-long-code")   # a new code cancels old labels
     assert asked() is False
     monkeypatch.setenv("TEST_DEVICE_CODE", CODE)
-    web.post("/test-device", data={"remove": "1"})
+    device(web, remove="1")
     assert asked() is False
     for unset in ("", "short"):
         monkeypatch.setenv("TEST_DEVICE_CODE", unset)
-        assert web.get("/test-device").status_code == web.post("/test-device", data={"code": unset}).status_code == 404
+        assert web.get("/test-device").status_code == device(web, code=unset).status_code == 404
     assert not any("test-device" in web.get(p).text for p in ("/", "/work/", "/about-data/", "/analyst/", "/static/js/ui.js"))
 
 
@@ -219,5 +267,5 @@ def test_the_words_match_the_settings(on, web, monkeypatch, gemini):
     monkeypatch.setattr(llm, "available", lambda: gemini)
     want = FULL if gemini else FULL.replace("Questions may be processed by Google Gemini. ", "")
     page = web.get("/about-data/").text
-    assert want in web.get("/").text and want in web.get("/api/analyst/suggestions").json()["limits"]
+    assert all(web.get(p).text.count(want) == 1 for p in ("/", "/analyst/")) and "30 days" not in web.get("/api/analyst/suggestions").json()["limits"]
     assert "Remember this browser (optional)" in page and "request logs" in page and ("processed by Google Gemini" in page) is gemini

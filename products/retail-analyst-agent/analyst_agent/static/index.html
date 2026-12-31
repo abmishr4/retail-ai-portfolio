@@ -11,7 +11,7 @@
   main section { padding: 56px 0; border-top: 1px solid var(--border); }
   main section:first-child { border: 0; padding: 44px 0 24px; }
   main #example { padding-top: 24px; }
-  main.asking { padding-top: 20px; padding-bottom: 160px; }
+  main.asking { padding-top: 20px; padding-bottom: calc(var(--dock, 160px) + 16px); }
   .big { font-size: clamp(2.1rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -.04em; max-width: 24ch; margin: 0; text-wrap: balance; }
   .big b { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
   .lede { color: var(--text-2); font-size: 1.08rem; max-width: 74ch; margin: 16px 0 0; }
@@ -47,6 +47,7 @@
   .composer form:focus-within { border-color: var(--accent); }
   .composer input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; padding: 8px 10px; outline: none; }
   .composer p { max-width: 900px; margin: 7px 0 0; font-size: .8rem; color: var(--text-3); }
+  .composer p:empty { display: none; } .composer #notice { margin-top: 2px; }
   @media (max-width: 900px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
     main section:first-child { padding-top: 32px; } .finding { grid-template-columns: 1fr; gap: 2px; }
@@ -70,6 +71,7 @@
         <input id="q" maxlength="500" autocomplete="off" placeholder="Why did footwear sales change last month?">
         <button class="btn" id="send">Ask</button></form>
       <p id="foot">Synthetic data</p>
+      <p id="notice"><!--chat-notice--></p>
     </div>
     <div class="chips" id="starters"></div>
   </section>
@@ -86,6 +88,7 @@ UI.init();
 const $ = (id) => document.getElementById(id), esc = UI.esc;
 let session = UI.id(), order = 0, busy = false, about = "Synthetic data. ";
 const foot = (text) => { $("foot").textContent = about + text; };
+new ResizeObserver(() => $("main").style.setProperty("--dock", $("composer").offsetHeight + "px")).observe($("composer"), { box: "border-box" });   // the docked question box never covers the end of an answer
 
 const axis = (unit) => unit === "pct" ? { tickformat: ".1%" } : (unit === "money" || unit === "ratio_money") ? { tickformat: unit === "money" ? "$~s" : "$,.2f" } : { tickformat: "~s" };
 const short = (s) => s.length > 17 ? s.slice(0, 16) + "…" : s;

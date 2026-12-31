@@ -27,8 +27,9 @@ log = logging.getLogger("questions")
 SITE = "abmishra.in"   # its cookies are shared by every address under it, so a browser keeps one number on all of them
 BROWSER, TEST, YEAR = "browser_id", "test_device", 365 * 86400
 ID = re.compile(r"[0-9a-f]{32}")
-PHONE = re.compile(r"(?<![\w.,$-])\+?\(?\d(?:[ ().-]{0,2}\d){9,14}(?![\w-])")
-DATE = re.compile(r"\d{4}-\d\d-\d\d")
+DASH = r"\-\u2010-\u2015\u2212"   # the keyboard's hyphen, and the longer dashes that phones and documents put in its place
+PHONE = re.compile(rf"(?<![\w.,${DASH}])\+?\(?\d(?:(?:[^\S\r\n]|[.(){DASH}]){{0,3}}\d){{9,14}}(?![\w{DASH}])")   # any space, but never across lines
+DATE = re.compile(rf"((?<!\d)(?:19|20)\d\d[{DASH}](?:0[1-9]|1[0-2])[{DASH}](?:0[1-9]|[12]\d|3[01])(?!\d))")
 LONGEST = 8000
 
 
@@ -106,7 +107,9 @@ def label_device(response: Response, request: Request, on: bool) -> None:
 
 # ---- one turn ----
 def _clean(text: str) -> str:
-    return PHONE.sub(lambda m: m[0] if DATE.search(m[0]) else "[removed]", masked(text))[:LONGEST]
+    """Contact details out, dates kept. Splitting at the dates means one beside a phone number can't hide it."""
+    parts = DATE.split(masked(text))   # text, date, text, date, text
+    return "".join(p if i % 2 else PHONE.sub("[removed]", p) for i, p in enumerate(parts))[:LONGEST]
 
 
 class Turn:

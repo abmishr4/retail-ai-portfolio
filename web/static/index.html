@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=5">
+<link rel="stylesheet" href="/static/css/theme.css?v=6">
 <style>
   /* ---- colors come from theme.css; this page adds its type sizes ---- */
   :root { --ease: cubic-bezier(.2, 0, 0, 1); --display: 3rem; --title: 1.5rem; --metric: 1.5rem; --body: 1rem; --meta: .875rem; }
@@ -32,18 +32,18 @@
 
   /* ---- the invitation and the composer ---- */
   .agent { padding: 0; display: flex; flex-direction: column; min-height: 0; } h1 { font-size: var(--display); line-height: 1.15; font-weight: 600; letter-spacing: -.04em; margin: 0 0 24px; }
-  form { display: flex; align-items: flex-end; gap: 12px; min-height: 112px; padding: 20px; border-radius: 12px; background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--lift); transition: border-color .18s var(--ease), box-shadow .18s var(--ease); view-transition-name: composer; } form:focus-within { border-color: var(--text); box-shadow: var(--ring), var(--lift); }
+  form { display: flex; align-items: flex-end; gap: 12px; min-height: 112px; padding: 20px; border-radius: 12px; background: var(--surface); border: 1px solid var(--edge); view-transition-name: composer; }
   textarea { flex: 1; align-self: flex-start; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; resize: none; scrollbar-width: thin; scrollbar-color: var(--text-2) transparent; padding: 0; height: 70px; overflow-y: hidden; } textarea:focus-visible { outline: none; } textarea::placeholder { color: var(--text-2); opacity: 1; }
-  .send { flex: none; width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; display: grid; place-items: center; } .send:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
-  .send:disabled { background: var(--text-2); color: var(--surface); cursor: default; } textarea:placeholder-shown ~ .send:disabled { background: var(--accent); color: var(--on-accent); } .busy form .send:disabled { background: var(--text-2); color: var(--surface); }   /* full strength while empty, dimmed while an answer is on its way */
+  .send { flex: none; width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%; background: var(--blue-btn) border-box; color: #fff; box-shadow: 0 4px 12px -3px rgb(var(--glow) / .5), inset 0 1px 0 rgb(255 255 255 / .16); cursor: pointer; display: grid; place-items: center; } .send:hover { filter: brightness(1.1); }
+  .send:disabled { cursor: default; filter: none; } textarea:not(:placeholder-shown) ~ .send:disabled, .busy form .send:disabled { background: var(--surface-2); color: var(--text-2); box-shadow: none; }   /* full strength while empty, dimmed while an answer is on its way */
   .fine, .under { font-size: var(--meta); line-height: 1.4; color: var(--text-2); } .fine { margin: 12px 0 0; } .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 4px; } .under summary, .under button { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; list-style: none; } .under summary::-webkit-details-marker { display: none; }
-  .under summary u, .under button, #resume, .turn .a a, .meta a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .under summary:hover u, .under button:hover { color: var(--text); } .under button, #resume { border: 0; background: none; font: inherit; padding: 0; } .under details[open] { flex-basis: 100%; } .under details p { margin: 0 0 8px; }
+  .under summary u, .under button, #resume, .turn .a a, .meta a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .under summary:hover u, .under button:hover, .turn .a a:hover, .meta a:hover { color: var(--blue); } .under button, #resume { border: 0; background: none; font: inherit; padding: 0; } .under details[open] { flex-basis: 100%; } .under details p { margin: 0 0 8px; }
   #resume { align-self: flex-start; color: var(--text); min-height: 44px; margin: -16px 0 8px; cursor: pointer; }
 
   /* ---- results, in one band ---- */
   .proof { width: 100%; max-width: 1296px; margin: 0 auto; padding: 0 48px; } .proof > div { border-top: 1px solid var(--border); padding: 28px 0 32px; display: grid; grid-template-columns: auto auto auto auto; justify-content: space-between; align-items: center; gap: 24px 32px; } .proof dl { display: contents; } .proof dl div { display: flex; flex-direction: column-reverse; }
   .proof dd { margin: 0; font-size: var(--metric); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .proof dt { margin-top: 4px; font-size: var(--meta); line-height: 1.4; color: var(--text-2); }
-  .explore { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 500; color: var(--text); } .explore:hover { text-decoration: none; } .explore .ic { transition: transform .18s var(--ease); } .explore:hover .ic { transform: translateX(3px); }
+  .explore { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 500; color: var(--text); } .explore:hover { text-decoration: none; } .explore .ic { color: var(--blue); transition: transform .18s var(--ease); } .explore:hover .ic { transform: translateX(3px); }
 
   /* ---- the conversation ---- */
   #thread { display: none; } .talk #thread { display: block; flex: 1; min-height: 0; overflow-y: auto; position: relative; scrollbar-width: thin; scrollbar-color: var(--text-2) transparent; overflow-x: hidden; padding: 0 0 0 8px; margin: 0 -20px 16px -8px; }
@@ -52,9 +52,9 @@
   .turn { min-height: 100%; padding: 2px 0 16px; } .turn:not(:last-child) { min-height: 0; padding-bottom: 40px; }
   .turn .q { margin: 0 0 24px; font-size: var(--title); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; text-wrap: pretty; } .turn .q.long { font-size: var(--body); font-weight: 400; letter-spacing: 0; line-height: 1.5; color: var(--text-2); }
   .by { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: var(--meta); color: var(--text-2); } .by .face { width: 40px; height: 40px; margin: 4px 0; }
-  .by .face::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--accent); opacity: 0; transition: opacity .6s ease; } .busy .by .face::after { opacity: 1; animation: pulse 1.8s ease-in-out infinite; } @keyframes pulse { 50% { transform: scale(1.06); opacity: .35; } }
+  .by .face::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--blue); opacity: 0; transition: opacity .6s ease; } .busy .by .face::after { opacity: 1; animation: pulse 1.8s ease-in-out infinite; } @keyframes pulse { 50% { transform: scale(1.06); opacity: .35; } }
   .turn .a { line-height: 1.6; overflow-wrap: anywhere; animation: fade .2s var(--ease) both; } .turn .a p { margin: 0 0 12px; } .turn .a ul { margin: 0 0 12px; padding-left: 1.1em; } .turn .a li { margin-bottom: 8px; } .turn .a b { font-weight: 600; } .wait { color: var(--text-2); }
-  .card-link { display: flex; align-items: center; gap: 16px; justify-content: space-between; margin: 8px 0 12px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); color: var(--text); } .card-link:hover { text-decoration: none; } .card-link b { display: block; font-size: var(--body); font-weight: 600; color: var(--text); } .card-link span { font-size: var(--meta); line-height: 1.4; color: var(--text-2); } .card-link .ic, .next .ic { color: var(--text-2); transition: color .15s var(--ease); } .card-link:hover .ic, .next button:hover .ic { color: var(--text); }
+  .card-link { display: flex; align-items: center; gap: 16px; justify-content: space-between; margin: 8px 0 12px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); color: var(--text); } .card-link:hover { text-decoration: none; border-color: color-mix(in srgb, var(--blue) 55%, var(--edge)); } .card-link b { display: block; font-size: var(--body); font-weight: 600; color: var(--text); } .card-link span { font-size: var(--meta); line-height: 1.4; color: var(--text-2); } .card-link .ic, .next .ic { color: var(--text-2); transition: color .15s var(--ease); } .card-link:hover .ic, .next button:hover .ic { color: var(--blue); }
   .meta { font-size: var(--meta); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 4px 16px; } .meta .note { line-height: 32px; } .meta summary { cursor: pointer; min-height: 32px; display: list-item; line-height: 32px; } .meta details[open] { flex-basis: 100%; } .meta details ul { margin: 4px 0 0; padding-left: 1.1em; } .meta details li { margin-bottom: 4px; }
   .next { margin: 8px 0 0; } .turn:not(:last-child) .next { display: none; } .next button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px; padding: 10px 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; text-align: left; transition: background-color .15s var(--ease), box-shadow .15s var(--ease); } .next button + button { border-top: 1px solid var(--border); }
   .next button:hover { background: var(--surface); box-shadow: -8px 0 var(--surface), 8px 0 var(--surface); }
@@ -91,8 +91,8 @@
       <h1 id="title">Ask my AI about my work.</h1>
       <button type="button" id="resume" hidden>Return to our conversation</button>
       <div id="thread" aria-live="polite"></div>
-      <form id="form"><textarea id="box" rows="1" aria-label="Your question, or a role to assess" aria-describedby="note" placeholder="Ask a question or paste a role…"></textarea>
-        <button class="send" id="send" aria-label="Send question" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button></form>
+      <form id="form" class="ask-box"><textarea id="box" rows="1" aria-label="Your question, or a role to assess" aria-describedby="note" placeholder="Ask a question or paste a role…"></textarea>
+        <button class="send" id="send" aria-label="Send question" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button><span class="run" aria-hidden="true"><i></i><i></i></span></form>
       <p class="fine" id="long" role="status" hidden></p>
       <div class="under" id="note"><details><summary><span><!--chat-kept--><u>Privacy</u></span></summary>
         <p><!--chat-state--> answers from facts I approved. It can make mistakes. <!--chat-notice--><!--chat-more--></p></details>

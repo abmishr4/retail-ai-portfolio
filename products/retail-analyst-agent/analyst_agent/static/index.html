@@ -6,7 +6,7 @@
 <title>Analyst Agent · Abhishek Mishra</title>
 <meta name="description" content="Ask a retail business question in plain English and get the number, what drove it and the queries behind it.">
 <link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=5">
+<link rel="stylesheet" href="/static/css/theme.css?v=6">
 <style>
   main section { padding: 64px 0; border-top: 1px solid var(--border); }
   main section:first-child { border: 0; padding: 48px 0 28px; }
@@ -17,7 +17,7 @@
   .sum { color: var(--text-2); font-size: 1.1rem; max-width: 65ch; margin: 18px 0 0; text-wrap: pretty; }
   .fold { max-width: 900px; padding: 4px 0 8px; font-size: .875rem; color: var(--text-2); } .fold p { margin: 0 0 6px; font-size: inherit; } .fold .ctx { margin: 0; max-width: none; } .fold a { color: inherit; }
   #example h2 { font-size: 1.16rem; margin-bottom: 14px; }
-  #starters { margin-top: 12px; } #starters .pill { min-height: 36px; } #starters .pill:hover { color: var(--text); background: var(--surface-2); border-color: var(--edge); }
+  #starters { margin-top: 12px; } #starters .pill { min-height: 36px; } #starters .pill:hover { color: var(--text); background: var(--surface-2); border-color: color-mix(in srgb, var(--blue) 55%, var(--edge)); }
   .question { scroll-margin-top: 80px; margin: 34px 0 12px auto; width: fit-content; max-width: 85%; background: var(--accent-soft); color: var(--text);
               border-radius: 14px 14px 4px 14px; padding: 10px 15px; overflow-wrap: anywhere; }
   .answer { display: flex; flex-direction: column; gap: 16px; }
@@ -44,13 +44,12 @@
   .composer.dock { position: fixed; inset: auto 0 0 0; z-index: 5; margin: 0; background: linear-gradient(transparent, var(--bg) 44px); padding: 30px 24px 16px; }
   .composer.dock form, .composer.dock .under, .composer.dock .fold, #foot { margin-left: auto; margin-right: auto; } #foot { max-width: 900px; margin-top: 8px; margin-bottom: 0; font-size: .875rem; color: var(--text-2); }
   .composer form { max-width: 900px; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--edge);
-                   border-radius: 12px; padding: 8px 8px 8px 16px; box-shadow: var(--lift); transition: border-color .15s, box-shadow .15s; }
-  .composer form:focus-within { border-color: var(--text); box-shadow: var(--ring), var(--lift); }
+                   border-radius: 12px; padding: 8px 8px 8px 16px; }
   .composer textarea { flex: 1; min-width: 0; height: 24px; max-height: 144px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1rem; line-height: 24px; resize: none; outline: none; overflow-y: auto; scrollbar-width: thin; }
   .composer textarea::placeholder { color: var(--text-2); opacity: 1; } .composer .btn { min-height: 44px; } .composer .btn svg { display: none; }
   .under { max-width: 900px; display: flex; justify-content: space-between; align-items: flex-start; gap: 0 16px; margin-top: 4px; font-size: .875rem; line-height: 44px; color: var(--text-2); } .slim { display: none; } .composer.dock .under { line-height: 32px; }
   .under button { border: 0; padding: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; white-space: nowrap; }
-  .under u, .under a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .under a { color: inherit; } .under button:hover, .under a:hover { color: var(--text); }
+  .under u, .under a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .under a { color: inherit; } .under button:hover, .under a:hover { color: var(--blue); }
   .carry .btn { min-height: 44px; } .carry .btn.ghost { background: none; } .carry .btn.ghost:hover { background: var(--surface-2); } .carry p b { font-weight: 400; color: inherit; } .carry div { margin-bottom: 14px; } .carry > p > a:not(.btn) { color: var(--text-2); } .carry > p > a:not(.btn):hover { color: var(--text); }
   @media (max-width: 900px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
@@ -72,9 +71,9 @@
 <h1 class="big" id="headline">Online Small Appliances sales fell. Why?</h1>
 <p class="sum">An AI analyst that answers business questions from company data, typically in under 12 seconds instead of 2 to 3 days. A public rebuild on fictional data.</p>
     <div class="composer" id="composer">
-      <form id="form"><label for="q" style="position:absolute;left:-9999px">Your question</label>
+      <form id="form" class="ask-box"><label for="q" style="position:absolute;left:-9999px">Your question</label>
         <textarea id="q" rows="1" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="Why did footwear sales change last month?"></textarea>
-        <button class="btn" id="send"><span>Ask</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
+        <button class="btn" id="send"><span>Ask</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><span class="run" aria-hidden="true"><i></i><i></i></span></form>
       <p id="foot" hidden></p>
       <div class="under"><span><span class="wide">Fictional data · <a href="/about-data/">About the data</a></span><a class="slim" href="/about-data/">Fictional data</a> · <!--chat-days--><button type="button" aria-controls="privacy" aria-expanded="false"><u>Privacy</u></button></span>
         <button type="button" aria-controls="about" aria-expanded="false"><u>How it works</u></button></div>
@@ -206,7 +205,7 @@ function renderer(box) {
 
 async function ask(text) {
   if (busy || !text.trim()) return;
-  busy = true; $("send").disabled = true; $("q").value = ""; fit(); close();
+  busy = true; document.body.classList.add("busy"); $("send").disabled = true; $("q").value = ""; fit(); close();
   if (!$("intro").hidden) {   // the question box moves to the bottom and the conversation takes the page
     const typing = document.activeElement === $("q");
     $("composer").classList.add("dock"); $("q").placeholder = "Ask another question"; document.body.append($("composer"));
@@ -234,7 +233,7 @@ async function ask(text) {
   } catch (err) {
     console.error(err);
     on.error({ text: "The answer did not come through. Check your connection and ask again." });
-  } finally { busy = false; $("send").disabled = false; }
+  } finally { busy = false; document.body.classList.remove("busy"); $("send").disabled = false; }
 }
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").value); });

@@ -100,6 +100,17 @@ def test_a_mixed_message_gets_the_evidence_and_the_rest(monkeypatch):
     assert last["text"] == f"{evidence.DEMO_LOOK[0]}\n\n{rest}" and len(sent) == 1 and {"M4", "L1"} <= {f["id"] for f in ALL if f["text"] in {x["text"] for x in last["facts"]}}
 
 
+def test_the_value_split_is_said_once(monkeypatch):
+    model(monkeypatch, says("workplace", "look", "value", text="About $1.8M of the $8.8M is measured, and about $7M is modeled.", facts=["R2"]))
+    assert ask("How much of the $8.8M was measured vs modeled, and where can I open the summary table showing the breakdown?")[-1]["text"] == evidence.BREAKDOWN[0]
+
+
+def test_who_used_the_simulator_is_a_published_fact():
+    said = "The discount simulator was used in merchandising, finance, buying, promotion, and revenue planning."
+    assert problem(said, pick("R11"), ALL) is None and unbacked(said, pick("R11")) is None
+    assert "used in merchandising, finance, buying" in ask("How did teams choose the right discount?")[-1]["text"]
+
+
 def test_a_part_that_was_left_out_is_asked_for_once(monkeypatch):
     rest = "The model picked the look-ups, code did the arithmetic, and checks traced every number."
     sent = model(monkeypatch, says("workplace", "use", text="Answers typically took under 12 seconds."), says("workplace", "use", text=rest, facts=["T1"]))

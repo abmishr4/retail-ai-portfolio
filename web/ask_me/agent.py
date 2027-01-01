@@ -229,8 +229,11 @@ EVERY_LLM = re.compile(r"\balways\b.*\b(?:llms?|gen ?ai)\b", re.I)
 A_QUESTION = re.compile(r"\bI have (?:a|one|another) (?:\w+ )?question\b|\b(?:i|we)(?: would|['\u2019]d)? (?:want|need|like) to (?:know|ask)\b", re.I)
 JUST_ASKING = re.compile(r"\bI have (?:a|one|another) (?:\w+ )?question\b|\bI(?:['\u2019]m| am) (?:a|an|the) (?:\w+ )?(?:recruiter|hiring manager|interviewer)\b|\b(?:i|we)(?: would|['\u2019]d)? (?:want|need|like) to (?:know|ask|understand|hear|see)\b", re.I)   # says nothing about their business
 # Details about my work that I have not published. Saying so is the honest answer, with or without the model.
-UNSHARED = re.compile(r"\bhow long\b.*\b(?:to (?:build|make|develop|finish|train|launch|ship|write)|took to|spen[dt]|build(?:ing)?)\b|\bhow (?:big|small|large)\b.*\bteam\b|\bhow many (?:people|engineers|scientists|analysts)\b.*\b(?:team|report|manage|hire)\w*|\bwho (?:labell?ed|worked (?:on|with))\b|\b(?:tell me about|describe) a time\b"
+UNSHARED = re.compile(r"\bwh(?:ich|at) parts?\b.*\byou (?:\w+ly )?(?:write|wrote|build|built|code|coded)\b|\bhow long\b.*\b(?:to (?:build|make|develop|finish|train|launch|ship|write)|took to|spen[dt]|build(?:ing)?)\b|\bhow (?:big|small|large)\b.*\bteam\b|\bhow many (?:people|engineers|scientists|analysts)\b.*\b(?:team|report|manage|hire)\w*|\bwho (?:labell?ed|worked (?:on|with))\b|\b(?:tell me about|describe) a time\b"
                       r"|\b(?:toughest|worst) part\b|\bwhat went wrong\b|\bwhat happened when\b|\bhow much\b(?!.*\bsearch\b).*\bcost to\b|\bwhat did\b(?!.*\bsearch\b).*\bcost\b|\bwhat (?:exactly |actually )?(?:got|brought|caused|drove)\b.*\b(?:error|accuracy)\b|\b(?:why|what made you|how did you (?:decide|choose|pick|select|settle))\b.*\b(?:bigquery|gemini|fastapi|google cloud|gcp|airflow|looker|tableau|copilot)\b", re.I)
+FILLER = re.compile(r"(?<=[.!?])\s*(?:That|This) (?:combination|mix|balance|dual role) (?:allowed|let|lets|enabled|helped|meant|means)\b[^.!?\n]*[.!?]", re.I)   # a flourish about my role that no fact carries
+NO_EXAMPLE = re.compile(r"(?<=[.!?])\s*I haven['\u2019]t shared a specific example\.", re.I)
+WANTS_EXAMPLE = re.compile(r"\b(?:examples?|instances?|time|handle|deal|cope|react|respond|disagree\w*|conflicts?|pressure|changes?|changing|happen\w*)\b", re.I)
 METHOD = re.compile(r"\bhow (?:do|would) you (?:usually |normally )?(?:handle|deal with|manage|respond to|cope with|react to)\b.*\b(?:chang\w+|shift\w*|moving) (?:\w+ )?(?:requirements?|scope|priorit\w+|goals?|targets?)\b|\bwhen (?:the )?(?:requirements|scope|priorities) (?:change|shift)\b", re.I)   # how I work, not what once happened
 INCIDENT = re.compile(r"\b(?:tell me about|describe) (?:a|one|the) time\b|\bwhat happened\b|\bwent wrong\b", re.I)
 DEEP = re.compile(r"\bdeep learning\b|\bneural net", re.I)
@@ -439,6 +442,9 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
         text = re.sub(r"\s*[\[(](?:[A-Z]\d+(?:,\s*)?)+[\])]", "", str(reply.get("text") or "")).strip()   # ids that slipped into the text
         if job or not (USED_IT.search(question) or ASKS_PAST.search(question)):
             text = UNASKED.sub("", text)
+        text = FILLER.sub("", text)
+        if not WANTS_EXAMPLE.search(question):
+            text = NO_EXAMPLE.sub("", text)
         ids = [i for i in dict.fromkeys(reply.get("facts") or []) if i in FACTS]
         ids = [f["id"] for f in also_cited(text, [FACTS[i] for i in ids], list(FACTS.values()))]
         wrong = wrong or problem(text, [FACTS[i] for i in ids], list(FACTS.values()))

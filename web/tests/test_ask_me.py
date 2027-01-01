@@ -827,6 +827,23 @@ def test_dropping_what_i_do_not_use_never_leaves_a_claim_behind(monkeypatch, nam
     assert last["engine"] == "gemini" and last["text"] == "My production work runs on Google Cloud and BigQuery. The pipelines carry over."
 
 
+def test_a_flourish_and_a_stray_remark_are_dropped(monkeypatch):
+    lead = "I led data science and data engineering teams, and I did the work."
+    model(monkeypatch, {**GOOD, "facts": ["L1", "L2"], "text": f"{lead} That combination allowed me to guide the design while building the AI analyst."})
+    assert ask("Were you hands-on or just managing?")[-1]["text"] == lead
+    habit = "I have led and mentored data scientists and data engineers through code reviews."
+    model(monkeypatch, *[{**GOOD, "facts": ["A7"], "text": f"{habit} I haven't shared a specific example."}] * 2)
+    assert ask("How did you keep quality up across your team?")[-1]["text"] == habit
+    assert ask("How do you handle pressure from a team?")[-1]["text"].endswith("I haven't shared a specific example.")
+
+
+def test_which_parts_i_wrote_is_said_to_be_unshared(monkeypatch):
+    lead = "I led data science and data engineering teams, and I did the work."
+    calls = model(monkeypatch, {**GOOD, "facts": ["L1", "L2"], "text": lead}, {**GOOD, "facts": ["L1", "L2"], "text": f"I haven't shared which parts I wrote. {lead}"})
+    last = ask("Which parts of the AI analyst did you personally write?")[-1]
+    assert last["engine"] == "gemini" and last["text"].startswith("I haven't shared which parts I wrote.") and last["corrected"], calls
+
+
 def test_a_working_habit_does_not_bring_a_project_link():
     assert ask("Would you do the same for a smaller client?")[-1]["links"] == []
     assert [x["label"] for x in ask("How accurate were your forecasts?")[-1]["links"]] == ["Demand Forecast"]

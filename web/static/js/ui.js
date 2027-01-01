@@ -60,7 +60,7 @@
     ["demand-forecast", "Demand Forecast", "Plan 120 days of sales"],
     ["fulfillment-forecast", "Fulfillment Forecast", "Plan online shipments by store"],
   ];
-  const LOGO = `<svg class="mark" viewBox="102 345 1081 563" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M102 908 417 345H655L841 615 1031 345H1183V908H1031V576L839 840 659 580V908H505V763H320L242 908ZM471 473 372 670H559V664Z"/><path fill="var(--logo-bar)" d="M372 670H559V763H320Z"/></svg>`;
+  const LOGO = `<svg class="mark" viewBox="102 345 1081 563" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M102 908 417 345H655L841 615 1031 345H1183V908H1031V576L839 840 659 580V908H505V763H320L242 908ZM471 473 372 670H559V664Z"/><path fill="currentColor" d="M372 670H559V763H320Z"/></svg>`;
   UI.nav = (el) => {
     const active = el.dataset.active || "", reach = el.innerHTML;   // the server may put contact icons here (web/site_mode.py)
     el.innerHTML = `<nav class="suite-nav" aria-label="Main"><div class="wrap">

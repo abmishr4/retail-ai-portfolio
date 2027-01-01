@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retail Reports · Abhishek Mishra</title>
 <meta name="description" content="A weekly retail briefing that starts with three things to fix, each sized in dollars, with the SQL behind every report.">
-<link rel="icon" href="/static/favicon.svg?v=3" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=4">
+<link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
   main section { padding: 56px 0; border-top: 1px solid var(--border); }
   main section:first-child { border: 0; padding-top: 52px; }
@@ -19,7 +19,7 @@
   .fix .amt { font-size: 2.5rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; } .fix:first-child .amt { color: var(--accent); }
   .fix .amt + span { color: var(--text-2); font-size: .9rem; }
   .fix h2 { font-size: 1.32rem; margin-bottom: 8px; text-wrap: balance; } .fix p { color: var(--text-2); }
-  .fix button, .fix .go { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; } .fix button:hover { text-decoration: underline; }
+  .fix button, .fix .go { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; } .fix button, .fix .go { text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px }
   .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .shelf strong { display: block; font-weight: 500; font-size: .84rem; line-height: 1.35; margin-top: 7px; } .shelf span { font-size: .84rem; color: var(--text-2); }
   .weeks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; height: 150px; align-items: end; }
@@ -68,7 +68,7 @@
 <p><a href="/#industry">Ask how it fits your industry</a></p>
 <!--contact:close--></section>
 </main>
-<script src="/static/js/ui.js?v=4"></script>
+<script src="/static/js/ui.js?v=5"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, esc=UI.esc, get=p=>UI.api('/api/analytics/'+p)

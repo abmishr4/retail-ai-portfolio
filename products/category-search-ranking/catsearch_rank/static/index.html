@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Category and Search · Abhishek Mishra</title>
 <meta name="description" content="Sends every shopper's search, including typos, model numbers and vague needs, to the right page, and puts each page's best categories first.">
-<link rel="icon" href="/static/favicon.svg?v=3" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=4">
+<link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
   section { padding: 56px 0; border-top: 1px solid var(--border); }
   section:first-child { border: 0; padding-top: 52px; }
@@ -21,7 +21,7 @@
   .bar .input { font-size: 1.05rem; padding: 12px 14px; }
   .try { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 34px; }
   .try button { border: 0; background: none; font: inherit; color: var(--text-2); padding: 8px 0; cursor: pointer; text-align: left; }
-  .try b { color: var(--accent); font-weight: 500; } .try button:hover b { text-decoration: underline; }
+  .try b { color: var(--accent); font-weight: 500; } .try b { text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px }
   .try button[aria-pressed=true] b { color: var(--text); }
   .inside { display: grid; grid-template-columns: minmax(0, 1fr) 290px; }
   .results { padding: 24px 20px 28px; min-height: 420px; }
@@ -104,7 +104,7 @@
 <p><a href="/#industry">Ask how it fits your industry</a></p>
 <!--contact:close--></section>
 </main>
-<script src="/static/js/ui.js?v=4"></script>
+<script src="/static/js/ui.js?v=5"></script>
 <script>
 UI.init();
 const API = "/api/category-search", $ = (id) => document.getElementById(id), esc = UI.esc;

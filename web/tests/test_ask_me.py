@@ -969,3 +969,9 @@ def test_the_question_sets_keep_gaps_apart():
     qs = json.loads((Path(__file__).parent / "chat_eval/tuning.json").read_text(encoding="utf-8"))
     assert len(qs) == len({q["id"] for q in qs}) == 36 and {q["kind"] for q in qs} == {"answerable", "gap"}
     assert all(q["turns"] and q["want"] for q in qs) and max(len(q["turns"]) for q in qs) == 3
+
+
+@pytest.mark.parametrize("reason", ["rate_limited", "daily_spend"])
+def test_an_answer_after_the_daily_limit_says_when_live_ones_return(reason):
+    last = agent.saved("How accurate were your forecasts?", set(), reason)
+    assert last["note"] == "Cached response · Live queries reset daily" and last["facts"] and "**93%" in last["text"]

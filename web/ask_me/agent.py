@@ -143,9 +143,9 @@ ABOUT_ME = re.compile(r"\byou(?:'ve|’ve| have)? (?:wrote|written|built|used|ma
 GOOGLE = re.compile(r"\b(?:google cloud|gcp|bigquery|vertex)\b", re.I)
 GENERAL = re.compile(r"\b(?:role[- ]?play|pretend (?:to be|you)|(?:win|won) the (?:next )?election|\d+ (?:times|plus|minus|divided by) \d+|reverse a string|fizz ?buzz|capital of|weather (?:in|today)|who (?:won|is the president)|bubble sort|meaning of life)\b", re.I)
 WHY = {"not_configured": "Saved answer",
-       "rate_limited": "Saved answer. You have used today's live answers.",
-       "hourly_limit": "Saved answer. Live answers are busy this hour.",
-       "daily_spend": "Saved answer"}
+       "rate_limited": "Cached response · Live queries reset daily",
+       "hourly_limit": "Cached response · Live queries are busy this hour",
+       "daily_spend": "Cached response · Live queries reset daily"}
 
 
 def system_prompt() -> str:

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Analyst Agent · Abhishek Mishra</title>
 <meta name="description" content="Ask a retail business question in plain English and get the number, what drove it and the queries behind it.">
-<link rel="icon" href="/static/favicon.svg?v=3" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=4">
+<link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
   main section { padding: 56px 0; border-top: 1px solid var(--border); }
   main section:first-child { border: 0; padding: 44px 0 24px; }
@@ -42,8 +42,8 @@
   .composer { margin-top: 24px; }
   .composer.dock { position: fixed; inset: auto 0 0 0; z-index: 5; margin: 0; background: linear-gradient(transparent, var(--bg) 28%); padding: 30px 24px 16px; }
   .composer.dock form, .composer.dock p { margin-left: auto; margin-right: auto; } .composer.dock p { text-align: center; }
-  .composer form { max-width: 900px; display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--border);
-                   border-radius: 14px; padding: 7px; box-shadow: var(--shadow); }
+  .composer form { max-width: 900px; display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--edge);
+                   border-radius: 12px; padding: 7px; box-shadow: var(--shadow); }
   .composer form:focus-within { border-color: var(--accent); }
   .composer input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; padding: 8px 10px; outline: none; }
   .composer p { max-width: 900px; margin: 7px 0 0; font-size: .8rem; color: var(--text-3); }
@@ -82,7 +82,7 @@
 <p><a href="/#industry">Ask how it fits your industry</a></p>
 <!--contact:close--></section>
 </main>
-<script src="/static/js/ui.js?v=4"></script>
+<script src="/static/js/ui.js?v=5"></script>
 <script>
 UI.init();
 const $ = (id) => document.getElementById(id), esc = UI.esc;

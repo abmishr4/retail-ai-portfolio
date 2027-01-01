@@ -12,120 +12,104 @@
 <link rel="icon" href="/static/favicon.svg?v=3" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css?v=4">
 <style>
-  /* ---- fixed shell: side rail, header, and one stage that changes ---- */
-  html, body { height: 100%; overflow: hidden; } .shell { --line: color-mix(in srgb, var(--accent) 34%, var(--bg)); }
-  body { height: 100dvh; background: var(--bg); }
-  .shell { height: 100%; display: grid; grid-template: 64px minmax(0, 1fr) / 60px minmax(0, 1fr); }
-  .rail { grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 76px 0 16px; border-right: 1px solid var(--line); position: relative; }
-  .rail a, .rail button { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 9px; background: none; color: var(--accent); cursor: pointer; position: relative; }
-  .rail a:hover, .rail button:hover { color: var(--text); } .rail [aria-current] { color: var(--text); } .rail .last { margin-top: auto; }
-  .rail i { position: absolute; top: 76px; width: 38px; height: 38px; border-radius: 9px; background: var(--accent-soft); opacity: calc(1 - var(--nav)); } .rail i::before { content: ""; position: absolute; left: -11px; width: 3px; height: 100%; background: var(--text); border-radius: 0 2px 2px 0; } .rail i + i { top: 124px; opacity: var(--nav); }
-  .ic { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .disclosure { display: none; } #suite-nav { min-width: 0; border-bottom: 1px solid var(--line); position: relative; z-index: 5; } .suite-nav { position: static; border: 0; background: none; backdrop-filter: none; } .suite-nav .wrap { max-width: none; height: 63px; }
-  #again { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: .88rem; padding: 6px 12px; margin-left: 6px; cursor: pointer; white-space: nowrap; } #again:hover { background: var(--surface-2); } #again .ic { width: 14px; height: 14px; }
+  /* ---- colors for this page: the canvas, one raised surface, hairlines and one accent ---- */
+  :root { --bg: #f8fafc; --surface: #ffffff; --surface-2: #e9eef5; --border: #dde4ed; --edge: #c3cedb; --edge-2: #94a3b8; --text: #0b1220; --text-2: #475569; --text-3: #5b6a7e; --accent: #1d5fd1; --accent-2: #174ba6; --accent-soft: #e6effd; --on-accent: #ffffff; --rest: 0 16px 40px -16px rgba(15, 23, 42, .18), inset 0 1px 0 0 #fff; --ready: 0 16px 40px -16px rgba(15, 23, 42, .22), 0 0 0 3px rgba(29, 95, 209, .16), inset 0 1px 0 0 #fff; --ease: cubic-bezier(.2, 0, 0, 1); --display: 3rem; --title: 1.5rem; --body: 1rem; --meta: .875rem; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #090b0e; --surface: #11151b; --surface-2: #1e242d; --border: #1e242d; --edge: #262e3a; --edge-2: #334155; --text: #f8fafc; --text-2: #94a3b8; --text-3: #8492a6; --accent: #60a5fa; --accent-2: #93c5fd; --accent-soft: #14202f; --on-accent: #090b0e; --rest: 0 16px 40px -12px rgba(0, 0, 0, .8), inset 0 1px 0 0 rgba(255, 255, 255, .06); --ready: 0 16px 40px -12px rgba(0, 0, 0, .9), 0 0 0 3px rgba(96, 165, 250, .15), inset 0 1px 0 0 rgba(255, 255, 255, .08); } }
+  :root[data-theme="dark"] { --bg: #090b0e; --surface: #11151b; --surface-2: #1e242d; --border: #1e242d; --edge: #262e3a; --edge-2: #334155; --text: #f8fafc; --text-2: #94a3b8; --text-3: #8492a6; --accent: #60a5fa; --accent-2: #93c5fd; --accent-soft: #14202f; --on-accent: #090b0e; --rest: 0 16px 40px -12px rgba(0, 0, 0, .8), inset 0 1px 0 0 rgba(255, 255, 255, .06); --ready: 0 16px 40px -12px rgba(0, 0, 0, .9), 0 0 0 3px rgba(96, 165, 250, .15), inset 0 1px 0 0 rgba(255, 255, 255, .08); }
 
-  /* ---- the morph: scrolling the stage moves --out, --hint and --in between 0 and 1 ---- */
-  #stage { --out: 0; --hint: 0; --in: 0; min-width: 0; overflow-y: auto; scrollbar-width: none; outline: none; } #stage::-webkit-scrollbar { display: none; }
-  .track { height: calc(100% + 240px); } .pin { position: sticky; top: 0; overflow: hidden; }
-  .view { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
-  .home { justify-content: safe center; overflow-y: auto; scrollbar-width: none; text-align: center; padding: 20px 24px 92px; opacity: calc(1 - var(--out)); transform: translateY(calc(var(--out) * -36px)) scale(calc(1 - var(--out) * .04)); filter: blur(calc(var(--out) * 6px)); }
-  .chat { opacity: var(--in); transform: translateY(calc((1 - var(--in)) * 48px)) scale(calc(.97 + var(--in) * .03)); filter: blur(calc((1 - var(--in)) * 8px)); }
-  .rest .view { filter: none; will-change: auto; } .view { will-change: transform, opacity; } .view[inert] { pointer-events: none; }
+  /* ---- one page, two states: the invitation, and the conversation that opens in its place. Four type sizes: display, title, body, meta ---- */
+  html, body { height: 100%; overflow: hidden; } body { height: 100dvh; background: var(--bg); display: flex; flex-direction: column; font-size: var(--body); line-height: 1.5; }
+  .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  a, button, summary { transition: color .2s var(--ease), background-color .2s var(--ease), border-color .2s var(--ease); }
+  .disclosure { display: none; } #suite-nav { flex: none; border-bottom: 1px solid var(--border); position: relative; z-index: 5; } .suite-nav { position: static; border: 0; background: none; backdrop-filter: none; } .suite-nav .wrap { height: 64px; max-width: 1296px; padding: 0 48px; } .suite-nav .link, .suite-nav summary { font-size: var(--body); } .icon-btn { width: 44px; height: 44px; }
+  #again { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--edge); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: var(--meta); min-height: 44px; padding: 0 14px; margin-left: 8px; cursor: pointer; white-space: nowrap; } #again:hover { background: var(--surface-2); } #again:disabled { opacity: .45; cursor: default; } #again .ic { width: 16px; height: 16px; } body:not(.talk) #again { display: none; }
 
-  .me { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin-bottom: 24px; flex: none; }
-  h1 { font-size: clamp(1.7rem, 3.1vw, 2.6rem); font-weight: 600; line-height: 1.16; letter-spacing: -.04em; margin: 0 0 20px; max-width: 32ch; text-wrap: balance; } h1 span { color: var(--accent); }
-  .sub { font-size: 1.1rem; color: var(--text-2); margin: 0; max-width: 50ch; text-wrap: balance; } .sub b { color: var(--text); font-weight: 600; }
-  .proof { display: flex; margin: 30px 0 0; } .proof div { flex: 1; max-width: 236px; display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 28px; } .proof div + div { border-left: 1px solid var(--line); }
-  .proof dd { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .proof dt { font-size: .84rem; color: var(--text-2); text-wrap: balance; }
-  .explore { margin-top: 28px; flex: none; } .reach { justify-content: center; }
-  .hint { position: absolute; left: 50%; bottom: 22px; border: 0; background: none; font: inherit; font-size: .88rem; color: var(--text-2); cursor: pointer; display: grid; justify-items: center; gap: 7px; padding: 6px 16px; white-space: nowrap; opacity: calc(1 - var(--hint)); transform: translate(-50%, calc(var(--hint) * 10px)); }
-  .hint:hover { color: var(--text); } .hint .ic { color: var(--accent); animation: nudge 2.4s ease-in-out infinite; } @keyframes nudge { 50% { transform: translateY(5px); } }
+  #stage { flex: 1; min-height: 0; overflow-y: auto; outline: none; } .page { min-height: 100%; display: flex; flex-direction: column; }
+  .focus { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 40px 0; display: flex; flex-direction: column; justify-content: center; gap: 48px; min-height: 0; }
 
-  /* ---- chat ---- */
-  .col { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 24px; }
-  .room { flex: 1; min-height: 0; width: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; position: relative; display: flex; flex-direction: column; }
-  #hello { margin: auto; padding-block: 20px; } #hello h2 { text-align: center; font-size: clamp(1.7rem, 3vw, 2.4rem); letter-spacing: -.04em; margin: 0 0 30px; }
-  #cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  #cards button { --t: clamp(0, calc((var(--in) - .3 - var(--i) * .1) * 2.6), 1); opacity: var(--t); transform: translateY(calc((1 - var(--t)) * 18px));
-    display: flex; align-items: center; gap: 13px; text-align: left; font: inherit; font-size: .98rem; line-height: 1.35; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; cursor: pointer; transition: border-color .15s, background .15s; }
-  #cards button:hover { border-color: var(--accent); background: var(--accent-soft); } #cards .ic { color: var(--accent); }
-  #back { display: block; margin: 18px auto 0; border: 0; background: none; font: inherit; font-size: .9rem; color: var(--text-2); cursor: pointer; } #back:hover { color: var(--text); }
+  /* ---- who ---- */
+  .who { display: flex; align-items: center; gap: 24px; } .who .face { width: 104px; height: 104px; } .who b { display: block; font-size: var(--title); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; } .who p { margin: 8px 0 0; color: var(--text-2); max-width: 42ch; text-wrap: pretty; }
+  .face { position: relative; display: block; flex: none; border-radius: 50%; } .face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 
-  .turn { padding: 30px 0 6px; } .turn .q { margin: 0 0 22px auto; width: fit-content; max-width: 82%; background: var(--accent-soft); border-radius: 14px; padding: 9px 15px; overflow-wrap: anywhere; }
-  .turn .a { font-size: 1.06rem; line-height: 1.65; overflow-wrap: anywhere; } .turn .a p { margin: 0 0 .75em; } .turn .a ul { margin: 0 0 .75em; padding-left: 1.1em; } .turn .a li { margin-bottom: .4em; } .turn .a b { font-weight: 600; }
-  .w { opacity: 0; animation: word .25s ease forwards; } @keyframes word { to { opacity: 1; } }
-  .wait { color: var(--text-3); } .wait::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 9px; border-radius: 50%; background: var(--accent); animation: beat 1s ease-in-out infinite; } @keyframes beat { 50% { opacity: .2; } }
-  .meta { font-size: .84rem; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 4px 18px; } .meta summary { cursor: pointer; } .meta details[open] { flex-basis: 100%; } .meta details ul { margin: 8px 0 0; padding-left: 1.1em; color: var(--text-2); } .meta details li { margin-bottom: 5px; }
-  .next { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; } .turn:not(:last-child) .next { display: none; }
-  .next button { border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text-2); font: inherit; font-size: .88rem; padding: 7px 14px; cursor: pointer; text-align: left; } .next button:hover { color: var(--text); border-color: var(--accent); }
+  /* ---- the invitation and the composer ---- */
+  .agent { padding: 0; display: flex; flex-direction: column; min-height: 0; } h1 { font-size: var(--display); line-height: 1.15; font-weight: 600; letter-spacing: -.04em; margin: 0 0 24px; }
+  form { display: flex; align-items: flex-end; gap: 12px; min-height: 112px; padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--rest); transition: border-color .2s var(--ease), box-shadow .2s var(--ease); view-transition-name: composer; } form:hover { border-color: var(--edge-2); } form:focus-within { border-color: var(--accent); box-shadow: var(--ready); }
+  textarea { flex: 1; align-self: flex-start; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; resize: none; scrollbar-width: thin; scrollbar-color: var(--edge-2) transparent; padding: 0; height: 70px; overflow-y: hidden; } textarea:focus-visible { outline: none; } textarea::placeholder { color: var(--text-3); opacity: 1; }
+  .send { flex: none; width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; display: grid; place-items: center; } .send:hover { filter: brightness(1.1); } .send:disabled { background: var(--surface-2); color: var(--text-2); cursor: default; filter: none; }
+  .fine, .under { font-size: var(--meta); line-height: 1.4; color: var(--text-2); } .fine { margin: 12px 0 0; } .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 4px; } .under summary, .under button { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; list-style: none; } .under summary::-webkit-details-marker { display: none; }
+  .under summary u, .under button { color: var(--accent); text-decoration: none; } .under summary:hover u, .under button:hover, #resume:hover, .next button:hover { text-decoration: underline; color: var(--accent-2); } .under summary:hover u { color: var(--accent-2); } .under button, #resume { border: 0; background: none; font: inherit; padding: 0; } .under details[open] { flex-basis: 100%; } .under details p { margin: 0 0 8px; }
+  #resume { align-self: flex-start; color: var(--accent); min-height: 44px; margin: -16px 0 8px; cursor: pointer; }
 
-  .dock { padding-top: 10px; padding-bottom: 14px; transform: translateY(calc((1 - var(--in)) * 56px)); }
-  form { display: flex; align-items: flex-end; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 7px 8px 7px 16px; transition: border-color .15s; } form:focus-within { border-color: var(--accent); }
-  textarea { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1.03rem; line-height: 1.5; resize: none; scrollbar-width: thin; scrollbar-color: var(--border) transparent; outline: none; padding: 7px 0; height: 40px; max-height: 170px; overflow-y: hidden; } textarea::placeholder { color: var(--text-3); opacity: 1; }
-  .send { flex: none; width: 36px; height: 36px; margin-bottom: 1px; border: 0; border-radius: 9px; background: var(--accent); color: var(--on-accent); cursor: pointer; display: grid; place-items: center; transition: background .15s; } .send:disabled { background: none; color: var(--accent); cursor: default; } .send .ic { width: 17px; height: 17px; }
-  .fine { font-size: .77rem; color: var(--text-3); margin: 9px 0 0; text-align: center; text-wrap: balance; }
+  /* ---- results, in one band ---- */
+  .proof { width: 100%; max-width: 1296px; margin: 0 auto; padding: 0 48px; } .proof > div { border-top: 1px solid var(--border); padding: 28px 0 32px; display: grid; grid-template-columns: auto auto auto auto; justify-content: space-between; align-items: center; gap: 24px 32px; } .proof dl { display: contents; } .proof dl div { display: flex; flex-direction: column-reverse; }
+  .proof dd { margin: 0; font-size: var(--title); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .proof dt { margin-top: 4px; font-size: var(--meta); line-height: 1.4; color: var(--text-2); }
+  .explore { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 500; color: var(--text); } .explore:hover { color: var(--accent); text-decoration: none; } .explore .ic { color: var(--accent); }
 
-  @media (max-height: 700px) { .explore { margin-top: 18px; } .me { width: 58px; height: 58px; margin-bottom: 16px; } h1 { margin-bottom: 14px; } .proof { margin-top: 22px; } .hint { bottom: 12px; } }
+  /* ---- the conversation ---- */
+  #thread { display: none; } .talk #thread { display: block; flex: 1; min-height: 0; overflow-y: auto; position: relative; scrollbar-width: thin; scrollbar-color: var(--edge-2) transparent; padding: 0 12px 0 8px; margin: 0 -12px 16px -8px; }
+  .talk h1, .talk .who, .talk .proof, .talk #resume { display: none; } .talk #stage { overflow: hidden; } .talk .page { height: 100%; } .talk .focus { padding: 32px 0 8px; justify-content: stretch; } .talk .agent { flex: 1; } .talk form { min-height: 0; padding: 12px 12px 12px 20px; } .talk textarea { height: 24px; align-self: center; }
+  .turn { min-height: 100%; padding: 2px 0 16px; } .turn:not(:last-child) { min-height: 0; padding-bottom: 40px; }
+  .turn .q { margin: 0 0 24px; font-size: var(--title); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; text-wrap: pretty; } .turn .q.long { font-size: var(--body); font-weight: 400; letter-spacing: 0; line-height: 1.5; color: var(--text-2); }
+  .by { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: var(--meta); color: var(--text-2); } .by .face { width: 40px; height: 40px; margin: 4px 0; }
+  .by .face::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--accent); opacity: 0; transition: opacity .6s ease; } .busy .by .face::after { opacity: 1; animation: pulse 1.8s ease-in-out infinite; } @keyframes pulse { 50% { transform: scale(1.06); opacity: .35; } }
+  .turn .a { line-height: 1.6; overflow-wrap: anywhere; animation: fade .2s var(--ease) both; } .turn .a p { margin: 0 0 12px; } .turn .a ul { margin: 0 0 12px; padding-left: 1.1em; } .turn .a li { margin-bottom: 8px; } .turn .a b { font-weight: 600; } .wait { color: var(--text-2); }
+  .card-link { display: flex; align-items: center; gap: 16px; justify-content: space-between; margin: 8px 0 12px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 12px; color: var(--text); } .card-link:hover { text-decoration: none; border-color: var(--accent); } .card-link b { display: block; font-size: var(--body); font-weight: 600; color: var(--text); } .card-link span { font-size: var(--meta); line-height: 1.4; color: var(--text-2); } .card-link .ic { color: var(--accent); }
+  .meta { font-size: var(--meta); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 4px 16px; } .meta summary { cursor: pointer; min-height: 32px; display: list-item; line-height: 32px; } .meta details[open] { flex-basis: 100%; } .meta details ul { margin: 4px 0 0; padding-left: 1.1em; } .meta details li { margin-bottom: 4px; }
+  .next { display: flex; flex-direction: column; align-items: flex-start; margin: 8px 0 0; } .turn:not(:last-child) .next { display: none; } .next button { border: 0; background: none; color: var(--accent); font: inherit; min-height: 44px; padding: 0; cursor: pointer; text-align: left; }
+  ::view-transition-group(*) { animation-duration: .3s; animation-timing-function: var(--ease); } @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+  @media (max-width: 1040px) { .proof > div { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; row-gap: 12px; } }
+  @media (max-height: 740px) { .focus { padding: 24px 0; gap: 28px; } h1 { margin-bottom: 16px; } .proof > div { padding: 16px 0; } }
   @media (max-width: 720px) {
-    .shell { grid-template: 58px minmax(0, 1fr) / minmax(0, 1fr); } .rail { display: none; } .suite-nav .wrap { height: 57px; } #again span { display: none; } #again { padding: 8px; }
-    .sub { font-size: 1rem; } .proof div { padding: 0 14px; } .proof dd { font-size: 1.12rem; } .proof dt { font-size: .78rem; line-height: 1.35; }
-    .col { padding: 0 16px; } #cards { gap: 10px; } #cards button { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; font-size: .93rem; } .dock { padding-bottom: 10px; } .fine { font-size: .72rem; }
+    :root { --display: min(2rem, 7.7vw); --title: 1.25rem; } .suite-nav .wrap { padding: 0 8px 0 20px; gap: 8px; } .brand { gap: 12px; min-height: 44px; } .focus { flex: none; padding: 28px 20px 16px; gap: 32px; max-width: none; } h1 { line-height: 1.2; margin-bottom: 16px; }
+    .who { gap: 16px; } .who .face { width: 72px; height: 72px; } .who b { line-height: 1.25; } .who p { font-size: var(--meta); margin-top: 4px; }
+    form, .talk form { min-height: 0; padding: 8px 8px 8px 16px; } textarea, .talk textarea { height: 24px; align-self: center; }
+    .proof { padding: 0 20px; } .proof > div { grid-template-columns: minmax(0, 1fr); padding: 24px 0 20px; row-gap: 20px; } .proof dl div:first-child dd { font-size: var(--display); } .proof dd { line-height: 1.25; } .proof dt { margin-top: 0; } .explore { margin-top: -4px; }
+    .under button, .under summary u { color: inherit; } .under summary u { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge-2); }
+    .talk .focus { flex: 1; padding: 20px 20px 4px; } #again span { display: none; } #again { width: 44px; padding: 0; margin: 0; border: 0; color: var(--text-2); } #again .ic { width: 20px; height: 20px; }
+    .menu summary { width: 44px; height: 44px; padding: 0; position: relative; font-size: 0; } .menu summary::before, .menu summary::after { content: ""; position: absolute; left: 12px; width: 20px; height: 0; margin: 0; border: solid var(--text-2); border-width: 0 0 1.5px; transform: none; transition: transform .2s var(--ease); } .menu summary::before { top: 17px; } .menu summary::after { top: 25px; } .menu[open] summary::before { transform: translateY(4px) rotate(45deg); } .menu[open] summary::after { transform: translateY(-4px) rotate(-45deg); }
+    .menu { order: 2; } #again { order: 3; } .menu-list { left: 0; right: 0; top: 65px; width: auto; max-width: none; max-height: calc(100dvh - 65px); border-width: 0 0 1px; border-radius: 0; padding: 8px 8px 16px; } .menu[open] .menu-list { animation: drawer .2s var(--ease); } .menu-list a { min-height: 44px; font-size: var(--body); } .menu-list a span { font-size: var(--meta); } @keyframes drawer { from { opacity: 0; transform: translateY(-8px); } }
+    .menu-list .reach { display: flex; padding: 8px 4px 0; margin: 0; } .menu-list .reach a { display: inline-flex; align-items: center; }
   }
-  @media (max-width: 720px) and (max-height: 700px) { .home { padding: 12px 16px 74px; } .me { width: 46px; height: 46px; margin-bottom: 10px; } .explore { margin-top: 12px; padding: 7px 14px; } .reach { margin: 6px 0 0; } h1 { font-size: 1.45rem; margin-bottom: 10px; } .sub { font-size: .93rem; } .proof { margin-top: 16px; } }
-  @media (prefers-reduced-motion: reduce) { .view, .dock, #cards button { transform: none; filter: none; } .hint { transform: translate(-50%, 0); } .hint .ic { animation: none; } .w { opacity: 1; animation: none; } }
+  @media (min-width: 721px) { .menu-list .phone { display: none; } }
+  @media (max-width: 720px) and (max-height: 700px) { .focus { padding-top: 20px; gap: 20px; } }
+  @media (prefers-reduced-motion: reduce) { .busy .by .face::after { opacity: 1; } }
 </style>
 </head>
 <body>
 <svg hidden><defs>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.500 12 4l8 6.500V20H4zM9.500 20v-6h5v6"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-3.700 15.100L4 20l1-4.100A8 8 0 0 1 12 4z"/></symbol>
-  <symbol id="i-work" viewBox="0 0 24 24"><path d="M3.500 18.500v-13h6l2 2.500h9v10.500z"/></symbol>
-  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.700 9.700a2.400 2.400 0 1 1 3.400 2.300c-.8.400-1.100.9-1.100 1.700M12 16.500v.01"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6.500 13.500 12 19l5.500-5.500"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13.500 6.500 19 12l-5.500 5.500"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-built" viewBox="0 0 24 24"><path d="M3.500 17 9.500 11l4 4 7-8M15.500 7h5v5"/></symbol>
-  <symbol id="i-industry" viewBox="0 0 24 24"><path d="M4 8h14M14.500 4.500 18 8l-3.500 3.500M20 16H6M9.500 12.500 6 16l3.500 3.500"/></symbol>
-  <symbol id="i-job" viewBox="0 0 24 24"><path d="M6 3.500h8l4 4v13H6zM14 3.500v4h4M9 12h6M9 15.500h6"/></symbol>
-  <symbol id="i-stack" viewBox="0 0 24 24"><path d="M8.500 7.500 4 12l4.500 4.500M15.500 7.500 20 12l-4.500 4.500M13.200 5.500l-2.400 13"/></symbol>
 </defs></svg>
-<div class="shell" id="shell" style="--nav:0">
-  <nav class="rail" aria-label="Page"><i></i><i></i>
-    <button id="to-home" title="Home" aria-label="Home" aria-current="true"><svg class="ic"><use href="#i-home"/></svg></button>
-    <button id="to-chat" title="Ask Abhishek" aria-label="Ask Abhishek"><svg class="ic"><use href="#i-chat"/></svg></button>
-    <a href="/work/" title="My work" aria-label="My work"><svg class="ic"><use href="#i-work"/></svg></a>
-    <button id="to-how" class="last" title="How this chat works" aria-label="How this chat works"><svg class="ic"><use href="#i-help"/></svg></button>
-  </nav>
-  <div id="suite-nav"><!--contact:nav--></div>
-  <main id="stage" tabindex="-1"><div class="track"><div class="pin" id="pin">
-    <div class="view home" id="home">
-      <img class="me" src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="72" height="72">
-      <h1>I'm Abhishek. <span>I lead and build AI and ML solutions that help businesses automate analysis, predict demand and make better decisions.</span></h1>
-      <p class="sub"><b>$8.8M</b> in measured and modeled business value from my work.<br>I have worked in retail, hospitality and telecom.</p>
-      <dl class="proof">
-        <div><dt>typical answer time, down from 2 to 3 days</dt><dd>&lt;12 sec</dd></div>
-        <div><dt>units per order against a vendor, A/B tested</dt><dd>+5%</dd></div>
-        <div><dt>median weekly forecast accuracy</dt><dd>93%</dd></div>
-      </dl>
-      <a class="btn explore" href="/work/">Explore my work</a>
-      <!--contact:home-->
-      <button class="hint" id="hint"><svg class="ic"><use href="#i-down"/></svg>Ask Abhishek, my live AI</button>
-      <noscript><p>The chat needs JavaScript. <a href="/work/">See my work</a> instead.</p></noscript>
-    </div>
-    <div class="view chat" id="chat" role="region" aria-label="Ask Abhishek" inert>
-      <div class="room" id="room">
-        <div class="col" id="hello"><h2 id="title">Let's talk about your project.</h2><div id="cards"></div><button id="back" hidden>Back</button></div>
-        <div class="col" id="thread" aria-live="polite"></div>
-      </div>
-      <div class="col dock">
-        <form id="form"><textarea id="box" rows="1" aria-label="Your question or job description" placeholder="Ask a question or paste a job post"></textarea>
-          <button class="send" id="send" aria-label="Ask" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button></form>
-        <p class="fine" id="long" role="status" hidden></p>
-        <p class="fine" id="note"><span id="state">Live AI</span> representing my professional experience. It can make mistakes. <!--chat-notice--></p>
-      </div>
-    </div>
-  </div></div></main>
-</div>
+<div id="suite-nav"><!--contact:nav--></div>
+<main id="stage" tabindex="-1"><div class="page">
+  <div class="focus">
+    <div class="who"><span class="face"><img src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="104" height="104"></span>
+      <div><b>I'm Abhishek Mishra.</b><p>I lead and build AI and ML solutions that help businesses make better decisions.</p></div></div>
+    <section class="agent" aria-labelledby="title">
+      <h1 id="title">Ask my AI about my work.</h1>
+      <button type="button" id="resume" hidden>Return to our conversation</button>
+      <div id="thread" aria-live="polite"></div>
+      <form id="form"><textarea id="box" rows="1" aria-label="Your question, or a role to assess" aria-describedby="note" placeholder="Ask a question or paste a role…"></textarea>
+        <button class="send" id="send" aria-label="Send question" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button></form>
+      <p class="fine" id="long" role="status" hidden></p>
+      <div class="under" id="note"><details><summary><span><!--chat-kept--><u>Privacy</u></span></summary>
+        <p><!--chat-state--> answers from facts I approved. It can make mistakes. <!--chat-notice--><!--chat-more--></p></details>
+        <button type="button" id="how">How it works</button></div>
+    </section>
+  </div>
+  <div class="proof"><div>
+    <dl aria-label="Results from my projects">
+      <div><dt>in measured and modeled business value</dt><dd>$8.8M</dd></div>
+      <div><dt>median weekly forecast accuracy</dt><dd>93%</dd></div>
+      <div><dt>units per order against a vendor, A/B tested</dt><dd>+5%</dd></div></dl>
+    <a class="explore" href="/work/">Explore my work<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></a>
+  </div></div>
+  <div id="more" hidden><a class="phone" href="/work/#about">About<span>Background and education</span></a><!--contact:home--></div>
+  <noscript><p>The chat needs JavaScript. <a href="/work/">See my work</a> instead.</p></noscript>
+</div></main>
 <script src="/static/js/ui.js?v=4"></script>
 <script>
 UI.init();
@@ -144,97 +128,76 @@ UI.init();
   }
   fit(); addEventListener("resize", fit);
 })();
-const $ = (id) => document.getElementById(id), esc = UI.esc, box = $("box"), room = $("room"), stage = $("stage");
-const FIELDS = [["Supply chain", "I run a supply chain team."], ["SAP data", "Our data lives in SAP."], ["Healthcare", "I work in healthcare operations."], ["Finance", "I run a finance team."], ["SaaS", "I run a SaaS product."]];
-let items = [], turns = [], asked = [], busy = false, conversation = UI.id(), order = 0;
-document.querySelector(".suite-nav .wrap").insertAdjacentHTML("beforeend", `<button id="again" hidden aria-label="New chat"><svg class="ic"><use href="#i-plus"/></svg><span>New chat</span></button>`);
+const $ = (id) => document.getElementById(id), esc = UI.esc, box = $("box"), thread = $("thread"), body = document.body;
+const ASK = "Ask a question or paste a role…", ROLE = "Paste the role here…", ic = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+let turns = [], asked = [], busy = false, conversation = UI.id(), order = 0, cards = [], showing = false;
+document.querySelector(".suite-nav .wrap").insertAdjacentHTML("beforeend", `<button id="again" aria-label="New chat">${ic("plus")}<span>New chat</span></button>`);
+document.querySelector(".menu-list").append(...$("more").childNodes);   // on a phone the menu holds what the top bar has no room for
+const narrow = matchMedia("(max-width: 720px)"), menu = document.querySelector(".menu summary"), named = () => { if (narrow.matches) menu.setAttribute("aria-label", "Menu"); else menu.removeAttribute("aria-label"); }; named(); narrow.addEventListener("change", named);
+const still = matchMedia("(prefers-reduced-motion: reduce)"), mouse = matchMedia("(hover: hover)");   // on a phone, focusing by itself would throw the keyboard over the answer
 
-/* ---- one page, two states: the stage scrolls 240 px, and that distance drives the morph ---- */
-const still = matchMedia("(prefers-reduced-motion: reduce)"), TRAVEL = 240, clamp = (x) => Math.max(0, Math.min(1, x)), ease = (x) => 1 - (1 - x) ** 3;
-let shown = -1, frame = 0, last = 0, way = 0, timer = 0, touching = false;
-const goal = () => clamp(stage.scrollTop / TRAVEL);
-function paint(p) {
-  shown = p;
-  stage.style.setProperty("--out", clamp(p / .6)); stage.style.setProperty("--hint", clamp(p / .25)); stage.style.setProperty("--in", ease(clamp((p - .35) / .65)));
-  $("shell").style.setProperty("--nav", clamp((p - .4) / .2)); stage.classList.toggle("rest", p === 0 || p === 1);
-  const chat = p >= .5; $("home").inert = chat; $("chat").inert = !chat;
-  $("to-home").toggleAttribute("aria-current", !chat); $("to-chat").toggleAttribute("aria-current", chat);
+/* ---- the invitation, and the conversation that takes its place ---- */
+async function view(talk) {
+  const change = () => { body.classList.toggle("talk", showing); $("resume").hidden = !order; size(); if (showing && thread.lastElementChild) show(thread.lastElementChild); };
+  if (showing === talk) return change(); showing = talk;
+  if (!document.startViewTransition || still.matches) return change();
+  const move = document.startViewTransition(change); move.ready.catch(() => {}); await move.updateCallbackDone;   // a second change cuts the first one short
 }
-function step() { const g = goal(), d = g - shown; frame = 0; if (Math.abs(d) < .002 || still.matches) return paint(g); paint(shown + d * .14); frame = requestAnimationFrame(step); }
-function settle() {   // never rest half way: finish in the direction of travel
-  clearTimeout(timer); timer = setTimeout(() => { const g = goal(); if (!touching && g > 0 && g < 1) go(way > 0 ? g > .08 : g > .92); }, 110);
-}
-function go(chat, focus) {
-  stage.scrollTo({ top: chat ? TRAVEL : 0, behavior: still.matches ? "auto" : "smooth" });
-  if (focus) { $("home").inert = true; $("chat").inert = false; box.focus({ preventScroll: true }); }
-}
-stage.addEventListener("scroll", () => { way = stage.scrollTop - last || way; last = stage.scrollTop; if (!frame) frame = requestAnimationFrame(step); settle(); }, { passive: true });
-stage.addEventListener("touchstart", () => { touching = true; }, { passive: true });
-for (const e of ["touchend", "touchcancel"]) stage.addEventListener(e, () => { touching = false; settle(); }, { passive: true });
-document.addEventListener("wheel", (e) => { if (!stage.contains(e.target) && !e.target.closest(".menu-list")) stage.scrollBy(0, e.deltaY); }, { passive: true });
-document.addEventListener("keydown", (e) => {
-  if (e.target !== document.body && e.target !== stage) return;
-  if (["ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(true); } else if (["ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); go(false); }
-});
-const fine = matchMedia("(hover: hover)");   // on a phone, focusing would throw the keyboard over the cards
-function fit() { $("pin").style.height = stage.clientHeight + "px"; } new ResizeObserver(fit).observe(stage); fit();
-$("to-home").addEventListener("click", () => go(false)); $("to-chat").addEventListener("click", () => go(true, true)); $("hint").addEventListener("click", () => go(true, fine.matches));
-$("to-how").addEventListener("click", () => { go(true); ask("How does this chat work?", "how"); });
-paint(goal());
+async function start() { if (!history.state?.talk) history.pushState({ talk: true }, ""); await view(true); }   // the Back button returns to the first screen
+addEventListener("popstate", (e) => view(!!e.state?.talk && order > 0));
+if (history.state?.talk) history.replaceState(null, "");   // a reload starts on the first screen
+if (location.hash === "#ask" && mouse.matches) box.focus();
 
-/* ---- opening cards ---- */
-function cards(list, title, back) {
-  $("title").textContent = title; $("back").hidden = !back;
-  $("cards").innerHTML = list.map(([text, attr, icon], i) => `<button type="button" style="--i:${i}" ${attr}>${icon ? `<svg class="ic"><use href="#i-${icon}"/></svg>` : ""}${esc(text)}</button>`).join("");
+/* ---- the composer: one field for the first question, a pasted role and every follow-up ---- */
+function size() {
+  const count = box.value.trim().length, over = count > 6000, most = Math.max(120, innerHeight * .36);
+  box.style.height = ""; const tall = box.value ? Math.max(box.offsetHeight, box.scrollHeight) : box.offsetHeight;
+  box.style.height = Math.min(tall, most) + "px"; box.style.overflowY = tall > most ? "auto" : "hidden";
+  $("long").hidden = !over; if (over) $("long").textContent = `That is ${count.toLocaleString()} characters. Please trim it to 6,000 so I can read all of it.`;
+  $("send").disabled = busy || over || !count;
 }
-const opening = () => cards(items.map((q) => [q.text, `data-id="${esc(q.id)}"`, q.id]), "Let's talk about your project.");
-const fields = () => cards([...FIELDS.map(([n], i) => [n, `data-field="${i}"`]), ["Another industry", 'data-field="other"']], "Which industry are you in?", true);
-UI.api("/api/me/start").then((d) => {
-  items = d.items; $("state").textContent = d.live ? "Live AI" : "Saved answers";
-  if (location.hash === "#industry") { fields(); go(true); } else { opening(); if (location.hash === "#ask") go(true); }
-}).catch(() => { $("title").textContent = "Can't connect. Please reload."; });
-function prefill(text, hint) { box.value = text; box.placeholder = hint; size(); box.focus({ preventScroll: true }); }
-$("back").addEventListener("click", opening);
-$("cards").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.field === "other") return prefill("My industry is ", "");
-  if (b.dataset.field) return ask(`${FIELDS[b.dataset.field][1]} What would you build first?`, "industry");
-  pick(b);
-});
-function pick(b) { if (b.dataset.id === "industry" && !turns.length) return fields(); if (b.dataset.id === "job") return prefill("", "Paste the job post here"); ask(b.textContent, b.dataset.id); }
-
-/* ---- input ---- */
-function size() { box.style.height = "40px"; const tall = box.value ? box.scrollHeight : 40; box.style.height = Math.min(tall, 170) + "px"; box.style.overflowY = tall > 170 ? "auto" : "hidden"; const over = box.value.trim().length > 6000; $("long").hidden = !over; $("note").hidden = over; if (over) $("long").textContent = `That is ${box.value.trim().length.toLocaleString()} characters. Please trim it to 6,000 so I can read all of it.`; $("send").disabled = busy || over || !box.value.trim(); }
+size(); addEventListener("resize", size);   // a browser may put back what was typed before a reload
 box.addEventListener("input", size);
 box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
-$("form").addEventListener("submit", (e) => { e.preventDefault(); const q = box.value.trim(); if (q && q.length <= 6000 && !busy) { box.value = ""; size(); ask(q); } });
-$("again").addEventListener("click", () => { if (busy) return; turns = []; asked = []; conversation = UI.id(); order = 0; $("thread").innerHTML = ""; $("hello").hidden = false; $("again").hidden = true; opening(); prefill("", "Ask a question or paste a job post"); go(true); });
+$("form").addEventListener("submit", (e) => { e.preventDefault(); const q = box.value.trim(); if (!q || q.length > 6000 || busy) return; box.value = ""; if (mouse.matches) box.focus({ preventScroll: true }); else box.blur(); ask(q); });
+function role() { box.placeholder = ROLE; box.focus(); box.setSelectionRange(box.value.length, box.value.length); }   // what is already typed stays
+function pick(b) {
+  if (busy) return; if (b.dataset.id === "job") return role(); if (mouse.matches) box.focus({ preventScroll: true });
+  ask(b.textContent.trim(), b.dataset.id);
+}
+thread.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(b); });
+$("how").addEventListener("click", () => { if (!busy) ask("How does this chat work?", "how"); });
+$("resume").addEventListener("click", start);
+$("again").addEventListener("click", async () => {
+  if (busy) return; busy = true;   // until the browser has gone back, so nothing new can start in between
+  if (history.state?.talk) await new Promise((done) => { addEventListener("popstate", done, { once: true }); history.back(); });
+  turns = []; asked = []; cards = []; conversation = UI.id(); order = 0; thread.innerHTML = ""; box.placeholder = ASK;
+  busy = false; order = 0; await view(false); size(); if (mouse.matches) box.focus({ preventScroll: true });
+});
 
 /* ---- answers ---- */
-function words(text) {   // escaped first, then **bold** and "- " bullets; each word fades in
-  let n = 0;
-  const line = (s) => esc(s).split(/(\*\*.+?\*\*)/).map((part) => { const bold = /^\*\*.+\*\*$/.test(part);
-    const html = (bold ? part.slice(2, -2) : part).replace(/\S+/g, (w) => `<span class="w" style="animation-delay:${Math.min(n++ * 16, 1800)}ms">${w}</span>`); return bold ? `<b>${html}</b>` : html; }).join("");
-  const out = [];
+function rich(text) {   // escaped first, then **bold** and "- " bullets
+  const out = [], line = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   for (const raw of text.split("\n")) { const s = raw.trim(); if (!s) continue; const item = s.match(/^[-*•]\s+(.*)/);
     if (item) { if (Array.isArray(out.at(-1))) out.at(-1).push(line(item[1])); else out.push([line(item[1])]); } else out.push(line(s)); }
   return out.map((b) => (Array.isArray(b) ? `<ul>${b.map((i) => `<li>${i}</li>`).join("")}</ul>` : `<p>${b}</p>`)).join("");
 }
-function meta(ev) {
-  const reach = (ev.reach || []).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join("");
-  if (ev.engine === "rules" || reach) return reach;
-  const links = ev.links.map((l) => `<a href="${esc(l.href)}">Open ${esc(l.label)}</a>`).join("");
-  const how = ev.engine === "gemini" ? "Sources" : esc(ev.note);
-  return links + (ev.facts.length ? `<details><summary>${how}</summary><ul>${ev.facts.map((f) => `<li>${esc(f.text)}</li>`).join("")}</ul></details>` : `<span>${how}</span>`);
+function below(ev) {
+  const reach = (ev.reach || []).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(""), links = reach ? [] : ev.links;
+  const fresh = links.filter((l) => !cards.includes(l.href)).slice(0, 1); cards = links.filter((l) => l === fresh[0] || cards.includes(l.href)).map((l) => l.href);   // a project the last answer already pointed to is not offered again
+  const card = fresh.map((l) => `<a class="card-link" href="${esc(l.href)}"><span><b>${esc(l.label)}</b>${esc(l.line)}</span>${ic("open")}</a>`).join("");
+  const how = ev.engine === "gemini" ? "Sources" : esc(ev.note || "");
+  const from = reach || (ev.engine === "rules" ? "" : ev.facts.length ? `<details><summary>${how}</summary><ul>${ev.facts.map((f) => `<li>${esc(f.text)}</li>`).join("")}</ul></details>` : `<span>${how}</span>`);
+  return `${card}<div class="meta">${from}</div><div class="next">${ev.next.slice(0, 2).map((n) => `<button type="button" data-id="${esc(n.id)}">${esc(n.text)}</button>`).join("")}</div>`;
 }
-const show = (el) => { room.scrollTop = el.offsetTop; };   // not scrollIntoView, which would also move the stage
+const show = (el) => { thread.scrollTop = el.offsetTop; };
 async function ask(question, id) {
   if (busy) return;
-  busy = true; order += 1; if (id) asked.push(id); size();
-  $("hello").hidden = true; $("again").hidden = false; box.placeholder = "Ask a follow-up";
-  const el = document.createElement("article"); el.className = "turn";
-  el.innerHTML = `<p class="q">${esc(question.length > 220 ? question.slice(0, 220) + "…" : question)}</p><div class="a"><p class="wait">Thinking</p></div>`;
-  $("thread").append(el); show(el);
+  busy = true; order += 1; if (id) asked.push(id); body.classList.add("busy"); $("again").disabled = true; box.placeholder = "Ask a follow-up";
+  const el = document.createElement("article"), long = question.length > 140; el.className = "turn";
+  el.innerHTML = `<p class="q${long ? " long" : ""}">${esc(long ? question.slice(0, 140).trim() + "…" : question)}</p><p class="by"><span class="face"><img src="/static/img/abhishek-mishra.jpg" alt=""></span>Abhishek's AI</p><div class="a"><p class="wait">Preparing your answer…</p></div>`;
+  for (const old of thread.querySelectorAll(".by .face")) old.remove();   // the ring belongs to the answer on its way
+  thread.append(el); await start(); show(el);
   let ev = null;
   try {
     const r = await fetch("/api/me/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, asked: asked.slice(-40), history: turns.slice(-2), conversation, turn: order }) });
@@ -243,17 +206,15 @@ async function ask(question, id) {
     for (;;) {
       const { done, value } = await reader.read(); buf += done ? "" : dec.decode(value, { stream: true });
       const lines = buf.split("\n"); buf = lines.pop();
-      for (const l of lines) { if (!l) continue; const x = JSON.parse(l); if (x.type === "answer") ev = x; else el.querySelector(".wait").textContent = x.text; }
+      for (const l of lines) { if (!l) continue; const x = JSON.parse(l); if (x.type === "answer") ev = x; else el.querySelector(".wait").textContent = x.text + "…"; }
       if (done) break;
     }
     if (!ev) throw new Error("");
-    el.querySelector(".a").innerHTML = words(ev.text);
-    el.insertAdjacentHTML("beforeend", `<div class="meta">${meta(ev)}</div><div class="next">${ev.next.map((n) => `<button type="button" data-id="${esc(n.id)}">${esc(n.text)}</button>`).join("")}</div>`);
+    el.querySelector(".a").innerHTML = rich(ev.text); el.insertAdjacentHTML("beforeend", below(ev));
     turns.push({ question: question.slice(0, 1500), answer: ev.reach ? "" : ev.text.slice(0, 1500) });
   } catch (e) { el.querySelector(".a").innerHTML = `<p>${esc(/^That/.test(e.message) ? e.message : "The connection dropped. Please ask again.")} You can also <a href="/work/">see my work</a>.</p>`; }
-  busy = false; size(); show(el);
+  busy = false; body.classList.remove("busy"); $("again").disabled = false; size(); show(el);
 }
-$("thread").addEventListener("click", (e) => { const b = e.target.closest(".next button"); if (b) pick(b); });
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-27",
+ "as_of": "2027-01-01",
  "headline": "$8.8M",
  "facts": [
   {
@@ -35,6 +35,11 @@
    "text": "I have an M.S. in Business Analytics from the University of Michigan (Dean's List) and a B.Tech in Electronics and Communications Engineering."
   },
   {
+   "id": "A9",
+   "kind": "real",
+   "text": "My solutions have delivered millions in value, cost savings and process improvements."
+  },
+  {
    "id": "A7",
    "kind": "real",
    "text": "I have led and mentored data scientists and data engineers: code reviews, model and architecture reviews, sprint planning, and checks before executive demos."
@@ -43,6 +48,16 @@
    "id": "A8",
    "kind": "real",
    "text": "I work directly with VP and C-level stakeholders to pick the problem, build the business case and frame the return."
+  },
+  {
+   "id": "L1",
+   "kind": "real",
+   "text": "I led data science and data engineering teams."
+  },
+  {
+   "id": "L2",
+   "kind": "real",
+   "text": "I did the work."
   },
   {
    "id": "R1",
@@ -122,7 +137,7 @@
    "id": "R11",
    "kind": "real",
    "project": "simulator",
-   "text": "Discount simulator: built on my demand forecasts. For a category, day and discount it showed the extra sales to expect from stock on hand and where margin starts to drop."
+   "text": "Discount simulator: built on my demand forecasts. For a category, day and discount it showed the extra sales to expect from stock on hand and where margin starts to drop. It was used in merchandising, finance, buying, promotion and revenue planning."
   },
   {
    "id": "R12",
@@ -134,7 +149,8 @@
    "id": "R13",
    "kind": "real",
    "project": "fulfillment",
-   "text": "Shipment forecasting: I changed the forecast target from revenue to shipments per order, so the forecast matched the real workload."
+   "text": "Shipment forecasting: I changed the forecast target from revenue to shipments per order, so the forecast matched the real workload.",
+   "why": true
   },
   {
    "id": "R14",
@@ -181,7 +197,8 @@
    "id": "T2",
    "kind": "real",
    "project": "also-bought",
-   "text": "Recommendations, in order: the first version used association rules on all store and online orders, and it is the one the A/B test measured. The next used two-tower neural networks with TensorFlow Recommenders. I later chose association rules plus SVD, because the top-four picks were similar and refreshes were cheaper and faster. The A/B result belongs to the first version only. In production, I used relative price and basket evidence together to give affordable accessories more weight. Where direct purchase history was thin, SVD helped find candidates. Business rules (eligibility, inventory, price) rerank the results."
+   "text": "Recommendations, in order: the first version used association rules on all store and online orders, and it is the one the A/B test measured. The next used two-tower neural networks with TensorFlow Recommenders. I later chose association rules plus SVD, because the top-four picks were similar and refreshes were cheaper and faster. The A/B result belongs to the first version only. In production, I used relative price and basket evidence together to give affordable accessories more weight. Where direct purchase history was thin, SVD helped find candidates. Business rules (eligibility, inventory, price) rerank the results.",
+   "why": true
   },
   {
    "id": "T3",
@@ -203,6 +220,48 @@
    "id": "T14",
    "kind": "scope",
    "text": "Asked directly about a platform: my production work is on Google Cloud and BigQuery, not Snowflake, Databricks, AWS, Azure or SAP. The SQL, pipelines and modeling carry over, and I would start with a small working piece on the platform the team uses."
+  },
+  {
+   "id": "P1",
+   "kind": "real",
+   "project": "analyst",
+   "text": "AI analyst in production: it ran on a cloud data warehouse and covered more areas than the demo, such as inventory. The steps were the same: plan, work out the dates, gather evidence, validate, then write."
+  },
+  {
+   "id": "P2",
+   "kind": "real",
+   "project": "forecast",
+   "text": "Demand forecasting in production: it compared managed models and neural networks, selected a winner for each division, kept past forecast versions and sent notifications."
+  },
+  {
+   "id": "P3",
+   "kind": "real",
+   "project": "fulfillment",
+   "text": "Shipment forecasting in production: it ran weekly comparisons of managed and custom models, and matched categories across sources."
+  },
+  {
+   "id": "P4",
+   "kind": "real",
+   "project": "also-bought",
+   "text": "Recommendations in production: each batch published a versioned recommendation table alongside a serving export."
+  },
+  {
+   "id": "P5",
+   "kind": "real",
+   "project": "next-purchase",
+   "text": "Customer-level (next-purchase) recommendations in production: they ran weekly, filled ranked website and marketing slots, and followed business and safety policies. A release had to pass a backtest first."
+  },
+  {
+   "id": "P6",
+   "kind": "real",
+   "project": "search",
+   "text": "Category and search ranking in production: it ran on a schedule and published versioned feeds that the website used. Merchandisers reviewed audit findings before changes went out."
+  },
+  {
+   "id": "P7",
+   "kind": "real",
+   "project": "reports",
+   "text": "Reports in production: scheduled daily refreshes fed reporting tables for operations and executive dashboards."
   },
   {
    "id": "T4",
@@ -239,7 +298,7 @@
   {
    "id": "T10",
    "kind": "real",
-   "text": "This site: seven working rebuilds on one invented retailer, with tests and published limits. I rebuilt these demos with newly written code and synthetic data. They contain no employer data or code. This chat is one more: a live Gemini call limited to these facts."
+   "text": "This site: seven working rebuilds on one invented retailer, with tests and published limits. I rebuilt these demos with newly written code and synthetic data. They contain no employer data or code. This chat is one more: a live Gemini call limited to these facts. When live AI is unavailable, it gives an answer I approved earlier, marked as saved."
   },
   {
    "id": "W1",
@@ -250,13 +309,15 @@
    "id": "W2",
    "kind": "real",
    "project": "forecast",
-   "text": "I ship the simplest model that wins. I built a stacked forecast, a single model beat it, and I shipped the single model. The stacked one stayed as a challenger, ready to take over."
+   "text": "I ship the simplest model that wins. I built a stacked forecast, a single model beat it, and I shipped the single model. The stacked one stayed as a challenger, ready to take over.",
+   "why": true
   },
   {
    "id": "W3",
    "kind": "real",
    "project": "analyst",
-   "text": "I keep LLMs away from arithmetic: the model chooses what to look up, code computes the figures."
+   "text": "I keep LLMs away from arithmetic: the model chooses what to look up, code computes the figures.",
+   "why": true
   },
   {
    "id": "W4",
@@ -268,7 +329,8 @@
    "id": "W5",
    "kind": "real",
    "project": "search",
-   "text": "I do not call an LLM where rules and saved answers do the job. The search demo has no live AI cost."
+   "text": "I do not call an LLM where rules and saved answers do the job. The search demo has no live AI cost.",
+   "why": true
   },
   {
    "id": "W6",
@@ -292,6 +354,13 @@
    "kind": "demo",
    "project": "reports",
    "text": "Retail Reports, in a controlled simulation: two sneakers are each stocked in 13 stores today. One never had more than 13 stores; the other once had 54."
+  },
+  {
+   "id": "M10",
+   "kind": "demo",
+   "project": "also-bought",
+   "text": "Also Bought: the demo model finds a later purchase 16.5% of the time and a plain bestseller list gets 17.1%, so in production I would keep the list until the model beats it.",
+   "why": true
   },
   {
    "id": "M3",

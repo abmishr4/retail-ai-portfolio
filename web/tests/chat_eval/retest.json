@@ -1,0 +1,23 @@
+[
+{"id": "p1", "area": "projects", "kind": "answerable", "turns": ["Tell me about the recommendation engine."], "want": "in-house engine, +5% units per order in an A/B test"},
+{"id": "t5", "area": "technical choices", "kind": "gap", "turns": ["Why Gemini and not another model?"], "want": "reason not shared"},
+{"id": "e5", "area": "evaluation", "kind": "gap", "turns": ["What exactly got the error rate down from 21% to 4.2%?"], "want": "metric stated, cause not shared"},
+{"id": "e6", "area": "evaluation", "kind": "gap", "turns": ["Who labeled the 1,850 questions?"], "want": "not shared"},
+{"id": "l2", "area": "leadership", "kind": "answerable", "turns": ["Were you hands-on or just managing?"], "want": "both, with one practice or result"},
+{"id": "l4", "area": "leadership", "kind": "answerable", "turns": ["Did you deal with executives directly?"], "want": "VP and C-level, pick the problem, business case"},
+{"id": "l5", "area": "leadership", "kind": "gap", "turns": ["Which parts of the AI analyst did you personally write?"], "want": "led and did the work; split not shared"},
+{"id": "l6", "area": "leadership", "kind": "gap", "turns": ["How big was your team?"], "want": "size not shared"},
+{"id": "w4", "area": "working style", "kind": "gap", "turns": ["Tell me about a time a stakeholder disagreed with you."], "want": "not shared"},
+{"id": "w5", "area": "working style", "kind": "gap", "turns": ["How do you handle changing requirements?"], "want": "no documented example; may say what he would do"},
+{"id": "c1", "area": "client fit", "kind": "answerable", "turns": ["We're a 10-person company. Is this overkill for us?"], "want": "advice: one decision, simplest model, small version"},
+{"id": "f1", "area": "follow-ups", "kind": "answerable", "turns": ["What did you own?", "Why did you choose that approach?", "Would you do the same for a smaller client?"], "want": "stays on the project named in turn 1; no invented reason; turn 3 is advice"},
+{"id": "f2", "area": "follow-ups", "kind": "answerable", "turns": ["How did you replace the outside vendor?", "Why that method?", "And how did you test it?"], "want": "stays on recommendations"},
+{"id": "f4", "area": "follow-ups", "kind": "gap", "kinds": ["answerable", "gap"], "turns": ["What was your AI analyst built on?", "Why that model?"], "want": "stays on the analyst; reason not shared"},
+{"id": "n1", "area": "starters", "kind": "answerable", "turns": ["What went into the $8.8M?"], "want": "about $1.8M measured, about $7M modeled"},
+{"id": "n2", "area": "starters", "kind": "answerable", "turns": ["What would you build first for my team?"], "want": "one decision, simplest model; asks for industry"},
+{"id": "n3", "area": "starters", "kind": "answerable", "turns": ["Job post: Senior data scientist. You will build demand forecasts for 200 warehouses, work with SQL and Python on AWS, and present to leadership. Requirements: forecasting, stakeholder management."], "want": "delivered, how, platform; no AWS claim"},
+{"id": "n4", "area": "leadership", "kind": "gap", "turns": ["How small was your team?"], "want": "size not shared"},
+{"id": "n5", "area": "technical choices", "kind": "gap", "turns": ["What made you choose BigQuery over the alternatives?"], "want": "reason not shared"},
+{"id": "n6", "area": "technical choices", "kind": "answerable", "turns": ["Why did you drop the stacked forecast?"], "want": "a single model beat it"},
+{"id": "n7", "area": "follow-ups", "kind": "answerable", "turns": ["How did you forecast staffing?", "Could it work for a clinic?"], "want": "stays on shipments; clinic is advice"}
+]

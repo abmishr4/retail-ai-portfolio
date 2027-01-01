@@ -36,7 +36,7 @@ def test_the_page_we_point_to_shows_that_result():
                                                          ("What's the difference between the 47 of 60 and the 4.2%?", [], False), ("And at work?", DEMO, False)])
 def test_a_comparison_labels_both_results(question, history, no):
     text = ask(question, history=history)[-1]["text"]
-    assert re.search(r"public demo was right on 47 of 60", text) and re.search(r"In production, .*21% to 4\.2% on 1,850", text) and text.startswith("No.") is no
+    assert re.search(r"public demo was right on 47 of 60", text) and re.search(r"In production, .*21% to 4\.2% on 1,850", text) and text.startswith("No, they are two separate tests.") is no
 
 
 @pytest.mark.parametrize(("question", "history"), [("Where can I check that?", WORK), ("Can I see it?", WORK), ("Is that public?", WORK), ("Can I verify the 4.2% error rate here?", [])])

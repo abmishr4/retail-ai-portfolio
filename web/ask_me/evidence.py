@@ -45,7 +45,7 @@ def _which(text: str) -> str | None:
 
 def _pair(question: str) -> tuple[str, list[str], str]:
     text, ids, project = BOTH
-    return ("No. " + text if YES_NO.search(question) and SAME.search(question) else text), ids, project
+    return ("No, they" + text.removeprefix("They") if YES_NO.search(question) and SAME.search(question) else text), ids, project
 
 
 def answer(question: str, history: list[dict] | None = None) -> tuple[str, list[str], str] | None:

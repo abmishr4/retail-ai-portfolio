@@ -97,6 +97,15 @@ def test_an_invented_event_is_held_whoever_it_is_about(claim):
     assert checked(claim, "R9", "A8", "R10")
 
 
+@pytest.mark.parametrize("claim", ["While that work ran on full inventory data, a sales-only model would still let you plan.", "Those forecasts relied on weather data.", "My models were trained on five years of receipts."])
+def test_what_past_work_ran_on_needs_a_fact(claim):
+    assert checked(claim, "R9", "R10", "W6")
+
+
+def test_what_past_work_ran_on_passes_when_a_fact_says_it():
+    assert not checked("It ran on a cloud data warehouse, and the AI analyst used Gemini on Vertex AI.", "P1", "T1") and not checked("That work ran on Google Cloud.", "T7")
+
+
 @pytest.mark.parametrize(("text", "ids"), [("Business teams published them, and my analysis found the products.", ["R8"]), ("Merchandisers reviewed audit findings before changes went out.", ["P6"]), ("Teams used my forecasts in merchandising, finance and buying.", ["R10"]),
                                            ("Merchants, planners and engineers acted on the output.", ["R4"]), ("My leadership included code reviews, sprint planning and checks before executive demos.", ["A7"])])
 def test_reported_events_still_pass(text, ids):

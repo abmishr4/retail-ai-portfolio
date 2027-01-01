@@ -98,6 +98,8 @@ DESIGNED = re.compile(rf"\b(?:I|and)(?:{_Q}ve| have| had)? (?:\w+ )?(?:designed|
 # Events in an organization: money, approval and praise. Each needs a fact that reports it, whoever the sentence is about.
 EVENT = re.compile(r"\b(?:(fund)(?:ed|ing)|(approv)(?:ed|al|als)|(sign)ed[- ]off|(sign)[- ]off|(green)[- ]?(?:lit|light\w*)|(sponsor)(?:ed|ship)|(invest)ed|(convinc)ed|(persuad)ed|(won) (?:over|support|backing|buy-in|approval)|(buy[- ]in)|(mandat)ed|(applaud)ed|(prais)ed|(award)ed|(promot)ed (?:me|to)|(budget) (?:was|for|increase\w*)|(secured|earned|gained|got) (?:\w+ ){0,3}(?:support|backing|budget|trust))\b", re.I)
 _ORG = r"(?:leadership|executives?|management|directors?|board|ceo|cfo|cto|cio|vps?|c-level|company|business|clients?|stakeholders?|sponsors?|finance|leaders?|departments?|divisions?|retailer|merchants|planners|merchandisers|teams?|managers?)"
+# What my past work ran on or used, said without "I": "that work ran on full inventory data".
+WORK_USED = re.compile(r"\b(?:that|this|the|those|these|my|our|mine) ?(?:\w+ ){0,2}?(?:work|models?|forecasts?|system|project|engine|analyst|pipelines?|one)? (?:ran on|ran with|relied on|drew on|depended on|was (?:built|trained|based) (?:on|with|from)|were (?:built|trained|based) (?:on|with|from)|used|had|needed|required) ([^,;]+)", re.I)
 ORG_DID = re.compile(rf"^(?!\W*my leadership\b)(?:\W*(?:and|then|so|but|after|when|once|later)\W+)*(?:(?:the|our|my|their|all|senior|several|many|most|other|\w+ing|\w+) ){{0,2}}{_ORG} (?:\w+ly )?(?:then |also |later |soon )?(?:\w{{3,}}ed|made|gave|chose|took|bought|went|saw|said|told|put|began|won|paid|ran|set|let|got)\b", re.I)
 _HELPED = re.compile(r"^(?:in [\w ]+, )?(?!.*\b(?:I|we)\b.*\b(?:cut|reduced|lowered|improved|raised|increased|brought|drove)\b)(.*?)\b(?:cut|reduced|lowered|improved|raised|increased|brought|drove)\b.*\d", re.I)   # "Better prompts cut the error rate to 4.2%"
 COMMON = set("about after also answer another because been before being both code could does done each from have help here into just like made make many more most much need never only other over some such than that their them then there these they thing this those through time very want well were what when where which while will with work would your result results team teams model models data project projects mine used using built build".split())
@@ -189,6 +191,8 @@ def unbacked(text: str, cited: list[dict]) -> str | None:
         for m in EVENT.finditer(past):
             if next(g for g in m.groups() if g).lower() not in source.lower():
                 return f'no fact reports this event ("{m[0]}"); leave it out, or say that I have not shared an example of that'
+        if (m := WORK_USED.search(past)) and not re.search(r"\bdemos?\b", s, re.I) and _content(m[1]) and max((_shared(m[1], f["text"]) for f in cited), default=0) < 0.5:
+            return f'no cited fact says what that work ran on or used: "{m[0].strip()[:100]}"; leave it out'
         for part in _clauses(past):
             if ORG_DID.search(part) and len(_content(part)) >= 2 and max((_shared(part, f["text"]) for f in cited), default=0) < 0.5:
                 return f'no cited fact says that they did this: "{part.strip()[:100]}"; leave it out'

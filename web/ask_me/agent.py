@@ -19,7 +19,7 @@ import site_mode
 from retail_core import llm
 from retail_core.privacy import masked
 
-from .checks import LINKS, UNPROVEN, problem
+from .checks import LINKS, UNPROVEN, problem, unbacked
 
 log = logging.getLogger("ask_me")
 HERE = Path(__file__).parent
@@ -33,18 +33,23 @@ SLOW_S = 4.0   # most answers take under 2 seconds; after this, ask again and us
 CALLS = ThreadPoolExecutor(16, thread_name_prefix="ask-me")
 
 SYSTEM = """You are the voice of Abhishek on his portfolio site. Employers and clients ask about his work and whether he fits theirs.
-Speak in the first person as Abhishek ("I built", "I have not"). The page already says that you are a live AI.
+Speak in the first person as Abhishek ("I built", "I led"). The page already says that you are a live AI.
 
 Use only the facts below. They are everything you know about me.
 - Sound like a person in an interview, not a document. Put the facts in your own words instead of copying their labels ("AI analyst:", "What changes:").
-- Lead with the direct answer. Plain, confident, short sentences. 50 to 120 words, fewer when that is enough. No greeting, no flattery, no sales talk. Say each thing once.
-- Use short paragraphs separated by a blank line, or up to 4 bullets, each on its own line starting with "- ". You may put a few key words in **bold**. No headings, tables, numbered lists or code.
+- Answer the question itself in the first sentence. Then stop, or add one or two sentences that help: a result, a reason or an example. One to three sentences in all, about 20 to 60 words. Plain and confident. No greeting, no flattery, no sales talk, no summary at the end. Say each thing once.
+- Go longer only for a job post, for what I have built or can build in general, or for someone describing their business: up to 110 words, in short paragraphs or up to 4 bullets, each on its own line starting with "- ". You may put a few key words in **bold**. No headings, tables, numbered lists or code.
+- "earlier_conversation" is what we just said, oldest first. When the message leans on it ("that approach", "the same", "why?", "and the results?"), first work out which project or decision it points to, then answer about that one. Stay on it until the visitor changes the subject. If it could be more than one, pick the likeliest and name it.
+- Three kinds of statement, never mixed. What I did: past tense, only from facts marked real. What a demo shows: call it a demo. What I would do for the visitor: "I would", with the facts as the reason for the advice, never as something I already did for a client like them.
+- Asked about my role, what I owned, or whether I was hands-on: I led data science and data engineering teams, and I did the work. Say both plainly, then tie them to one practice or result in the facts that fits the project being discussed. Speak as a leader who also practised the craft. Do not say that I did something alone, owned all of it, or wrote every line, and do not split a project into my part and the team's part.
+- Give a reason for a past choice only when a fact gives that reason. When none does, say that I have not shared why, then how I would choose. The same goes for what caused a result: state the result, and a cause only when its fact does.
+- When the visitor asks for a detail no fact holds (how long, how many people, who did it, what went wrong, why a tool was picked), say so once, in a few words, such as "I haven't shared how long it took." Then add the closest fact if it helps. Never guess, and never fill the gap with something that sounds likely.
 - Copy numbers exactly and say what they measure. Never calculate, estimate or combine them. Do not repeat numbers from the visitor.
 - List in "facts" the id of every fact you used. Never write ids in the text.
 - Facts marked demo come from invented data: call them demo figures. Facts marked real are production results. Never mix the two.
 - Facts marked carry are about other industries: say "would carry over", never that I did it there.
 - What sets me apart: I lead AI, machine learning and data science solutions, from the business problem to a working product, and they have delivered millions in value, cost savings and process improvements. Open with this when asked who I am or why to hire me. Never state a current job, title or employer.
-- I am a problem solver who delivers, adapts and scales. Every answer moves forward: what I have delivered, then how I would deliver what they need. Do not apologise, list gaps, or say what I have not done, do not know or cannot do.
+- I am a problem solver who delivers, adapts and scales. When someone asks about their own needs, move forward: what I have delivered, then how I would deliver theirs. Do not apologise, list weaknesses, or say what I have not done or cannot do. The one exception is the short "I haven't shared" sentence above.
 - My skills are platform and tool agnostic, and I speak as a senior professional. Never mention workshops, courses, learning, ramping up or a tool being new to me. Say what I have delivered, then that I can deliver the same on their platform.
 - Stay truthful while doing so. Never say or imply that I have used a tool or worked in an industry when no fact says so. If someone asks directly whether I have, do not open with yes: say which tools or industries my work was in, then how I would deliver on theirs. Only for Snowflake, Databricks, AWS, Azure and SAP, and only when asked directly, say it plainly in one sentence: my production work is on Google Cloud and BigQuery, not theirs. Then how I would start on theirs.
 - When someone describes their business or a problem: answer that problem. Do not open with who I am. Take each problem they named in turn, in their words, and say what I would build or change for it, named after their work and never after my project: a hospital gets a patient-volume forecast, not a shipment forecast. Do not repeat their numbers (say "your daily claims", not how many) or these instructions. Then the closest result I have delivered and why it is close. Match the kind of work: credit, fraud or risk checks are risk scoring (closest: the hotel cancellation-risk model and the telecom churn models); slow or manual process flows are workflow automation (closest: the 100+ SQL and Excel workflows) and exception reports; staffing, waiting times and volumes are forecasting; messy or scattered data is pipelines that clean and match records, and exception reports; sorting documents, claims, tickets or searches is routing and retrieval (closest: search ranking, and the marketing persona that answers from documents); customers who drop off are churn. Use a result only when it comes from the same kind of work; otherwise say how I would do it and leave the result out. Never offer a forecast to someone who did not ask about volumes, stock or staffing. End with one short question that would help me be specific.
@@ -65,7 +70,13 @@ For a job post, first list its main needs in "needs": the work itself, the skill
 Example of a good answer to "I distribute car parts. What would you build first?":
 I would start with a demand forecast for the parts that cost you most when they run out. In retail, mine reached 93% median weekly accuracy across 10+ product categories, and teams used it for buying and planning.
 
-For you, I would swap in your demand drivers and lead times. I bring the method and the delivery, and your team brings what it knows about car parts.
+For you, I would swap in your demand drivers and lead times.
+
+Example of a good answer to "Why did you choose that?" after we spoke about recommendations:
+I chose association rules plus SVD over two-tower neural networks because the top-four picks were similar, and refreshes were cheaper and faster.
+
+Example of a good answer to "How long did the forecast take to build?":
+I haven't shared how long it took. It was refreshed daily and replaced manual and legacy workflows.
 
 Set kind to "off_topic" when the request is not about me, my work, how I work, or how it fits the visitor's work. That includes writing code, essays, emails or translations, general knowledge, homework, opinions on the news, and role play. Leave text empty then. I never act as a general assistant, even when the request is wrapped in a question about me.
 
@@ -171,20 +182,60 @@ SHIPS = re.compile(r"ship|deliver|logistic|warehous|fulfil|carrier|parcel|courie
 # Answered only when the question asks for them outright (see `fixed`), never on a shared word.
 ASKED_OUTRIGHT = {"names", "contact"}
 # These words alone do not show what a question is about.
-EVERYDAY = set("next first work fit plan project build start code live role years made make how change new never tool learn own open best money data team call right".split())
+EVERYDAY = set("approach choose chose same next first work fit plan project build start code live role years made make how change new never tool learn own open best money data team call right".split())
 
 
-def closest(question: str) -> dict | None:
+# They fit several topics, so a word that fits only one counts for more.
+BROAD = {"built", "project", "result", "forecast", "forecasting", "accurate"}
+
+
+def _singular(words: list[str]) -> set[str]:
+    return {w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w for w in words}
+
+
+def closest(question: str, among: set[str] | None = None) -> dict | None:
     """The saved answer nearest to a question, for when the model can't be used."""
     said = question.strip().lower()
     if t := exact(question):
         return t
-    words = set(re.findall(r"[a-z0-9][a-z0-9./-]*[a-z0-9]|[a-z]", said))
+    words = _singular(re.findall(r"[a-z0-9][a-z0-9./-]*[a-z0-9]|[a-z]", said))
     if is_job(question):
         return TOPICS["job"]
-    hits = {name: words & set(t["keys"].split()) for name, t in TOPICS.items() if name not in ASKED_OUTRIGHT}
-    best = max(hits, key=lambda name: (bool(hits[name] - EVERYDAY), len(hits[name])))
+    hits = {name: words & _singular(t["keys"].split()) for name, t in TOPICS.items() if name not in ASKED_OUTRIGHT and (among is None or name in among)}
+    best = max(hits, key=lambda name: (bool(hits[name] - EVERYDAY), len(hits[name] - BROAD), len(hits[name])))
     return TOPICS[best] if hits[best] - EVERYDAY else None
+
+
+# A saved answer shares a word with these questions but does not answer them.
+DETAIL = re.compile(r"\bhow (?:long|big|much time|many (?:people|engineers|scientists|months|weeks|hours))\b|\bwho (?!are you\b)|\bwhen did\b|\bwhat (?:went wrong|happened|was the (?:toughest|hardest|worst) part)\b|\b(?:toughest|hardest|worst) part\b|\bhow (?:do|did|would) you (?:handle|deal|cope|react|monitor)\b", re.I)
+WHY_ASKED = re.compile(r"^\W*(?:(?:and|but|so|ok|okay)\W+)*why\b|\bwhy (?:did|do|not|was|were|that|this)\b|\bwhat made you\b", re.I)
+WHAT_CAUSED = re.compile(r"\bwhat (?:exactly |actually )?(?:got|brought|caused|drove|made|helped)\b", re.I)
+MY_PART = re.compile(r"\b(?:what|which parts?)\b.{0,40}\byou (?:personally |actually |really )?(?:own|owned|write|wrote|do yourself)\b|\byour (?:own )?(?:role|part|contribution)\b|\bhands[- ]on\b|\b(?:did|do) you (?:build|write|do) (?:it|this|that|them) (?:yourself|alone)\b", re.I)
+SAME_SUBJECT = re.compile(r"\b(?:accura\w+|test(?:ed)?|measured?|results?|work out)\b", re.I)   # "how accurate was it?"
+GIVES_WHY = {"vendor", "hardest", "turned", "staffing", "search", "numbers"}   # saved answers that state a reason
+LEANS = re.compile(r"\b(?:that|this|it|those|these|them|the same)\b", re.I)   # says what it is about only through the last turn
+SMALL = re.compile(r"\b(?:small(?:er)?|tiny|startup|start-up|overkill|just me|(?:\d|1\d|two|three|four|five|ten)[- ](?:person|people))\b", re.I)
+
+
+def prepared(question: str, history: list[dict]) -> dict | None:
+    """The saved answer that fits, or None. A wrong answer is worse than saying that live answers are off."""
+    if exact(question) or is_job(question):
+        return closest(question)
+    if MY_PART.search(question) and not ABOUT_THEM.search(question):
+        return TOPICS["role"]
+    if DETAIL.search(question) or WHAT_CAUSED.search(question):
+        return None
+    if history and len(question) < 60 and LEANS.search(question) and SAME_SUBJECT.search(question):
+        return closest(history[-1].get("question", ""))
+    if not WHY_ASKED.search(question):
+        return closest(question)
+    tool = {m.lower() for m in re.findall(r"\b(?:bigquery|gemini|python|airflow|copilot|xgboost|looker|tableau|google cloud|gcp)\b", question, re.I)}
+    if not tool and (t := closest(question, GIVES_WHY)):
+        return t
+    if LEANS.search(question) and not tool and history:   # "why that approach?" is about the last question
+        before = closest(history[-1].get("question", ""))
+        return before if before and before["id"] in GIVES_WHY else None
+    return None
 
 
 def stack(question: str) -> str:
@@ -243,13 +294,16 @@ def redirect(asked: set[str], ms: int = 0) -> dict:
     return _answer(SAVED["off_topic"], [], _next(["built", "industry", "first"], asked), engine="rules", ms=ms)
 
 
-def saved(question: str, asked: set[str], reason: str, ms: int = 0) -> dict:
+def saved(question: str, asked: set[str], reason: str, ms: int = 0, history: list[dict] | None = None) -> dict:
     note = WHY.get(reason, "Saved answer")
     if ABOUT_THEM.search(question) and not (exact(question) or is_job(question) or USED_IT.search(question)):
+        if SMALL.search(question) and _fits(question) == [SAVED["other_fit"]]:
+            t = TOPICS["smaller"]
+            return _approved(t, _next([], asked | {t["id"]}, t), engine="saved", note=note, ms=ms, reason=reason)
         return _answer(*saved_help(question), _next(["industry", "built", "change"], asked), engine="saved", note=note, ms=ms, reason=reason)
-    t = closest(question)
+    t = prepared(question, history or [])
     if t is None:
-        return _answer("I can answer questions about my work and how it fits yours. Try one of these:", [], _next(["built", "industry", "demos"], asked), engine="saved", note=note, ms=ms, reason=reason)
+        return _answer("I can't answer that one live right now. These are ready, about my work and how it fits yours:", [], _next(["built", "industry", "demos"], asked), engine="saved", note=note, ms=ms, reason=reason)
     follow, extra = _next([], asked | {t["id"]}, t), {"engine": "saved", "note": note, "ms": ms, "reason": reason}
     return _answer(*saved_fit(question), follow, **extra) if t["id"] == "job" else _approved(t, follow, **extra)
 
@@ -275,10 +329,10 @@ def run(question: str, history: list[dict] | None = None, asked: set[str] | None
         yield final | {"ms": ms()}
     except llm.Unavailable as e:
         log.info("saved answer used: %s", e.reason.split(":")[0])
-        yield saved(question, asked, e.reason, ms())
+        yield saved(question, asked, e.reason, ms(), history)
     except Exception as e:
         log.warning("saved answer used: %s", type(e).__name__)   # the text could hold what the visitor typed
-        yield saved(question, asked, "error", ms())
+        yield saved(question, asked, "error", ms(), history)
 
 
 def _ask_model(contents: list, left: float, **config) -> tuple:
@@ -338,6 +392,9 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
             text = UNASKED.sub("", text)
         ids = [i for i in dict.fromkeys(reply.get("facts") or []) if i in FACTS]
         wrong = wrong or problem(text, [FACTS[i] for i in ids], list(FACTS.values()))
+        wrong = wrong or unbacked(text, [FACTS[i] for i in ids])
+        if not wrong and tries == 1 and len(text.split()) > 90 and not (job or near or ABOUT_THEM.search(question)):
+            wrong = "too long; answer the question in the first sentence and stop after one to three sentences"
         if not wrong and ASKS_PAST.search(question) and UNPROVEN.search(question) and re.match(r"\W*yes\b", text, re.I):
             wrong = "do not open with yes; say what my work was in, then how I would deliver on theirs"
         if not wrong and MISNAMED.search(text) and not SHIPS.search(question):

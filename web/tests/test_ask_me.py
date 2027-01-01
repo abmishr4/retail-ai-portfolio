@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from ask_me import agent
-from ask_me.checks import problem
+from ask_me.checks import problem, unbacked
 from retail_core import llm
 
 client = TestClient(app, client=("10.9.9.9", 1))   # its own address, so these calls do not use up another test's limit
@@ -51,6 +51,7 @@ GOOD = {"kind": "answer", "facts": ["R9"], "text": "My forecasts reached 93% med
 @pytest.mark.parametrize("topic", agent.TOPICS.values(), ids=lambda t: t["id"])
 def test_saved_answers_pass_the_live_checks(topic):
     assert problem(topic["answer"], pick(*topic["facts"]), ALL) is None
+    assert topic["id"] == "contact" or unbacked(topic["answer"], pick(*topic["facts"])) is None
     assert all(n in agent.TOPICS for n in topic["next"])
 
 
@@ -347,7 +348,7 @@ def test_a_job_post_without_the_model_gets_the_closest_work(post, says):
 
 def test_every_saved_fit_passes_the_live_checks():
     for f in [*agent.SAVED["fits"], agent.SAVED["other_fit"]]:
-        assert problem(f"{f['delivered']} {f['how']}", pick(*f["facts"]), ALL) is None, f["delivered"]
+        assert checked(f"{f['delivered']} {f['how']}", *f["facts"]) is None, f["delivered"]
 
 
 def test_a_long_post_in_any_alphabet_is_accepted():
@@ -475,3 +476,124 @@ def test_the_server_prints_why_a_saved_answer_was_used():
     import app.main  # noqa: F401
     assert all(logging.getLogger(n).isEnabledFor(logging.INFO) for n in ("ask_me", "analyst.agent"))
     assert logging.getLogger().handlers
+
+
+# ---- role, reasons and honest gaps ----
+def checked(text, *ids):
+    """Every check a live answer goes through."""
+    return problem(text, pick(*ids), ALL) or unbacked(text, pick(*ids))
+
+
+@pytest.mark.parametrize("text, ids", [
+    ("I led data science and data engineering teams, and I did the work.", ["L1", "L2"]),
+    ("Both. I led the teams and did the work. I tested the AI analyst on 1,850 labeled questions and cut its error rate from 21% to 4.2%.", ["L1", "L2", "R6"]),
+    ("I was hands-on. I led the engineering teams and did the work, including code reviews and model reviews.", ["L1", "L2", "A7"]),
+    ("I haven't shared that detail.", []),
+    ("I haven't shared how long it took. My forecasts were refreshed daily and replaced manual workflows.", ["R9"]),
+    ("I haven\u2019t shared who labeled them, but I tested the analyst on 1,850 labeled questions.", ["R6"]),
+    ("I haven't shared why Gemini was picked. I would choose a model by testing it on labeled questions from your team.", ["T8", "R6"]),
+    ("I chose association rules plus SVD because the top-four picks were similar and refreshes were cheaper and faster.", ["T2"]),
+    ("A single model beat the stacked forecast, so I shipped the single model.", ["W2"]),
+    ("I changed the target from revenue to shipments per order so that the forecast matched the real workload.", ["R13"]),
+    ("I kept AI away from the math: the model picks what to look up and code does the sums.", ["W3"]),
+    ("For a smaller client, I would start with association rules because they are cheap to refresh.", ["T2"]),
+    ("In production, merchandisers reviewed audit findings before changes went out.", ["P6"]),
+    ("The recommendations ran weekly, and a release had to pass a backtest first.", ["P5"]),
+])
+def test_supported_claims_and_honest_gaps_pass(text, ids):
+    assert checked(text, *ids) is None
+
+
+@pytest.mark.parametrize("text, ids", [
+    ("I personally wrote every line of the AI analyst.", ["T1", "L2"]),
+    ("I built the AI analyst on my own.", ["T1", "L2"]),
+    ("I was the only engineer on the AI analyst.", ["T1", "L2"]),
+    ("I owned the AI analyst end to end.", ["T1", "L1"]),
+    ("I owned the recommendation engine.", ["R7", "L1"]),
+    ("I wrote the forecasting pipeline myself.", ["L2", "R9"]),
+    ("I was responsible for the whole recommendation engine.", ["R7", "L1"]),
+    ("I chose Gemini because it was the cheapest and most accurate for our data.", ["T1", "T8"]),
+    ("I chose Gemini because refreshes were cheaper and faster.", ["T1", "T2"]),
+    ("I chose Gemini. It was the cheapest option.", ["T8"]),
+    ("It was the cheapest option, so I chose Gemini.", ["T8"]),
+    ("I picked BigQuery for its speed.", ["T6"]),
+    ("I cut its error rate from 21% to 4.2% by adding retrieval and better prompts.", ["R6"]),
+    ("I run a weekly demo with every client and write a decision log.", ["A8"]),
+    ("I always pair junior engineers with a senior reviewer.", ["A7"]),
+    ("When stakeholders disagree, I run a vote and document the dissent.", ["A8"]),
+    ("I monitored drift with automated alerts and retrained when accuracy dropped.", ["R9"]),
+    ("I haven't shared that, but I built it single-handedly.", ["L2"]),
+    ("I haven't shared my SAP work.", ["N2"]),
+    ("I haven't shared that, and I have no experience with SAP.", ["N2"]),
+    ("I haven't shared that detail. I haven't shared who did it.", ["L2"]),
+])
+def test_invented_claims_are_held_back(text, ids):
+    assert checked(text, *ids)
+
+
+@pytest.mark.xfail(strict=True, reason="The check compares words with the cited facts. A short claim, or one that never says I, can still pass.")
+@pytest.mark.parametrize("text, ids", [
+    ("Gemini won our internal bake-off.", ["T8"]),
+    ("The team pushed back at first, and we settled it with a test.", ["A7"]),
+    ("I designed the AI analyst.", ["T1"]),
+])
+def test_known_limits_of_the_claim_check(text, ids):
+    assert checked(text, *ids)
+
+
+def test_an_invented_reason_is_corrected_before_anyone_sees_it(monkeypatch):
+    bad = {**GOOD, "facts": ["T8"], "text": "I chose Gemini because it was the cheapest."}
+    sent = model(monkeypatch, bad, {**bad, "text": "I haven't shared why I picked it. My production work is with Gemini."})
+    last = ask("Why Gemini?")[-1]
+    assert last["engine"] == "gemini" and last["corrected"] and last["text"].startswith("I haven't shared why") and "no cited fact gives that reason" in sent[1]
+
+
+def test_a_long_answer_is_asked_for_once_more_and_then_shown(monkeypatch):
+    long = {**GOOD, "text": " ".join([GOOD["text"]] * 9)}
+    model(monkeypatch, long, GOOD)
+    assert ask("How good are your forecasts?")[-1]["text"] == GOOD["text"]
+    model(monkeypatch, long, long)
+    assert ask("How good are your forecasts?")[-1]["engine"] == "gemini"
+    sent = model(monkeypatch, long)
+    assert ask("We run a shop. How can forecasts help us?")[-1]["engine"] == "gemini" and len(sent) == 1
+
+
+def test_the_model_sees_the_last_two_turns_and_every_fact(monkeypatch):
+    sent = model(monkeypatch, GOOD)
+    ask("Why that approach?", history=[{"question": "What did you own?", "answer": "The first answer."}, {"question": "And then?", "answer": "The second answer."}])
+    assert "The first answer." in sent[0] and "The second answer." in sent[0]
+    assert all(f["text"] in agent.system_prompt() for f in ALL) and "earlier_conversation" in agent.system_prompt()
+
+
+READY = "These are ready"
+
+
+@pytest.mark.parametrize("question, topic", [
+    ("How long did the AI analyst take to build?", None), ("How do you handle changing requirements?", None), ("Why BigQuery?", None), ("Why Gemini and not another model?", None),
+    ("What was the toughest part of the demand forecast?", None), ("Who labeled the 1,850 questions?", None), ("Tell me about a time a stakeholder disagreed with you.", "lead"),
+    ("What exactly got the error rate down from 21% to 4.2%?", None), ("Why did you choose that approach?", None), ("What did you own?", "role"), ("Were you hands-on or just managing?", "role"),
+    ("Which parts of the AI analyst did you personally write?", "role"), ("Why association rules instead of deep learning?", "vendor"), ("Why did you forecast shipments per order and not revenue?", "staffing"),
+    ("How did you forecast staffing?", "staffing"), ("What was your AI analyst built on?", "analyst"), ("We're a 10-person company. Is this overkill for us?", "smaller"),
+    ("Would you do the same for a smaller client?", "smaller"), ("What would you need from us to start?", "need")])
+def test_without_the_model_an_answer_fits_or_is_not_given(question, topic):
+    text = ask(question)[-1]["text"]
+    assert text == agent.TOPICS[topic]["answer"] if topic else READY in text
+
+
+@pytest.mark.parametrize("before, question, topic", [("How did you replace the outside vendor?", "Why that method?", "vendor"), ("How did you forecast staffing?", "How accurate was it?", "staffing"),
+                                                     ("What tools have you worked with?", "Why that one?", None), ("How did you forecast staffing?", "Could it work for a clinic?", None)])
+def test_without_the_model_a_follow_up_keeps_its_subject(before, question, topic):
+    text = ask(question, history=[{"question": before, "answer": "An earlier answer."}])[-1]["text"]
+    assert text == agent.TOPICS[topic]["answer"] if topic else READY in text
+
+
+def test_saved_answers_are_short():
+    long = {t["id"]: len(t["answer"].split()) for t in agent.TOPICS.values() if len(t["answer"].split()) > 65}
+    assert set(long) <= {"built", "industry", "job"} and max(long.values()) <= 90
+
+
+def test_the_question_sets_keep_gaps_apart():
+    from pathlib import Path
+    qs = json.loads((Path(__file__).parent / "chat_eval/tuning.json").read_text(encoding="utf-8"))
+    assert len(qs) == len({q["id"] for q in qs}) == 36 and {q["kind"] for q in qs} == {"answerable", "gap"}
+    assert all(q["turns"] and q["want"] for q in qs) and max(len(q["turns"]) for q in qs) == 3

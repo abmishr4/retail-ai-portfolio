@@ -2,6 +2,7 @@
 import csv
 import importlib.util
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -78,5 +79,8 @@ def test_the_cap_covers_the_whole_run_even_past_midnight(monkeypatch):
         yield {"text": "Hi.", "facts": [], "reason": None}
 
     monkeypatch.setattr(agent, "run", chat)
+    monkeypatch.setattr(agent, "CALLS", ThreadPoolExecutor(1))   # the runner closes this pool and replaces the rest. It expects a process of its own, so put them all back for later tests
+    for owner, name in ((agent, "problem"), (agent, "unbacked"), (llm, "BUDGET")):
+        monkeypatch.setattr(owner, name, getattr(owner, name))
     got = compare.worker({"live": True, "size": False, "cap": 0.1, "repeats": 5, "questions": QUESTIONS})
     assert got["stopped"] and got["spent"] <= 0.1 and len(got["rows"]) == 2

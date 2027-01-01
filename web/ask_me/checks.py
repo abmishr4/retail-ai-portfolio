@@ -19,7 +19,7 @@ WORDS = "two three four five six seven eight nine ten eleven twelve fifteen twen
 COUNTED = re.compile(rf"\b({'|'.join(WORDS)})\b(?=(?:\W+\w+)?\W+(?:years?|months?|clients?|customers?|people|engineers?|scientists?|teams?|companies|industries|projects?|models?|stores?))|\b(decades?)\b", re.I)
 # A tool or industry I have no delivered work in may only appear in a sentence about how I would deliver there.
 WOULD = re.compile(r"\b(?:would|could|can|will|carr(?:y|ies)|appl(?:y|ies)|bring|transfers?|translates?|adapt|extends?|on any|interchangeable)\b|\bI['’]d\b", re.I)
-NOT_ON = re.compile(r"\bnot (?:on |in |with )?(?:(?:snowflake|databricks|aws|azure|sap)(?:, | or |, or )?)+", re.I)   # the ones I have confirmed
+NOT_ON = re.compile(r"\bnot (?:on |in |with )?(?:(?:snowflake|databricks|aws|azure|sap)(?:,? (?:or|and|nor) |, )?)+", re.I)   # the ones I have confirmed
 CLAIM = re.compile(r"\bI(?:['’]ve| have| had)?(?: also| already| successfully)? (?:use[ds]?|built|work(?:ed)?|r[au]n|shipped|deployed|delivered|led|know|managed|developed|implemented)\b([^.;\n]*)|\b(?:my|have|of) (?:\w+ )?experience (?:with|in|on)\b([^.;\n]*)|\bmy [^.;,\n]{0,40}?\b(?:ran|runs?|used?|uses|built|deployed|live[sd]?) (?:on|in|with|for)\b([^.;\n]*)", re.I)
 TURN = re.compile(r"\b(?:would|could|can|carr(?:y|ies))\b|['’]d\b", re.I)
 NEGATIVE = re.compile(r"\bI (?:have not|haven['’]t|have never|have no\b|do not have|don['’]t have|do not claim|don['’]t claim|did not|didn['’]t|lack|cannot|can['’]t|am not|have only|only have)|\bI['’](?:ve (?:not|never|only)|m not)\b|\b(?:no|without|limited|lack of) (?:\w+ ){0,3}experience\b|\bnot (?:in|part of) (?:the|my) work\b|\bnothing to show\b|\bnot done\b", re.I)

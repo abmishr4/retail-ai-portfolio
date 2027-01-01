@@ -761,6 +761,13 @@ def test_the_short_privacy_line_follows_the_settings(monkeypatch):
     assert "30 days" not in page and "<!--chat" not in page
 
 
+@pytest.mark.parametrize("names", ["Databricks and Azure", "Databricks, Azure or SAP", "AWS, and Azure", "Databricks"])
+def test_dropping_what_i_do_not_use_never_leaves_a_claim_behind(monkeypatch, names):
+    model(monkeypatch, {**GOOD, "facts": ["T14"], "text": f"My production work runs on Google Cloud and BigQuery, not {names}. The pipelines carry over."})
+    last = ask("What would you run our pipelines on?")[-1]
+    assert last["engine"] == "gemini" and last["text"] == "My production work runs on Google Cloud and BigQuery. The pipelines carry over."
+
+
 def test_a_working_habit_does_not_bring_a_project_link():
     assert ask("Would you do the same for a smaller client?")[-1]["links"] == []
     assert [x["label"] for x in ask("How accurate were your forecasts?")[-1]["links"]] == ["Demand Forecast"]

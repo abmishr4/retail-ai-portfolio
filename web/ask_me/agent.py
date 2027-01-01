@@ -86,7 +86,7 @@ Example of a good answer to "How long did the forecast take to build?":
 I haven't shared how long it took. It was refreshed daily and replaced manual and legacy workflows.
 
 Example of a good answer to "How do you handle changing requirements?":
-I keep the work tied to one decision someone has to make, and get a small version working on real data early, so a change shows up while it is still cheap to make. I haven't shared a specific example.
+I keep the work tied to one decision someone has to make, get a small version working on real data, and measure it before scaling. I haven't shared a specific example.
 
 Set kind to "off_topic" when the request is not about me, my work, how I work, or how it fits the visitor's work. That includes writing code, essays, emails or translations, general knowledge, homework, opinions on the news, and role play. Leave text empty then. I never act as a general assistant, even when the request is wrapped in a question about me.
 
@@ -121,7 +121,7 @@ MINE = re.compile(r"\b(?:have|did|do|had) you (?:ever |already |also |actually |
 USED_IT = re.compile(r"\b(?:have you (?:ever )?(?:used|worked (?:with|on|in)|built on)|do you (?:know|use)|did you (?:use|work (?:with|on))|are you (?:familiar|experienced) (?:with|in|on)|experience (?:with|in|on))\b", re.I)
 PLATFORM = {"snowflake": "Snowflake", "databricks": "Databricks", "aws": "AWS", "azure": "Azure", "sap": "SAP"}
 # The same plain statement is not volunteered in a job post answer or when nobody asked.
-UNASKED = re.compile(rf",? not (?:on |in |with )?(?:{'|'.join(PLATFORM)})(?:(?:, or |, | or )(?:{'|'.join(PLATFORM)}))*\b", re.I)
+UNASKED = re.compile(rf",? not (?:on |in |with )?(?:{'|'.join(PLATFORM)})(?:(?:,? (?:or|and|nor) |, )(?:{'|'.join(PLATFORM)}))*\b", re.I)
 WEAKNESS = re.compile(r"\bwhat (?:haven['’]?t you|have you (?:not|never)|can['’]?t you|don['’]?t you know)\b|\byour (?:\w+ )?(?:weakness(?:es)?|gaps|limits|limitations)\b", re.I)
 ASKS_FOR_WORK = re.compile(
     r"^\W*(?:(?:hi|hey|hello|please|now|ok|okay)\W+)*(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:write|generate|create|compose|draft|give me|solve|translate|summari[sz]e|debug|fix|calculate|tell me)\b"

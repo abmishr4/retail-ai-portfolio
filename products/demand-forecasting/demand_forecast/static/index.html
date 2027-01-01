@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demand Forecast · Abhishek Mishra</title>
-<meta name="description" content="See which categories could run out over eight weeks at a synthetic retailer and compare division sales forecasts."><link rel="icon" href="/static/favicon.svg?v=3" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=4">
+<meta name="description" content="See which categories could run out over eight weeks at a synthetic retailer and compare division sales forecasts."><link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
   section { padding: 56px 0; border-top: 1px solid var(--border); }
   section:first-child { border: 0; padding-top: 52px; }
@@ -86,7 +86,7 @@ main label{display:block;margin-top:20px}
 <p><a href="/#industry">Ask how it fits your industry</a></p>
 <!--contact:close--></section>
 <p class="small faint" style="margin-top:26px">Synthetic data. The retailer is invented.</p><p id="error" role="alert"></p></main>
-<script src="/static/js/ui.js?v=4"></script>
+<script src="/static/js/ui.js?v=5"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/demand-forecast/'+p)
@@ -111,7 +111,7 @@ function chart({actual,forecast},test=[]){
  return UI.plot($('trend'),()=>{
  const accent=UI.cssVar('--accent')
  const traces=[
-   line(actual,'actual','Actual',{line:{color:UI.cssVar('--text-3')}}),
+   line(actual,'actual','Actual',{line:{color:UI.cssVar('--c7')}}),
    line(forecast,'lower','Lower',{line:{width:0},showlegend:false}),
    line(forecast,'upper','Error band',{line:{width:0},fill:'tonexty',fillcolor:accent+'29'})
  ]
@@ -167,7 +167,7 @@ function show(){
  const x=sim.curve.map(r=>r.discount),margin=x.map(d=>gain(d,'margin')),sales=x.map(d=>gain(d,'sales'))
  $('d-chart').setAttribute('aria-label',best?'Margin change by discount for '+name+'. It peaks at '+best+'% off and reaches break-even at '+free+'%.':'Margin change by discount for '+name+'. Every discount earns less than full price.')
  const main=UI.plot($('d-chart'),()=>{
-  const accent=UI.cssVar('--accent'),grey=UI.cssVar('--text-2'),line=(y,color,yaxis,label)=>({x,y,yaxis,name:label,mode:'lines',line:{color,width:3},hovertemplate:'%{y:$,.0f}'})
+  const accent=UI.cssVar('--accent'),grey=UI.cssVar('--c7'),line=(y,color,yaxis,label)=>({x,y,yaxis,name:label,mode:'lines',line:{color,width:3},hovertemplate:'%{y:$,.0f}'})
   const dots=(xs,y,yaxis,color,symbol,size)=>({x:xs,y,yaxis,mode:'markers',marker:{size,color,symbol,line:{width:2,color:UI.cssVar('--bg')}},hoverinfo:'skip'})
   return [{x,y:margin.map(v=>Math.max(0,v)),mode:'lines',line:{width:0},fill:'tozeroy',fillcolor:UI.cssVar('--pos')+'33',hoverinfo:'skip'},
    line(margin,accent,'y','Margin'),line(sales,grey,'y2','Sales'),dots([off],[margin[off]],'y',accent,'circle',13),dots([off],[sales[off]],'y2',grey,'circle',13),
@@ -220,7 +220,7 @@ async function draw(){
    race.map(r=>({...r,model:MODEL[r.model]+(r.published?' (published)':'')})))
  const drivers=Object.entries(imp[d]).sort((a,b)=>a[1]-b[1]).slice(-8)
  $('method').ontoggle=()=>{
-   if($('method').open)return UI.plot($('bars'),()=>[{type:'bar',marker:{color:drivers.map((_,i)=>UI.cssVar(i===drivers.length-1?'--accent':'--text-2'))},orientation:'h',x:drivers.map(r=>r[1]),y:drivers.map(r=>esc(driver(r[0])))}],{xaxis:{tickformat:'.0%'},yaxis:{automargin:true}})
+   if($('method').open)return UI.plot($('bars'),()=>[{type:'bar',marker:{color:drivers.map((_,i)=>UI.cssVar(i===drivers.length-1?'--accent':'--c7'))},orientation:'h',x:drivers.map(r=>r[1]),y:drivers.map(r=>esc(driver(r[0])))}],{xaxis:{tickformat:'.0%'},yaxis:{automargin:true}})
  }
  $('method').ontoggle()
  $('classes').innerHTML=table([['week_end','Week ending',shortDate],['class_name','Category'],['peak','Signal',v=>v?'Peak':''],['forecast','Sales',v=>F.money(v)],['planned','vs plan',(v,r)=>F.change(v?r.forecast/v-1:null)],['ly','vs last year',(v,r)=>F.change(r.forecast/v-1)]],rows.filter(r=>r.division===d))

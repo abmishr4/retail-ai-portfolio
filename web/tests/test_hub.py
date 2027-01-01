@@ -107,7 +107,9 @@ def test_the_work_page_explains_the_demos_beside_them():
     top, demos = html.split('<section id="try">')
     assert "fictional retailer and synthetic data" in demos and 'href="/about-data/"' in demos
     assert "November" not in top and "What my work delivered" in top
-    assert 'active === "work" ? "" :' in client.get("/static/js/ui.js").text
+    assert 'active === "work" || active === "analyst" ? "" :' in client.get("/static/js/ui.js").text
+    analyst = client.get("/analyst/").text   # the other page without the banner says it under its question box
+    assert 'Fictional data · <a href="/about-data/">' in analyst and "public rebuild on fictional data" in analyst
 
 
 def test_every_product_page_explains_itself_on_arrival():

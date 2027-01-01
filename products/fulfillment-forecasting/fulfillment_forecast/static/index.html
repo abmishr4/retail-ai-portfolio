@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fulfillment Forecast · Abhishek Mishra</title>
-<meta name="description" content="Plan store packing hours for a synthetic retailer with daily workload forecasts and store rankings."><link rel="icon" href="/static/favicon.svg?v=3" type="image/svg+xml">
-<link rel="stylesheet" href="/static/css/theme.css?v=4">
+<meta name="description" content="Plan store packing hours for a synthetic retailer with daily workload forecasts and store rankings."><link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
   section { padding: 56px 0; border-top: 1px solid var(--border); }
   section:first-child { border: 0; padding-top: 52px; }
@@ -64,7 +64,7 @@ main label{display:block;margin-top:20px}
 <p><a href="/#industry">Ask how it fits your industry</a></p>
 <!--contact:close--></section>
 <p class="small faint" style="margin-top:26px">Synthetic data. The retailer is invented, and smaller than a real chain, so its hours are too.</p><p id="error" role="alert"></p></main>
-<script src="/static/js/ui.js?v=4"></script>
+<script src="/static/js/ui.js?v=5"></script>
 <script>
 UI.init()
 const $=id=>document.getElementById(id), F=UI.fmt, get=p=>UI.api('/api/fulfillment-forecast/'+p)
@@ -86,7 +86,7 @@ function chart({actual,forecast}){
  return UI.plot($('trend'),()=>{
  const accent=UI.cssVar('--accent')
  const traces=[
-   line(actual,'actual','Actual',{line:{color:UI.cssVar('--text-3')}}),
+   line(actual,'actual','Actual',{line:{color:UI.cssVar('--c7')}}),
    line(forecast,'lower','Lower',{line:{width:0},showlegend:false}),
    line(forecast,'upper','Error band',{line:{width:0},fill:'tonexty',fillcolor:accent+'29'})
  ]

@@ -73,7 +73,7 @@ def _links(css: dict | str, text=lambda c: SAY[c["label"]]) -> str:
 PLACES = {
     "nav": (lambda: _links("icon-btn reach-nav", lambda c: ""), ""),                       # top bar, every page
     "home": (lambda: f'<p class="reach phone">{_links("plain")}</p>', ""),                 # home page, phones only: the top bar has no room there
-    "about": (lambda: f'<div class="reach stack">{_links({"Email": "btn", "LinkedIn": "btn ghost"}, lambda c: c["text"] if c["label"] == "Email" else SAY["LinkedIn"])}</div>', ""),   # work page, beside the photo
+    "about": (lambda: f'<div class="reach">{_links("quiet")}</div>', ""),   # work page, beside the closing buttons
     "about-note": (lambda: "", ON_UPWORK),                                                # work page, About text
     "close": (lambda: f'<p>{ASK}</p><p class="reach">{_links({"Email": "btn", "LinkedIn": "btn ghost"})}</p>', ON_UPWORK),   # end of each project page
 }
@@ -81,7 +81,7 @@ PLACES = {
 
 def render(path: str | Path, remembered: bool = False) -> str:
     html, shown = Path(path).read_text(encoding="utf-8"), bool(contacts())
-    return re.sub(r"<!--contact:([\w-]+)-->", lambda m: PLACES[m[1]][0]() if shown else PLACES[m[1]][1], html).replace("<!--chat-notice-->", escape(questions.notice(llm.available()))).replace("<!--chat-kept-->", questions.kept(llm.available())).replace("<!--chat-state-->", "Live AI" if llm.available() else "Saved").replace("<!--chat-more-->", questions.more()).replace("<!--chat-privacy-->", questions.privacy(llm.available(), remembered))
+    return re.sub(r"<!--contact:([\w-]+)-->", lambda m: PLACES[m[1]][0]() if shown else PLACES[m[1]][1], html).replace("<!--chat-notice-->", escape(questions.notice(llm.available()))).replace("<!--chat-kept-->", questions.kept(llm.available())).replace("<!--chat-days-->", "30-day chats · " if questions.enabled() else "").replace("<!--chat-state-->", "Live AI" if llm.available() else "Saved").replace("<!--chat-more-->", questions.more()).replace("<!--chat-privacy-->", questions.privacy(llm.available(), remembered))
 
 
 def page(path: str | Path, remembered: bool = False) -> HTMLResponse:

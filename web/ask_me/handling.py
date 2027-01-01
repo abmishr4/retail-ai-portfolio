@@ -5,17 +5,27 @@ import re
 
 from retail_core import llm, questions
 
-_MINE = r"(?:(?:my|this|the|these|our) (?:text|messages?|questions?|answers?|chats?|conversations?|input|submission|prompts?|typing|paste|personal (?:data|info\w*|details)|(?:job|role) (?:posts?|descriptions?|ads?|specs?)|role|cv|resume)|my (?:data|info|information|details)(?! (?:warehouse|team|pipelines?|models?|platform|stack|sources?|quality|science))|(?:what(?:ever)?|anything|everything|something|stuff|text|things?|the \w+|a (?:\w+ ){0,2}(?:post|description)) (?:that )?I (?:\w+ )?(?:paste|type|submit|write|enter|share|send|upload|say|ask|put|pasted|typed|submitted|wrote|entered|shared|sent|said|asked)\w*|(?:this|the) (?:chat|conversation|site|website|page|form|box|bot|ai))"
-_KEEP = r"(?:sav(?:e[ds]?|ing)|stor(?:e[ds]?|ing|age)|keep(?:s|ing)?|kept|retain\w*|retention|log(?:s|ged|ging)?|record(?:s|ed|ing)?|shar(?:e[ds]?|ing)|delet\w+|eras\w+|remov\w+|track\w*|collect\w*|sell|sold|private|confidential\w*|anonymous|secure|safe|visible|public|train(?:ed|ing)?|sent|send|process(?:ed|es|ing)?|see|sees|seen|read|access\w*|look at|privacy)"
+_POST = r"(?:job|role) (?:posts?|descriptions?|ads?|specs?)"
+# What the visitor typed. "This site" and "this role" are not theirs, so a question about those is an ordinary one.
+_OWN = (rf"(?:my (?:text|messages?|questions?|answers?|chats?|conversations?|input|submission|prompts?|typing|paste|role|cv|resume|personal (?:data|info\w*|details)|{_POST})|(?:this|the|these|our) (?:text|messages?|chats?|conversations?|input|submission|paste|{_POST})"
+        r"|my (?:data|info|information|details)(?! (?:warehouse|team|pipelines?|models?|platform|stack|sources?|quality|science))"
+        r"|(?:what(?:ever)?|anything|everything|something|stuff|text|things?|the (?:\w+ )?\w+|a (?:\w+ ){0,2}(?:post|description)) (?:that )?I (?:\w+ )?(?:paste|type|submit|write|enter|share|send|upload|say|ask|put)\w*|what I (?:\w+ )?(?:wrote|sent|said))")
+_KEPT = r"(?:sav(?:e[ds]?|ing)|stor(?:e[ds]?|ing|age)|keep(?:s|ing)?|kept|retain\w*|retention|log(?:s|ged|ging)?|record(?:s|ed|ing)?|shar(?:e[ds]?|ing)|delet\w+|eras\w+|track\w*|collect\w*|sell|sold|private|confidential\w*|anonymous|secure|safe|privacy)"
+_KEEP = rf"(?:{_KEPT}|see|sees|seen|read|access\w*|sent|send|process(?:ed|es)?|train(?:ed|ing)?)"
+_AUX = r"\b(?:do|does|is|are|will|would|can|could|who|how long|did|have|has|am|should|if|whether)\b.*?\b"
+_OTHERS = r"\b(?:who(?: else)?|google|gemini|openai|third part(?:y|ies)|anyone(?: else)?|any ?body(?: else)?|others|a human|a person|people|someone)\b"
+_NEAR = r"(?:\W+[\w'\u2019]+){0,4}?\W+"
 # A question about the visitor's own words, or about this chat's privacy. Work questions such as "how do you store sales data?" are not.
-ASKS = re.compile(rf"\bwhat (?:\w+ )?(?:happens?|do you do|will you do|is done|becomes?|goes on|will happen)\b.*\b{_MINE}"
-                  rf"|\bwhere (?:does|do|is|are|will)\b.*\b{_MINE}\b.*\b(?:go|goes|stored|saved|kept|sent|end up)\b"
-                  rf"|\b(?:do|does|is|are|will|would|can|could|who|how long|did|have|has|am|should)\b.*\b{_KEEP}\b.*\b{_MINE}|\b(?:do|does|is|are|will|can|could|who|how long|did|have|has|should)\b.*\b{_MINE}\b.*\b{_KEEP}\b"
-                  r"|\b(?:privacy (?:policy|notice|statement)|your privacy|privacy of (?:this|the|my)|(?:data|chat) retention|gdpr)\b.*\?|\b(?:what|how|tell me|explain)\b.*\b(?:your|the|this chat['\u2019]s) (?:privacy|retention)\b"
-                  r"|\b(?:google|gemini|openai|third part(?:y|ies)|anyone(?: else)?|any ?body|a human|a person|someone)\b.*\b(?:see|sees|read|reads|get|gets|process|processes|receive|receives)\b.*\b(?:this|my|what I)\b"
+ASKS = re.compile(rf"\bwhat (?:\w+ )?(?:happens?|do you do|will you do|is done|becomes?|goes on|will happen)\b.*\b{_OWN}"
+                  rf"|\bwhere (?:does|do|is|are|will)\b.*\b{_OWN}\b.*\b(?:go|goes|stored|saved|kept|sent|end up)\b"
+                  rf"|{_AUX}{_KEPT}{_NEAR}{_OWN}|{_AUX}{_OWN}{_NEAR}(?:{_KEPT}|sent|visible|public|processed|used (?:to|for)|seen|read by|passed)\b"
+                  rf"|{_OTHERS}{_NEAR}(?:see|sees|reads?|access|gets?|view|process(?:es)?|receives?|look at){_NEAR}{_OWN}|\b(?:do|will|can) you (?:\w+ )?(?:read|see|review) (?:my|these|this|the) (?:chats?|messages?|conversations?)\b"
+                  rf"|\b(?:do|does|is|are|will|can|if|whether) (?:this|the) (?:chat|conversation|site|website|page|form|box|bot|ai)\W+(?:\w+ ){{0,2}}?{_KEPT}\b"
+                  r"|\b(?:privacy (?:policy|notice|statement)|your privacy|privacy of (?:this|the|my)|(?:data|chat) retention)\b.*\?|\b(?:what|how|tell me|explain)\b.*\b(?:your|the|this chat['\u2019]s) (?:privacy|retention)\b"
                   r"|\b(?:is|are) (?:this|it|these|that) (?:\w+ ){0,2}(?:private|confidential|anonymous|recorded|logged|saved|stored|being (?:saved|stored|recorded|logged))\b"
                   r"|\bare you (?:\w+ )?(?:saving|storing|logging|recording|keeping|tracking) (?:this|me|us|chats?|it)\b|\b(?:safe|ok|okay|fine|secure) (?:for (?:me|us) )?to (?:paste|type|share|submit|enter|upload|send|put)\b"
                   r"|\b(?:do|will|did) you (?:\w+ )?(?:save|store|log|record|retain|keep) (?:it|this|that|these|them|chats?|conversations?|messages?)(?= *(?:[?.!,]|$|for|after|somewhere|anywhere|when|once|on))", re.I)
+_ASKING = re.compile(r"\?|^\W*(?:(?:and|also|so|but|please|plus|then|first)\W+)*(?:what|where|how|who|is|are|do|does|did|will|can|could|tell|explain|say|let me know)\b|\b(?:know|wonder(?:ing)?|ask|sure|tell me)\b", re.I)   # a line of a job post is not asking
 # "How would you store our sales data?" is about work, and so is a line of a job post.
 WORK = re.compile(r"\bhow (?:would|did|do) you (?:\w+ )?(?:store|process|collect|log|track|secure)\b(?! (?:this chat|my (?:text|message|question|chat)))|\b(?:customers?|sales|inventory|patients?|employees?|clients?|suppliers?|orders?)['\u2019]? (?:data|information|records)\b", re.I)
 # Short questions that lean on the turn before, asked after a privacy answer or a pasted role.
@@ -39,7 +49,7 @@ def link() -> dict:
 
 
 def _asks(part: str) -> bool:
-    return len(part) < 400 and bool(ASKS.search(part)) and not WORK.search(part)
+    return len(part) < 400 and bool(_ASKING.search(part) and ASKS.search(part)) and not WORK.search(part)
 
 
 def split(question: str, history: list[dict], job) -> tuple[bool, str]:

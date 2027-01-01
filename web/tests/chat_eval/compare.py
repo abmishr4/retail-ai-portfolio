@@ -8,7 +8,9 @@
 
 A live run needs both --live and --cap (dollars for that run), and stops at the cap. --questions takes another file in
 the format of tuning.json, so a held-back set can stay outside the repo. Questions are written for testing, never taken
-from visitors. A question whose turns differ can add "kinds", one per turn. Follow-ups see the version's own earlier answers, two turns back, as on the page.
+from visitors. A question whose turns differ can add "kinds", one per turn. Follow-ups see the version's own earlier
+answers, two turns back, as on the page. With --context before.json they see that run's answers, so both versions are
+asked the same follow-up after the same conversation. Drafts that a check refused are kept under "held".
 """
 from __future__ import annotations
 
@@ -25,6 +27,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -50,19 +54,43 @@ def worker(job: dict) -> dict:
     class Budget(llm._Budget):
         def _roll(self) -> None:
             """The cap is for the whole run, so midnight must not reset what was spent."""
+            self.calls = getattr(self, "calls", 0)
+
+        def settle(self, *args, **more) -> None:
+            super().settle(*args, **more)
+            with self.lock:
+                self.calls += 1   # every call that was sent, retries and corrections included
     llm.BUDGET = Budget(10**6, 10**6, job["cap"], 10**6)
-    rows = []
-    for q in job["questions"]:
-        for n in range(job["repeats"]):
-            history: list[dict] = []
-            for turn, text in enumerate(q["turns"], 1):
-                last = list(agent.run(text, history[-2:]))[-1]
-                if str(last.get("reason")) == "daily_spend" and job["live"]:
-                    return {"rows": rows, "spent": llm.BUDGET.spent, "stopped": f"cap reached at {q['id']}"}
-                rows.append({"id": q["id"], "repeat": n, "turn": turn, "question": text, "text": last["text"], "facts": [f["text"] for f in last["facts"]],
-                             **{k: last.get(k) for k in ("engine", "reason", "corrected", "cost_usd", "ms")}})
-                history.append({"question": text[:1500], "answer": last["text"][:1500]})
-    return {"rows": rows, "spent": llm.BUDGET.spent, "stopped": None}
+    llm.BUDGET.calls = 0
+    held = threading.local()   # the drafts a check refused, which a visitor never sees: the only place a true answer wrongly refused shows up
+    for name in ("problem", "unbacked"):
+        if check := getattr(agent, name, None):
+            def watched(text, *rest, check=check):
+                if why := check(text, *rest):
+                    held.drafts.append({"text": text, "why": why, "cited": [f["id"] for f in rest[0]]})
+                return why
+            setattr(agent, name, watched)
+    before = job.get("context") or {}
+
+    def talk(at: tuple[int, dict]) -> tuple[list[dict], bool]:
+        n, q = at
+        rows, history = [], []
+        for turn, text in enumerate(q["turns"], 1):
+            held.drafts = []
+            last = list(agent.run(text, history[-2:]))[-1]
+            if str(last.get("reason")) == "daily_spend" and job["live"]:
+                return rows, True
+            rows.append({"id": q["id"], "repeat": n, "turn": turn, "question": text, "text": last["text"], "facts": [f["text"] for f in last["facts"]], "held": held.drafts,
+                         **{k: last.get(k) for k in ("engine", "reason", "corrected", "cost_usd", "ms")}})
+            history.append({"question": text[:1500], "answer": before.get(f"{q['id']}.{turn}.{n}", last["text"])[:1500]})
+        return rows, False
+
+    todo = [(n, q) for n in range(job["repeats"]) for q in job["questions"]]   # every question once before any is repeated, so a cap costs repeats first
+    with ThreadPoolExecutor(8) as pool:
+        done = list(pool.map(talk, todo))
+    agent.CALLS.shutdown(wait=True)   # a slow call that was asked twice may still be running, and it is paid for
+    stopped = [f"{q['id']} repeat {n}" for (n, q), (_, cut) in zip(todo, done, strict=True) if cut]
+    return {"rows": [x for rows, _ in done for x in rows], "spent": llm.BUDGET.spent, "calls": llm.BUDGET.calls, "stopped": f"cap reached, {len(stopped)} conversations cut" if stopped else None}
 
 
 def version(ref: str | None, **job) -> dict:
@@ -145,13 +173,16 @@ def score(a: dict, b: dict, marks: str | None) -> None:
             given = {key["lines"][r["line"]]: r for r in csv.DictReader(f)}
     for group in ("answerable", "gap"):
         print(f"\n{group}")
+        if wrong := [line for line, r in ((k, given[k]) for k in given) if any(r[m].strip().lower() not in ("", "y", "n") for m in MARKS)]:
+            sys.exit(f"Marks are y, n or empty. Check {', '.join(wrong[:5])}.")
         for name, d in (("a", a), ("b", b)):
             rows = [r for r in d["rows"] if kind[r["id"], r["turn"]] == group]
             if not rows:
                 continue
             n = len(rows)
             say = [f"{n} answers", f"{sum(r['engine'] == 'gemini' for r in rows)} live", f"median {statistics.median(len(r['text'].split()) for r in rows):.0f} words",
-                   f"{sum(sentences(r['text']) <= 3 for r in rows)} within three sentences", f"{sum(bool(GAP.search(r['text'])) for r in rows)} say a detail is not shared", f"{sum(bool(r['corrected']) for r in rows)} corrected"]
+                   f"{sum(sentences(r['text']) <= 3 for r in rows)} within three sentences", f"{sum(bool(GAP.search(r['text'])) for r in rows)} say a detail is not shared", f"{sum(bool(r['corrected']) for r in rows)} corrected",
+                   f"{sum(bool(r.get('held')) for r in rows)} with a draft held"]
             for m in MARKS if given else ():
                 got = [given[k][m].strip().lower() for r in rows if (k := f"{r['id']}.{r['turn']}.{r['repeat']}.{name}") in given]
                 say.append(f"{m} {got.count('y')} of {len([g for g in got if g])} marked")
@@ -173,6 +204,7 @@ def main() -> None:
             s.add_argument("--out", required=True)
             s.add_argument("--live", action="store_true")
             s.add_argument("--cap", type=float)
+            s.add_argument("--context")
     for name in ("sheet", "score"):
         s = sub.add_parser(name)
         s.add_argument("a")
@@ -183,6 +215,8 @@ def main() -> None:
         one, two = matched(load(a.a), load(a.b))
         return sheet(one, two, a.out) if a.do == "sheet" else score(one, two, a.marks)
     questions = json.loads(Path(a.questions).read_text(encoding="utf-8"))
+    if bad := [q["id"] for q in questions if len(q.get("kinds") or q["turns"]) != len(q["turns"])]:
+        sys.exit(f"One kind is needed for each turn: {', '.join(bad)}")
     turns = sum(len(q["turns"]) for q in questions)
     if a.do == "estimate":
         for ref in dict.fromkeys([a.ref, None]):
@@ -192,9 +226,10 @@ def main() -> None:
         return
     if a.live and not (a.cap and math.isfinite(a.cap) and a.cap > 0):
         sys.exit("A live run needs --cap, in dollars above zero.")
-    got = version(a.ref, size=False, live=a.live, cap=a.cap or 0.0, repeats=a.repeats, questions=questions)
+    got = version(a.ref, size=False, live=a.live, cap=a.cap or 0.0, repeats=a.repeats, questions=questions,
+                  context={f"{r['id']}.{r['turn']}.{r['repeat']}": r["text"] for r in load(a.context)["rows"]} if a.context else None)
     Path(a.out).write_text(json.dumps({"version": a.ref or "working files", "live": a.live, "questions": questions, **got}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{len(got['rows'])} answers, ${got['spent']:.4f} spent" + (f", STOPPED: {got['stopped']}" if got["stopped"] else ""))
+    print(f"{len(got['rows'])} answers, {got['calls']} calls, ${got['spent']:.4f} spent" + (f", STOPPED: {got['stopped']}" if got["stopped"] else ""))
 
 
 if __name__ == "__main__":

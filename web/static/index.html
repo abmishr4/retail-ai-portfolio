@@ -24,22 +24,31 @@
   .disclosure { display: none; } #suite-nav { min-width: 0; border-bottom: 1px solid var(--line); position: relative; z-index: 5; } .suite-nav { position: static; border: 0; background: none; backdrop-filter: none; } .suite-nav .wrap { max-width: none; height: 63px; }
   #again { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: .88rem; padding: 6px 12px; margin-left: 6px; cursor: pointer; white-space: nowrap; } #again:hover { background: var(--surface-2); } #again .ic { width: 14px; height: 14px; }
 
-  /* ---- the morph: scrolling the stage moves --out, --hint and --in between 0 and 1 ---- */
-  #stage { --out: 0; --hint: 0; --in: 0; min-width: 0; overflow-y: auto; scrollbar-width: none; outline: none; } #stage::-webkit-scrollbar { display: none; }
+  /* ---- the morph: scrolling the stage moves --out and --in between 0 and 1 ---- */
+  #stage { --out: 0; --in: 0; min-width: 0; overflow-y: auto; scrollbar-width: none; outline: none; } #stage::-webkit-scrollbar { display: none; }
   .track { height: calc(100% + 240px); } .pin { position: sticky; top: 0; overflow: hidden; }
   .view { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
-  .home { justify-content: safe center; overflow-y: auto; scrollbar-width: none; text-align: center; padding: 20px 24px 92px; opacity: calc(1 - var(--out)); transform: translateY(calc(var(--out) * -36px)) scale(calc(1 - var(--out) * .04)); filter: blur(calc(var(--out) * 6px)); }
+  .home { justify-content: safe center; overflow-y: auto; scrollbar-width: none; text-align: center; padding: 20px 24px 24px; opacity: calc(1 - var(--out)); transform: translateY(calc(var(--out) * -36px)) scale(calc(1 - var(--out) * .04)); filter: blur(calc(var(--out) * 6px)); }
   .chat { opacity: var(--in); transform: translateY(calc((1 - var(--in)) * 48px)) scale(calc(.97 + var(--in) * .03)); filter: blur(calc((1 - var(--in)) * 8px)); }
   .rest .view { filter: none; will-change: auto; } .view { will-change: transform, opacity; } .view[inert] { pointer-events: none; }
 
-  .me { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin-bottom: 24px; flex: none; }
-  h1 { font-size: clamp(1.7rem, 3.1vw, 2.6rem); font-weight: 600; line-height: 1.16; letter-spacing: -.04em; margin: 0 0 20px; max-width: 32ch; text-wrap: balance; } h1 span { color: var(--accent); }
-  .sub { font-size: 1.1rem; color: var(--text-2); margin: 0; max-width: 50ch; text-wrap: balance; } .sub b { color: var(--text); font-weight: 600; }
-  .proof { display: flex; margin: 30px 0 0; } .proof div { flex: 1; max-width: 236px; display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 28px; } .proof div + div { border-left: 1px solid var(--line); }
-  .proof dd { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .proof dt { font-size: .84rem; color: var(--text-2); text-wrap: balance; }
-  .explore { margin-top: 28px; flex: none; } .reach { justify-content: center; }
-  .hint { position: absolute; left: 50%; bottom: 22px; border: 0; background: none; font: inherit; font-size: .88rem; color: var(--text-2); cursor: pointer; display: grid; justify-items: center; gap: 7px; padding: 6px 16px; white-space: nowrap; opacity: calc(1 - var(--hint)); transform: translate(-50%, calc(var(--hint) * 10px)); }
-  .hint:hover { color: var(--text); } .hint .ic { color: var(--accent); animation: nudge 2.4s ease-in-out infinite; } @keyframes nudge { 50% { transform: translateY(5px); } }
+  .who { display: flex; align-items: center; gap: 16px; text-align: left; max-width: 680px; width: 100%; flex: none; } .me { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; }
+  h1 { font-size: 1.22rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; margin: 0; } .who p { margin: 2px 0 0; color: var(--text-2); text-wrap: pretty; }
+  .agent { width: 100%; max-width: 680px; margin: 38px 0 0; padding: 0; text-align: left; flex: none; }
+  .agent h2 { display: flex; align-items: center; gap: 14px; font-size: clamp(1.9rem, 4vw, 2.9rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.1; margin: 0; }
+  .can { font-size: 1.08rem; color: var(--text-2); margin: 12px 0 18px; text-wrap: pretty; }
+  .agent form { background: var(--surface); border: 1.5px solid var(--accent); border-radius: 16px; padding: 10px 10px 10px 18px; } .agent form:focus-within { box-shadow: 0 0 0 4px var(--accent-soft); } .agent textarea { font-size: 1.08rem; height: 64px; } form textarea:focus-visible { outline: none; box-shadow: none; } .agent .send { width: 42px; height: 42px; border-radius: 12px; margin: 0; } .agent .send:disabled { background: var(--accent-soft); }
+  .agent .fine { text-align: left; margin-top: 10px; }
+  .starts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .starts button { border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: .93rem; min-height: 40px; padding: 7px 15px; cursor: pointer; text-align: left; } .starts button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .explore { display: inline-flex; align-items: center; gap: 7px; margin-top: 26px; min-height: 40px; font-weight: 500; flex: none; } .explore .ic { width: 16px; height: 16px; } .reach { justify-content: center; }
+  .proof { display: flex; width: 100%; max-width: 760px; margin: 14px 0 0; padding-top: 18px; border-top: 1px solid var(--line); flex: none; } .proof div { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 14px; }
+  .proof dd { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .proof dt { font-size: .78rem; line-height: 1.35; color: var(--text-2); text-wrap: balance; }
+
+  /* ---- the mark of the personal agent: still, and alive only while an answer is on its way ---- */
+  .orb { position: relative; display: inline-block; flex: none; width: 1em; height: 1em; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #d3e7f8 0, #6fa9d8 34%, #2f6795 68%, #1b4568 100%); }
+  .orb::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+  .busy .orb { animation: orb 1.5s ease-in-out infinite; } .busy .orb::after { animation: ring 1.5s ease-out infinite; }
+  @keyframes orb { 50% { transform: scale(.84); filter: brightness(1.25); } } @keyframes ring { from { transform: scale(.8); opacity: .7; } to { transform: scale(1.5); opacity: 0; } }
 
   /* ---- chat ---- */
   .col { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 24px; }
@@ -52,9 +61,10 @@
   #back { display: block; margin: 18px auto 0; border: 0; background: none; font: inherit; font-size: .9rem; color: var(--text-2); cursor: pointer; } #back:hover { color: var(--text); }
 
   .turn { padding: 30px 0 6px; } .turn .q { margin: 0 0 22px auto; width: fit-content; max-width: 82%; background: var(--accent-soft); border-radius: 14px; padding: 9px 15px; overflow-wrap: anywhere; }
+  .by { display: flex; align-items: center; gap: 9px; margin: 0 0 9px; font-size: .9rem; font-weight: 600; } .by .orb { font-size: 18px; }
   .turn .a { font-size: 1.06rem; line-height: 1.65; overflow-wrap: anywhere; } .turn .a p { margin: 0 0 .75em; } .turn .a ul { margin: 0 0 .75em; padding-left: 1.1em; } .turn .a li { margin-bottom: .4em; } .turn .a b { font-weight: 600; }
   .w { opacity: 0; animation: word .25s ease forwards; } @keyframes word { to { opacity: 1; } }
-  .wait { color: var(--text-3); } .wait::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 9px; border-radius: 50%; background: var(--accent); animation: beat 1s ease-in-out infinite; } @keyframes beat { 50% { opacity: .2; } }
+  .wait { color: var(--text-3); }
   .meta { font-size: .84rem; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 4px 18px; } .meta summary { cursor: pointer; } .meta details[open] { flex-basis: 100%; } .meta details ul { margin: 8px 0 0; padding-left: 1.1em; color: var(--text-2); } .meta details li { margin-bottom: 5px; }
   .next { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; } .turn:not(:last-child) .next { display: none; }
   .next button { border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text-2); font: inherit; font-size: .88rem; padding: 7px 14px; cursor: pointer; text-align: left; } .next button:hover { color: var(--text); border-color: var(--accent); }
@@ -65,14 +75,15 @@
   .send { flex: none; width: 36px; height: 36px; margin-bottom: 1px; border: 0; border-radius: 9px; background: var(--accent); color: var(--on-accent); cursor: pointer; display: grid; place-items: center; transition: background .15s; } .send:disabled { background: none; color: var(--accent); cursor: default; } .send .ic { width: 17px; height: 17px; }
   .fine { font-size: .77rem; color: var(--text-3); margin: 9px 0 0; text-align: center; text-wrap: balance; }
 
-  @media (max-height: 700px) { .explore { margin-top: 18px; } .me { width: 58px; height: 58px; margin-bottom: 16px; } h1 { margin-bottom: 14px; } .proof { margin-top: 22px; } .hint { bottom: 12px; } }
+  @media (max-height: 760px) { .agent { margin-top: 20px; } .agent .starts { margin-top: 12px; } .explore { margin-top: 12px; } .proof { margin-top: 8px; padding-top: 12px; } }
   @media (max-width: 720px) {
     .shell { grid-template: 58px minmax(0, 1fr) / minmax(0, 1fr); } .rail { display: none; } .suite-nav .wrap { height: 57px; } #again span { display: none; } #again { padding: 8px; }
-    .sub { font-size: 1rem; } .proof div { padding: 0 14px; } .proof dd { font-size: 1.12rem; } .proof dt { font-size: .78rem; line-height: 1.35; }
+    .home { padding: 16px 16px 20px; } .who { gap: 12px; } .me { width: 54px; height: 54px; } h1 { font-size: 1.08rem; } .who p { font-size: .93rem; line-height: 1.4; }
+    .agent { margin-top: 24px; } .agent h2 { gap: 11px; } .can { font-size: 1rem; margin: 9px 0 14px; } .starts { margin-top: 14px; } .explore { margin-top: 14px; } .proof { flex-wrap: wrap; row-gap: 12px; padding-top: 14px; margin-top: 8px; } .proof div { flex: 1 1 50%; padding: 0 8px; }
     .col { padding: 0 16px; } #cards { gap: 10px; } #cards button { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; font-size: .93rem; } .dock { padding-bottom: 10px; } .fine { font-size: .72rem; }
   }
-  @media (max-width: 720px) and (max-height: 700px) { .home { padding: 12px 16px 74px; } .me { width: 46px; height: 46px; margin-bottom: 10px; } .explore { margin-top: 12px; padding: 7px 14px; } .reach { margin: 6px 0 0; } h1 { font-size: 1.45rem; margin-bottom: 10px; } .sub { font-size: .93rem; } .proof { margin-top: 16px; } }
-  @media (prefers-reduced-motion: reduce) { .view, .dock, #cards button { transform: none; filter: none; } .hint { transform: translate(-50%, 0); } .hint .ic { animation: none; } .w { opacity: 1; animation: none; } }
+  @media (max-width: 720px) and (max-height: 700px) { .agent { margin-top: 16px; } .can { margin: 6px 0 10px; } }
+  @media (prefers-reduced-motion: reduce) { .view, .dock, #cards button { transform: none; filter: none; } .busy .orb, .busy .orb::after { animation: none; } .busy .orb { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--accent); } .w { opacity: 1; animation: none; } }
 </style>
 </head>
 <body>
@@ -82,6 +93,7 @@
   <symbol id="i-work" viewBox="0 0 24 24"><path d="M3.500 18.500v-13h6l2 2.500h9v10.500z"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.700 9.700a2.400 2.400 0 1 1 3.400 2.300c-.8.400-1.100.9-1.100 1.700M12 16.500v.01"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6.500 13.500 12 19l5.500-5.500"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13.500 6.500 19 12l-5.500 5.500"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-built" viewBox="0 0 24 24"><path d="M3.500 17 9.500 11l4 4 7-8M15.500 7h5v5"/></symbol>
@@ -92,36 +104,44 @@
 <div class="shell" id="shell" style="--nav:0">
   <nav class="rail" aria-label="Page"><i></i><i></i>
     <button id="to-home" title="Home" aria-label="Home" aria-current="true"><svg class="ic"><use href="#i-home"/></svg></button>
-    <button id="to-chat" title="Ask Abhishek" aria-label="Ask Abhishek"><svg class="ic"><use href="#i-chat"/></svg></button>
+    <button id="to-chat" title="Ask Abhishek's AI" aria-label="Ask Abhishek's AI"><svg class="ic"><use href="#i-chat"/></svg></button>
     <a href="/work/" title="My work" aria-label="My work"><svg class="ic"><use href="#i-work"/></svg></a>
     <button id="to-how" class="last" title="How this chat works" aria-label="How this chat works"><svg class="ic"><use href="#i-help"/></svg></button>
   </nav>
   <div id="suite-nav"><!--contact:nav--></div>
   <main id="stage" tabindex="-1"><div class="track"><div class="pin" id="pin">
     <div class="view home" id="home">
-      <img class="me" src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="72" height="72">
-      <h1>I'm Abhishek. <span>I lead and build AI and ML solutions that help businesses automate analysis, predict demand and make better decisions.</span></h1>
-      <p class="sub"><b>$8.8M</b> in measured and modeled business value from my work.<br>I have worked in retail, hospitality and telecom.</p>
-      <dl class="proof">
-        <div><dt>typical answer time, down from 2 to 3 days</dt><dd>&lt;12 sec</dd></div>
-        <div><dt>units per order against a vendor, A/B tested</dt><dd>+5%</dd></div>
+      <header class="who"><img class="me" src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="64" height="64">
+        <div><h1>I'm Abhishek Mishra.</h1><p>I lead and build AI and ML solutions that help businesses make better decisions.</p></div></header>
+      <section class="agent" aria-labelledby="agent">
+        <h2 id="agent"><span class="orb" aria-hidden="true"></span>Ask Abhishek's AI</h2>
+        <p class="can">It answers questions about my projects, how I work, and how I fit your project or role.</p>
+        <form id="form0"><textarea id="box0" rows="2" aria-label="Your question or job description for Abhishek's AI" aria-describedby="note0" placeholder="Ask a question or paste a job description"></textarea>
+          <button class="send" id="send0" aria-label="Ask" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button></form>
+        <p class="fine" id="long0" role="status" hidden></p>
+        <p class="fine" id="note0"><span class="state" data-live="Live AI answers">Live AI answers</span> from facts I approved. It can make mistakes. <!--chat-notice--></p>
+        <div class="starts" id="starts"><button type="button" data-id="value">What went into the $8.8M?</button><button type="button" data-id="first">What would you build first for my team?</button><button type="button" data-id="job">Assess a role</button></div>
+      </section>
+      <a class="explore" href="/work/">Explore my work<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></a>
+      <dl class="proof" aria-label="Results from my projects">
+        <div><dt>measured and modeled business value from my work</dt><dd>$8.8M</dd></div>
         <div><dt>median weekly forecast accuracy</dt><dd>93%</dd></div>
+        <div><dt>units per order against a vendor, A/B tested</dt><dd>+5%</dd></div>
+        <div><dt>typical Retail Analyst answer, down from 2 to 3 days</dt><dd>&lt;12 sec</dd></div>
       </dl>
-      <a class="btn explore" href="/work/">Explore my work</a>
       <!--contact:home-->
-      <button class="hint" id="hint"><svg class="ic"><use href="#i-down"/></svg>Ask Abhishek, my live AI</button>
       <noscript><p>The chat needs JavaScript. <a href="/work/">See my work</a> instead.</p></noscript>
     </div>
-    <div class="view chat" id="chat" role="region" aria-label="Ask Abhishek" inert>
+    <div class="view chat" id="chat" role="region" aria-label="Ask Abhishek's AI" inert>
       <div class="room" id="room">
         <div class="col" id="hello"><h2 id="title">Let's talk about your project.</h2><div id="cards"></div><button id="back" hidden>Back</button></div>
         <div class="col" id="thread" aria-live="polite"></div>
       </div>
       <div class="col dock">
-        <form id="form"><textarea id="box" rows="1" aria-label="Your question or job description" placeholder="Ask a question or paste a job post"></textarea>
+        <form id="form"><textarea id="box" rows="1" aria-label="Your question or job description" placeholder="Ask a question or paste a job description"></textarea>
           <button class="send" id="send" aria-label="Ask" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button></form>
         <p class="fine" id="long" role="status" hidden></p>
-        <p class="fine" id="note"><span id="state">Live AI</span> representing my professional experience. It can make mistakes. <!--chat-notice--></p>
+        <p class="fine" id="note"><span class="state" data-live="Live AI">Live AI</span> representing my professional experience. It can make mistakes. <!--chat-notice--></p>
       </div>
     </div>
   </div></div></main>
@@ -155,7 +175,7 @@ let shown = -1, frame = 0, last = 0, way = 0, timer = 0, touching = false;
 const goal = () => clamp(stage.scrollTop / TRAVEL);
 function paint(p) {
   shown = p;
-  stage.style.setProperty("--out", clamp(p / .6)); stage.style.setProperty("--hint", clamp(p / .25)); stage.style.setProperty("--in", ease(clamp((p - .35) / .65)));
+  stage.style.setProperty("--out", clamp(p / .6)); stage.style.setProperty("--in", ease(clamp((p - .35) / .65)));
   $("shell").style.setProperty("--nav", clamp((p - .4) / .2)); stage.classList.toggle("rest", p === 0 || p === 1);
   const chat = p >= .5; $("home").inert = chat; $("chat").inert = !chat;
   $("to-home").toggleAttribute("aria-current", !chat); $("to-chat").toggleAttribute("aria-current", chat);
@@ -178,7 +198,7 @@ document.addEventListener("keydown", (e) => {
 });
 const fine = matchMedia("(hover: hover)");   // on a phone, focusing would throw the keyboard over the cards
 function fit() { $("pin").style.height = stage.clientHeight + "px"; } new ResizeObserver(fit).observe(stage); fit();
-$("to-home").addEventListener("click", () => go(false)); $("to-chat").addEventListener("click", () => go(true, true)); $("hint").addEventListener("click", () => go(true, fine.matches));
+$("to-home").addEventListener("click", () => go(false)); $("to-chat").addEventListener("click", () => go(true, true));
 $("to-how").addEventListener("click", () => { go(true); ask("How does this chat work?", "how"); });
 paint(goal());
 
@@ -190,7 +210,7 @@ function cards(list, title, back) {
 const opening = () => cards(items.map((q) => [q.text, `data-id="${esc(q.id)}"`, q.id]), "Let's talk about your project.");
 const fields = () => cards([...FIELDS.map(([n], i) => [n, `data-field="${i}"`]), ["Another industry", 'data-field="other"']], "Which industry are you in?", true);
 UI.api("/api/me/start").then((d) => {
-  items = d.items; $("state").textContent = d.live ? "Live AI" : "Saved answers";
+  items = d.items; for (const el of document.querySelectorAll(".state")) el.textContent = d.live ? el.dataset.live : "Saved answers";
   if (location.hash === "#industry") { fields(); go(true); } else { opening(); if (location.hash === "#ask") go(true); }
 }).catch(() => { $("title").textContent = "Can't connect. Please reload."; });
 function prefill(text, hint) { box.value = text; box.placeholder = hint; size(); box.focus({ preventScroll: true }); }
@@ -204,11 +224,26 @@ $("cards").addEventListener("click", (e) => {
 function pick(b) { if (b.dataset.id === "industry" && !turns.length) return fields(); if (b.dataset.id === "job") return prefill("", "Paste the job post here"); ask(b.textContent, b.dataset.id); }
 
 /* ---- input ---- */
-function size() { box.style.height = "40px"; const tall = box.value ? box.scrollHeight : 40; box.style.height = Math.min(tall, 170) + "px"; box.style.overflowY = tall > 170 ? "auto" : "hidden"; const over = box.value.trim().length > 6000; $("long").hidden = !over; $("note").hidden = over; if (over) $("long").textContent = `That is ${box.value.trim().length.toLocaleString()} characters. Please trim it to 6,000 so I can read all of it.`; $("send").disabled = busy || over || !box.value.trim(); }
-box.addEventListener("input", size);
-box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
-$("form").addEventListener("submit", (e) => { e.preventDefault(); const q = box.value.trim(); if (q && q.length <= 6000 && !busy) { box.value = ""; size(); ask(q); } });
-$("again").addEventListener("click", () => { if (busy) return; turns = []; asked = []; conversation = UI.id(); order = 0; $("thread").innerHTML = ""; $("hello").hidden = false; $("again").hidden = true; opening(); prefill("", "Ask a question or paste a job post"); go(true); });
+const FORMS = [["", 40], ["0", 64]].map(([n, rest]) => ({ box: $("box" + n), send: $("send" + n), long: $("long" + n), note: $("note" + n), form: $("form" + n), rest }));   // the chat, and the first screen
+function size() {
+  for (const f of FORMS) {
+    f.box.style.height = f.rest + "px"; const tall = f.box.value ? Math.max(f.rest, f.box.scrollHeight) : f.rest, count = f.box.value.trim().length, over = count > 6000;
+    f.box.style.height = Math.min(tall, 170) + "px"; f.box.style.overflowY = tall > 170 ? "auto" : "hidden";
+    f.long.hidden = !over; f.note.hidden = over; if (over) f.long.textContent = `That is ${count.toLocaleString()} characters. Please trim it to 6,000 so I can read all of it.`;
+    f.send.disabled = busy || over || !count;
+  }
+}
+for (const f of FORMS) {
+  f.box.addEventListener("input", size);
+  f.box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.form.requestSubmit(); } });
+  f.form.addEventListener("submit", (e) => { e.preventDefault(); const q = f.box.value.trim(); if (!q || q.length > 6000 || busy) return; f.box.value = ""; size(); if (f.rest > 40) go(true, fine.matches); ask(q); });
+}
+$("starts").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || busy) return;
+  if (b.dataset.id === "job") { $("box0").placeholder = "Paste the job description here"; return $("box0").focus({ preventScroll: true }); }
+  go(true, fine.matches); ask(b.textContent, b.dataset.id);
+});
+$("again").addEventListener("click", () => { if (busy) return; turns = []; asked = []; conversation = UI.id(); order = 0; $("thread").innerHTML = ""; $("hello").hidden = false; $("again").hidden = true; opening(); prefill("", "Ask a question or paste a job description"); go(true); });
 
 /* ---- answers ---- */
 function words(text) {   // escaped first, then **bold** and "- " bullets; each word fades in
@@ -233,7 +268,7 @@ async function ask(question, id) {
   busy = true; order += 1; if (id) asked.push(id); size();
   $("hello").hidden = true; $("again").hidden = false; box.placeholder = "Ask a follow-up";
   const el = document.createElement("article"); el.className = "turn";
-  el.innerHTML = `<p class="q">${esc(question.length > 220 ? question.slice(0, 220) + "…" : question)}</p><div class="a"><p class="wait">Thinking</p></div>`;
+  el.innerHTML = `<p class="q">${esc(question.length > 220 ? question.slice(0, 220) + "…" : question)}</p><p class="by"><span class="orb" aria-hidden="true"></span>Abhishek's AI</p><div class="a"><p class="wait">Thinking</p></div>`; el.classList.add("busy");
   $("thread").append(el); show(el);
   let ev = null;
   try {
@@ -251,7 +286,7 @@ async function ask(question, id) {
     el.insertAdjacentHTML("beforeend", `<div class="meta">${meta(ev)}</div><div class="next">${ev.next.map((n) => `<button type="button" data-id="${esc(n.id)}">${esc(n.text)}</button>`).join("")}</div>`);
     turns.push({ question: question.slice(0, 1500), answer: ev.reach ? "" : ev.text.slice(0, 1500) });
   } catch (e) { el.querySelector(".a").innerHTML = `<p>${esc(/^That/.test(e.message) ? e.message : "The connection dropped. Please ask again.")} You can also <a href="/work/">see my work</a>.</p>`; }
-  busy = false; size(); show(el);
+  busy = false; el.classList.remove("busy"); size(); show(el);
 }
 $("thread").addEventListener("click", (e) => { const b = e.target.closest(".next button"); if (b) pick(b); });
 </script>

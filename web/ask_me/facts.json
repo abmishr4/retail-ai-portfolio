@@ -35,6 +35,11 @@
    "text": "I have an M.S. in Business Analytics from the University of Michigan (Dean's List) and a B.Tech in Electronics and Communications Engineering."
   },
   {
+   "id": "A9",
+   "kind": "real",
+   "text": "My solutions have delivered millions in value, cost savings and process improvements."
+  },
+  {
    "id": "A7",
    "kind": "real",
    "text": "I have led and mentored data scientists and data engineers: code reviews, model and architecture reviews, sprint planning, and checks before executive demos."
@@ -244,7 +249,7 @@
    "id": "P5",
    "kind": "real",
    "project": "next-purchase",
-   "text": "Customer-level recommendations in production: they ran weekly, filled ranked website and marketing slots, and followed business and safety policies. A release had to pass a backtest first."
+   "text": "Customer-level (next-purchase) recommendations in production: they ran weekly, filled ranked website and marketing slots, and followed business and safety policies. A release had to pass a backtest first."
   },
   {
    "id": "P6",

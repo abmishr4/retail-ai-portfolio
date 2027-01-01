@@ -19,7 +19,7 @@ import site_mode
 from retail_core import llm
 from retail_core.privacy import masked
 
-from .checks import LINKS, UNPROVEN, problem, unbacked
+from .checks import LINKS, UNPROVEN, also_cited, problem, unbacked
 
 log = logging.getLogger("ask_me")
 HERE = Path(__file__).parent
@@ -43,7 +43,9 @@ Use only the facts below. They are everything you know about me.
 - Three kinds of statement, never mixed. What I did: past tense, only from facts marked real. What a demo shows: call it a demo. What I would do for the visitor: "I would", with the facts as the reason for the advice, never as something I already did for a client like them.
 - Asked about my role, what I owned, or whether I was hands-on: I led data science and data engineering teams, and I did the work. Say both plainly, then tie them to one practice or result in the facts that fits the project being discussed. Speak as a leader who also practised the craft. Do not say that I did something alone, owned all of it, or wrote every line, and do not split a project into my part and the team's part.
 - Give a reason for a past choice only when a fact gives that reason. When none does, say that I have not shared why, then how I would choose. The same goes for what caused a result: state the result, and a cause only when its fact does.
-- When the visitor asks for a detail no fact holds (how long, how many people, who did it, what went wrong, why a tool was picked), say so once, in a few words, such as "I haven't shared how long it took." Then add the closest fact if it helps. Never guess, and never fill the gap with something that sounds likely.
+- When the visitor asks for a detail no fact holds (how long, how many people, who did it, what went wrong, why a tool was picked), say so once, in a few words, such as "I haven't shared how long it took." Then add the closest fact if it helps. This covers what caused the drop in the AI analyst's error rate, and any story about a person, a conflict or a situation that no fact describes: say that I haven't shared an example, then what I would do. Never guess, and never fill the gap with something that sounds likely.
+- Keep two systems apart. The recommendation engine replaced the vendor and had the A/B test. The customer-level next-purchase recommendations ran weekly and had a backtest before each release. Comparisons with a bestseller list come from demos: say so.
+- Say "$8.8M" only when asked about results, value or who I am. Never link it to one role or habit.
 - Copy numbers exactly and say what they measure. Never calculate, estimate or combine them. Do not repeat numbers from the visitor.
 - List in "facts" the id of every fact you used. Never write ids in the text.
 - Facts marked demo come from invented data: call them demo figures. Facts marked real are production results. Never mix the two.
@@ -74,6 +76,9 @@ For you, I would swap in your demand drivers and lead times.
 
 Example of a good answer to "Why did you choose that?" after we spoke about recommendations:
 I chose association rules plus SVD over two-tower neural networks because the top-four picks were similar, and refreshes were cheaper and faster.
+
+Example of a good answer to "What got the error rate down?":
+I cut it from 21% to 4.2%, tested on 1,850 labeled questions. I haven't shared what caused the drop.
 
 Example of a good answer to "How long did the forecast take to build?":
 I haven't shared how long it took. It was refreshed daily and replaced manual and legacy workflows.
@@ -140,7 +145,7 @@ def is_job(question: str) -> bool:
     asks = question.rstrip().endswith("?") and len(question) < 300   # a plain question that names a job title is not a post
     if re.match(r"\W*job (?:post|description|ad)\s*[:\u2013\u2014-]", question, re.I) and len(question) > 25:
         return True
-    return len(question) > 60 and bool(IS_JOB.search(question) or (not asks and ADVERT.search(question)))
+    return len(question) > 60 and bool(IS_JOB.search(question) or (not asks and not JUST_ASKING.search(question) and ADVERT.search(question)))
 
 
 def fixed(question: str) -> dict | None:
@@ -198,7 +203,7 @@ def closest(question: str, among: set[str] | None = None) -> dict | None:
     said = question.strip().lower()
     if t := exact(question):
         return t
-    words = _singular(re.findall(r"[a-z0-9][a-z0-9./-]*[a-z0-9]|[a-z]", said))
+    words = _singular(re.findall(r"[a-z0-9][a-z0-9./-]*[a-z0-9]|[a-z]", said) + re.findall(r"[a-z]+(?=-)|(?<=-)[a-z]+", said))
     if is_job(question):
         return TOPICS["job"]
     hits = {name: words & _singular(t["keys"].split()) for name, t in TOPICS.items() if name not in ASKED_OUTRIGHT and (among is None or name in among)}
@@ -207,17 +212,20 @@ def closest(question: str, among: set[str] | None = None) -> dict | None:
 
 
 # A saved answer shares a word with these questions but does not answer them.
-DETAIL = re.compile(r"\bhow much\b.*\bcost\b|\bever (?:fail|break|go wrong)|\bthe same as\b|\bhardest\b.*\b(?:analyst|recommend\w*|search|persona|simulator|hotels?|telecom|churn|staffing)\b|\bhow (?:long|big|much time|many (?:people|engineers|scientists|months|weeks|hours))\b|\bwho (?!are you\b)|\bwhen did\b|\b(?:tell me about|describe) a time\b|\bwhat (?:went wrong|happened|was the (?:toughest|hardest|worst) part)\b|\b(?:toughest|hardest|worst) part\b|\bhow (?:do|did|would) you (?:handle|deal|cope|react|monitor)\b", re.I)
+DETAIL = re.compile(r"\bhow much\b.*\bcost\b|\bever (?:fail|break|go wrong)|\bthe same as\b|\bhardest\b.*\b(?:analyst|recommend\w*|search|persona|simulator|hotels?|telecom|churn|staffing)\b|\bhow (?:long|big|much time|many (?!people\b|leaders\b|users\b)\w+|small)\b|\bhow many people\b.*\b(?:team|report|manage|hire)\w*|\bcost\b|\bmonitor\w*\b|\bwhy (?:was|did|were)\b.*\b(?:error|accuracy) rate\b|\bwho (?!are you\b)|\bwhen did\b|\b(?:tell me about|describe) a time\b|\bwhat (?:went wrong|happened|was the (?:toughest|hardest|worst) part)\b|\b(?:toughest|hardest|worst) part\b|\bhow (?:do|did|would) you (?:handle|deal|cope|react|monitor)\b", re.I)
 WHY_ASKED = re.compile(r"^\W*(?:(?:and|but|so|ok|okay)\W+)*why\b|\bwhy (?:did|do|not|was|were|that|this)\b|\bwhat made you\b|\bhow did you (?:decide|choose|pick|select|settle)\b", re.I)
 WHAT_CAUSED = re.compile(r"\bwhat (?:exactly |actually )?(?:got|brought|caused|drove|made|helped)\b", re.I)
-MY_PART = re.compile(r"\b(?:what|which parts?)\b.{0,40}\byou (?:personally |actually |really )?(?:own|owned|write|wrote|do yourself)\b|\byour (?:own )?(?:role|part|contribution)\b|\bhands[- ]on\b|\b(?:did|do) you (?:build|write|do) (?:it|this|that|them) (?:yourself|alone)\b", re.I)
+MY_PART = re.compile(r"\b(?:what|which parts?)\b.{0,40}\byou (?:personally |actually |really )?(?:own|owned|write|wrote|do yourself)\b|\byour (?:own )?(?:role|part|contribution)\b|\bhands[- ]on\b|\b(?:did|do) you (?:build|write|do|make)\b.{0,40}\b(?:yourself|alone|on your own)\b", re.I)
 SAME_SUBJECT = re.compile(r"\b(?:accura\w+|test(?:ed)?|measured?|results?|work out)\b", re.I)   # "how accurate was it?"
 GIVES_WHY = {"vendor", "hardest", "turned", "staffing", "search", "numbers"}   # saved answers that state a reason
 TESTED = {"vendor", "staffing", "accuracy", "analyst", "numbers", "outside"}   # saved answers that say how good something was
 WHAT_I_NEED = re.compile(r"\bwhat (?:would|do|will|might) you need\b", re.I)
 EVERY_LLM = re.compile(r"\balways\b.*\b(?:llms?|gen ?ai)\b", re.I)
-JUST_ASKING = re.compile(r"\b(?:i|we)(?: would|['\u2019]d)? (?:want|need|like) to (?:know|ask|understand|hear|see)\b", re.I)   # says nothing about their business
-LEANS = re.compile(r"\b(?:that|this|it|those|these|them|the same)\b", re.I)   # says what it is about only through the last turn
+JUST_ASKING = re.compile(r"\bI have (?:a|one|another) (?:\w+ )?question\b|\bI(?:['\u2019]m| am) (?:a|an|the) (?:\w+ )?(?:recruiter|hiring manager|interviewer)\b|\b(?:i|we)(?: would|['\u2019]d)? (?:want|need|like) to (?:know|ask|understand|hear|see)\b", re.I)   # says nothing about their business
+# Details about my work that I have not published. Saying so is the honest answer, with or without the model.
+UNSHARED = re.compile(r"\bhow long\b.*\b(?:take|took|build|spen[dt])\b|\bhow (?:big|small|large)\b.*\bteam\b|\bhow many (?:people|engineers|scientists|analysts)\b.*\b(?:team|report|manage|hire)\w*|\bwho (?:labell?ed|built|wrote|worked|tested)\b|\b(?:tell me about|describe) a time\b"
+                      r"|\b(?:toughest|worst) part\b|\bwhat went wrong\b|\bhow much\b.*\bcost to\b|\bwhat did\b.*\bcost\b|\bwhat (?:exactly |actually )?(?:got|brought|caused|drove)\b.*\b(?:error|accuracy)\b|\b(?:why|what made you|how did you (?:decide|choose|pick|select|settle))\b.*\b(?:bigquery|gemini|fastapi|google cloud|gcp|airflow|looker|tableau|copilot)\b", re.I)
+LEANS = re.compile(r"^\W*and\b|\b(?:that|this|it|those|these|them|the (?:same|model|method|approach|system|results?))\b", re.I)   # says what it is about only through the last turn
 SMALL = re.compile(r"\b(?:small(?:er)?|tiny|startup|start-up|overkill|just me|(?:\d|1\d|two|three|four|five|ten)[- ](?:person|people))\b", re.I)
 
 
@@ -232,6 +240,11 @@ def _before(history: list[dict]) -> dict | None:
 
 def prepared(question: str, history: list[dict]) -> dict | None:
     """The saved answer that fits, or None. A wrong answer is worse than saying that live answers are off."""
+    t = _prepared(question, history)
+    return None if t and not exact(question) and not is_job(question) and re.search(r"\baccura", question, re.I) and t["id"] not in TESTED else t
+
+
+def _prepared(question: str, history: list[dict]) -> dict | None:
     if exact(question) or is_job(question):
         return closest(question)
     if DETAIL.search(question) or WHAT_CAUSED.search(question):
@@ -322,6 +335,8 @@ def saved(question: str, asked: set[str], reason: str, ms: int = 0, history: lis
             return _approved(t, _next([], asked | {t["id"]}, t), engine="saved", note=note, ms=ms, reason=reason)
         return _answer(*saved_help(question), _next(["industry", "built", "change"], asked), engine="saved", note=note, ms=ms, reason=reason)
     t = prepared(question, history or [])
+    if t is None and UNSHARED.search(question) and not ABOUT_THEM.search(JUST_ASKING.sub(" ", question)):   # not the same as being unable to answer live
+        return _answer("I haven't shared that detail. These are ready, about my work and how it fits yours:", [], _next(["built", "role", "demos"], asked), engine="rules", ms=ms, reason=reason)
     if t is None:
         return _answer("I can't answer that one live right now. These are ready, about my work and how it fits yours:", [], _next(["built", "industry", "demos"], asked), engine="saved", note=note, ms=ms, reason=reason)
     follow, extra = _next([], asked | {t["id"]}, t), {"engine": "saved", "note": note, "ms": ms, "reason": reason}
@@ -411,6 +426,7 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
         if job or not (USED_IT.search(question) or ASKS_PAST.search(question)):
             text = UNASKED.sub("", text)
         ids = [i for i in dict.fromkeys(reply.get("facts") or []) if i in FACTS]
+        ids = [f["id"] for f in also_cited(text, [FACTS[i] for i in ids], list(FACTS.values()))]
         wrong = wrong or problem(text, [FACTS[i] for i in ids], list(FACTS.values()))
         wrong = wrong or unbacked(text, [FACTS[i] for i in ids])
         if not wrong and tries == 1 and len(text.split()) > 90 and not (job or near or ABOUT_THEM.search(question)):

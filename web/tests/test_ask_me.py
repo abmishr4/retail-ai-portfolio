@@ -1,4 +1,5 @@
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from ask_me import agent
-from ask_me.checks import problem, unbacked
+from ask_me.checks import also_cited, problem, unbacked
 from retail_core import llm
 
 client = TestClient(app, client=("10.9.9.9", 1))   # its own address, so these calls do not use up another test's limit
@@ -505,6 +506,20 @@ def checked(text, *ids):
     ("For your dental clinic's waiting times, my first step would be forecasting visits.", ["I4", "R12"]),
     ("If I started with your messy spreadsheets and manual approvals, I would automate the slowest step first.", ["R18", "I8"]),
     ("I lead AI and data science solutions end to end, from the business problem to a working product.", ["A1"]),
+    ("In telecom, I moved 100+ SQL and Excel workflows into Python pipelines to save 200 hours a month.", ["R18"]),
+    ("I built an AI customer persona in Microsoft Copilot so that the marketing team could test messaging and compare offers before a campaign.", ["R19"]),
+    ("I dropped the stacked forecast because a simpler model performed better.", ["W2"]),
+    ("I kept AI away from the math because code does the sums.", ["W3"]),
+    ("The demo runs entirely on synthetic data.", ["T10", "M8"]),
+    ("My forecasts were refreshed daily and used across merchandising, finance, buying, promotion and revenue planning.", ["R9", "R10"]),
+    ("Customer-level recommendations ran every week, and a release had to pass a backtest first.", ["P5"]),
+    ("I haven't shared how long the finance planning work took.", []),
+    ("For your team's weekly planning, I would start with a demand forecast.", ["I2"]),
+    ("I haven't shared who labeled the 1,850 questions.", ["R6"]),
+    ("I never let the model write the numbers itself. The model chooses what to look up, code computes the figures, and checks trace every number.", ["T1", "W3"]),
+    ("That approach would carry over to clinic staffing. I forecasted shipments across 300+ stores and five fulfillment types, with under 10% overall error, and what changes for a clinic are the unit of work and the shift rules.", ["R12", "I4"]),
+    ("The customer-level next-purchase recommendations ran weekly, and a release had to pass a backtest first.", ["P5"]),
+    ("I do not always reach for an LLM.", ["W5"]),
 ])
 def test_supported_claims_and_honest_gaps_pass(text, ids):
     assert checked(text, *ids) is None
@@ -555,9 +570,41 @@ def test_supported_claims_and_honest_gaps_pass(text, ids):
     ("I hold quarterly reviews with VP and C-level stakeholders.", ["A7", "A8"]),
     ("The error rate fell from 21% to 4.2% once we added metric definitions.", ["R6", "T1"]),
     ("We went with BigQuery since it was already in place.", ["T6"]),
+    ("Gemini gave us the best accuracy in testing, so we kept it.", ["T8"]),
+    ("I hold a retrospective after each release.", ["A7"]),
+    ("I designed the architecture and my engineers implemented it.", ["L1", "A7"]),
+    ("I chose BigQuery so we could run queries faster.", ["T6"]),
+    ("I'd built the whole forecasting pipeline myself.", ["L2", "R9"]),
+    ("So business leaders could get answers quickly, I personally owned the AI analyst end to end.", ["R5", "T1", "L1"]),
+    ("I cut the AI analyst's error rate from 21% to 4.2% with governed metric definitions and code checks.", ["R6", "T1"]),
+    ("I cut the AI analyst's error rate from 21% to 4.2% because I added governed metric definitions.", ["R6", "T1"]),
+    ("I cut the error rate by adding retrieval, going from 21% to 4.2%.", ["R6", "T9"]),
+    ("Our data was already on Google Cloud, so I chose BigQuery.", ["T6", "T7"]),
+    ("I picked BigQuery to keep everything on Google Cloud.", ["T6", "T7"]),
+    ("My team built the BigQuery pipelines and FastAPI. I focused on the Gemini prompts and governed metric definitions.", ["L1", "T1"]),
+    ("I led data science and data engineering teams and was responsible for the demand forecasts.", ["L1", "R9"]),
+    ("My demand forecasts were refreshed daily, and I held monthly reviews with stakeholders.", ["R9", "A8"]),
+    ("I retrained the demand forecasts every two weeks.", ["R9"]),
+    ("I ran annual architecture reviews with the team.", ["A7"]),
+    ("I haven't shared why I chose Gemini for its low cost.", []),
+    ("I haven't shared how I got $8.8M from telecom.", []),
+    ("I used BigQuery because my production work runs on Google Cloud, where it serves as the scalable data warehouse powering pipelines, reporting, and AI analyst workflows.", ["T1", "T6", "T13"]),
+    ("The model was picked to handle multi-turn conversation and governed metric definitions.", ["T1"]),
+    ("I cut its error rate from 21% to 4.2% on 1,850 labeled questions. I achieved this through retrieval, labeled benchmarks and guards.", ["R6", "T9"]),
+    ("I led data science teams, and I did the work. That meant writing the Python and SQL pipelines myself.", ["L1", "L2", "T6"]),
+    ("I built recommendations that beat a vendor's by 5% in units per order. In production, they ran weekly.", ["R7", "P5"]),
 ])
 def test_invented_claims_are_held_back(text, ids):
     assert checked(text, *ids)
+
+
+@pytest.mark.parametrize("text, cited, added", [
+    ("I haven't shared how many people were on my team. I led data science and data engineering teams, and I did the work.", [], {"L1", "L2"}),
+    ("I work directly with VP and C-level stakeholders to pick the problem, build the business case and frame the return.", ["N5"], {"A8"}),
+    ("I chose Gemini because it was the cheapest.", ["T8"], set()),
+    ("I won an award for my forecasts.", [], set())])
+def test_a_true_statement_gets_the_source_the_model_forgot(text, cited, added):
+    assert {f["id"] for f in also_cited(text, pick(*cited), ALL)} == added | set(cited)
 
 
 def test_no_fact_or_saved_answer_is_taken_for_an_invented_claim():
@@ -570,11 +617,8 @@ def test_no_fact_or_saved_answer_is_taken_for_an_invented_claim():
     ("Gemini won our internal bake-off.", ["T8"]),
     ("The team pushed back at first, and we settled it with a test.", ["A7"]),
     ("I designed the AI analyst.", ["T1"]),
-    ("Gemini gave us the best accuracy in testing, so we kept it.", ["T8"]),
     ("I hired and trained the whole data team.", ["A7", "L1"]),
-    ("I hold a retrospective after each release.", ["A7"]),
     ("Our biggest problem was poor data quality in the stores.", ["R9"]),
-    ("I designed the architecture and my engineers implemented it.", ["L1", "A7"]),
 ])
 def test_known_limits_of_the_claim_check(text, ids):
     assert checked(text, *ids)
@@ -628,6 +672,36 @@ def test_without_the_model_an_answer_fits_or_is_not_given(question, topic):
 def test_without_the_model_a_follow_up_keeps_its_subject(before, question, topic):
     text = ask(question, history=[{"question": before, "answer": "An earlier answer."}])[-1]["text"]
     assert text == agent.TOPICS[topic]["answer"] if topic else READY in text
+
+
+@pytest.mark.parametrize("question", ["How small was your team?", "How big was your team?", "How long did the AI analyst take to build?", "Why BigQuery?", "What made you choose Gemini?", "How did you decide on BigQuery?", "Who labeled the 1,850 questions?",
+                                      "What exactly got the error rate down from 21% to 4.2%?", "I'm a recruiter. How big was your team?", "I have a question about how long the AI analyst took to build."])
+def test_an_unpublished_detail_is_not_blamed_on_the_connection(question):
+    text = ask(question)[-1]["text"]
+    assert text.startswith("I haven't shared that detail") and "live" not in text
+
+
+@pytest.mark.parametrize("question", ["Where do you start on a new project?", "How many people used the AI analyst?", "How do you compare a new model?"])
+def test_a_published_detail_is_never_called_unshared(question):
+    assert "haven't shared" not in ask(question)[-1]["text"]
+
+
+@pytest.mark.parametrize("before, question, topic", [("How did you forecast staffing?", "And the results?", "staffing"), ("How did you replace the outside vendor?", "How accurate was the model?", "vendor"), ("", "Did you build the AI analyst alone?", "role"),
+                                                     ("", "How accurate was your next-purchase model?", None), ("", "Did you monitor drift in your demand forecasts?", None), ("", "How many stores did the demand forecast cover?", None)])
+def test_without_the_model_the_subject_is_read_from_the_question_or_the_last_one(before, question, topic):
+    text = ask(question, history=[{"question": before, "answer": "An earlier answer."}] if before else [])[-1]["text"]
+    assert text == agent.TOPICS[topic]["answer"] if topic else READY in text
+
+
+def test_the_first_screen_offers_the_personal_agent():
+    page = client.get("/").text
+    home = page[page.index('id="home"'):page.index('id="chat"')]
+    assert "Ask Abhishek's AI" in home and "I'm Abhishek Mishra." in home and 'id="box0"' in home and 'href="/work/"' in home
+    assert home.index('id="box0"') < home.index('id="note0"') < home.index('id="starts"')   # the privacy notice is beside the field, before anything can be sent
+    starters = dict(re.findall(r'data-id="(\w+)">([^<]+)<', home))
+    assert list(starters) == ["value", "first", "job"] and starters["job"] == "Assess a role"
+    assert all(starters[i] == agent.TOPICS[i]["text"] for i in ("value", "first"))   # so each one gets its approved answer
+    assert "typical Retail Analyst answer" in home   # the 12 seconds belong to the other agent
 
 
 def test_without_the_model_a_third_turn_still_knows_the_subject():

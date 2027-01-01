@@ -19,6 +19,7 @@ import site_mode
 from retail_core import llm
 from retail_core.privacy import masked
 
+from . import handling
 from .checks import LINKS, UNPROVEN, problem
 
 log = logging.getLogger("ask_me")
@@ -255,6 +256,20 @@ def saved(question: str, asked: set[str], reason: str, ms: int = 0) -> dict:
 
 
 def run(question: str, history: list[dict] | None = None, asked: set[str] | None = None, ip: str = "local") -> Iterator[dict]:
+    """Questions about the visitor's own text get the site's notice. Everything else gets the usual answer, and a mixed message gets both."""
+    about_text, rest = handling.split(question, history or [], is_job)
+    if about_text and not rest:
+        yield _answer(handling.reply(), [], _next(["built", "industry", "how"], asked or set()), engine="rules", ms=0) | {"links": [handling.link()]}
+        return
+    for event in _run(rest, history, asked, ip):
+        if event["type"] == "answer":
+            text, guessed = handling.honest(event["text"]) if event["engine"] == "gemini" else (event["text"], False)
+            if about_text or guessed:
+                event = event | {"text": f"{text}\n\n**Your text:** {handling.reply()}".strip(), "links": [*event["links"][:2], handling.link()]}
+        yield event
+
+
+def _run(question: str, history: list[dict] | None = None, asked: set[str] | None = None, ip: str = "local") -> Iterator[dict]:
     t0, asked = time.monotonic(), asked or set()
 
     def ms() -> int:

@@ -32,24 +32,10 @@
 
   /* ---- the invitation and the composer ---- */
   .agent { padding: 0; display: flex; flex-direction: column; min-height: 0; } h1 { font-size: var(--display); line-height: 1.15; font-weight: 600; letter-spacing: -.04em; margin: 0 0 24px; }
-  form { display: flex; align-items: flex-end; gap: 12px; min-height: 112px; padding: 20px; border-radius: 12px; background: var(--surface); border: 1px solid var(--edge); position: relative; isolation: isolate; box-shadow: 56px 36px 90px -36px rgb(var(--glow) / var(--glow-out)), var(--lift); transition: border-color .25s var(--ease), box-shadow .6s var(--ease); view-transition-name: composer; }
-  form::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 130% at 88% 100%, rgb(var(--glow) / var(--glow-in)), transparent 72%); }
-  form:focus-within { border-color: color-mix(in srgb, var(--blue) 62%, var(--edge)); box-shadow: 56px 36px 90px -30px rgb(var(--glow) / calc(var(--glow-out) * 1.5)), 0 0 0 3px rgb(var(--glow) / .1), var(--lift); }
+  form { display: flex; align-items: flex-end; gap: 12px; min-height: 112px; padding: 20px; border-radius: 12px; background: var(--surface); border: 1px solid var(--edge); view-transition-name: composer; }
   textarea { flex: 1; align-self: flex-start; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; resize: none; scrollbar-width: thin; scrollbar-color: var(--text-2) transparent; padding: 0; height: 70px; overflow-y: hidden; } textarea:focus-visible { outline: none; } textarea::placeholder { color: var(--text-2); opacity: 1; }
   .send { flex: none; width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%; background: var(--blue-btn) border-box; color: #fff; box-shadow: 0 4px 12px -3px rgb(var(--glow) / .5), inset 0 1px 0 rgb(255 255 255 / .16); cursor: pointer; display: grid; place-items: center; } .send:hover { filter: brightness(1.1); }
   .send:disabled { cursor: default; filter: none; } textarea:not(:placeholder-shown) ~ .send:disabled, .busy form .send:disabled { background: var(--surface-2); color: var(--text-2); box-shadow: none; }   /* full strength while empty, dimmed while an answer is on its way */
-
-  /* ---- while an answer is on its way: the glow gathers, and a thin light travels the border ---- */
-  .run { display: none; } .busy form { border-color: var(--blue); box-shadow: 0 8px 70px -10px rgb(var(--glow) / calc(var(--glow-out) * 1.7)), var(--lift); }   /* held still for anyone who asked for less motion */
-  @supports (offset-path: rect(0 100% 100% 0 round 12px)) { @media (prefers-reduced-motion: no-preference) {
-    .busy form { border-color: var(--edge); animation: gather 3.2s ease-in-out infinite; }
-    .run { display: block; position: absolute; inset: -1px; border-radius: 12px; padding: 1.5px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .55s ease; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); } .busy .run { opacity: 1; }
-    .run i { position: absolute; top: 0; left: 0; width: 240px; height: 56px; background: radial-gradient(closest-side, var(--blue-pale), var(--blue) 38%, transparent); offset-path: rect(0 100% 100% 0 round 12px); offset-rotate: auto; animation: travel 4.6s linear infinite paused; }
-    .run i + i { animation-delay: -2.3s; opacity: .45; } .busy .run i { animation-play-state: running; }
-  } }
-  @keyframes travel { to { offset-distance: 100%; } }
-  @keyframes gather { 0%, 100% { box-shadow: 0 8px 60px -14px rgb(var(--glow) / calc(var(--glow-out) * 1.4)), var(--lift); } 50% { box-shadow: 0 8px 76px -8px rgb(var(--glow) / calc(var(--glow-out) * 2)), var(--lift); } }
-
   .fine, .under { font-size: var(--meta); line-height: 1.4; color: var(--text-2); } .fine { margin: 12px 0 0; } .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 4px; } .under summary, .under button { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; list-style: none; } .under summary::-webkit-details-marker { display: none; }
   .under summary u, .under button, #resume, .turn .a a, .meta a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .under summary:hover u, .under button:hover, .turn .a a:hover, .meta a:hover { color: var(--blue); } .under button, #resume { border: 0; background: none; font: inherit; padding: 0; } .under details[open] { flex-basis: 100%; } .under details p { margin: 0 0 8px; }
   #resume { align-self: flex-start; color: var(--text); min-height: 44px; margin: -16px 0 8px; cursor: pointer; }
@@ -105,7 +91,7 @@
       <h1 id="title">Ask my AI about my work.</h1>
       <button type="button" id="resume" hidden>Return to our conversation</button>
       <div id="thread" aria-live="polite"></div>
-      <form id="form"><textarea id="box" rows="1" aria-label="Your question, or a role to assess" aria-describedby="note" placeholder="Ask a question or paste a role…"></textarea>
+      <form id="form" class="ask-box"><textarea id="box" rows="1" aria-label="Your question, or a role to assess" aria-describedby="note" placeholder="Ask a question or paste a role…"></textarea>
         <button class="send" id="send" aria-label="Send question" disabled><svg class="ic" style="stroke-width:2"><use href="#i-up"/></svg></button><span class="run" aria-hidden="true"><i></i><i></i></span></form>
       <p class="fine" id="long" role="status" hidden></p>
       <div class="under" id="note"><details><summary><span><!--chat-kept--><u>Privacy</u></span></summary>

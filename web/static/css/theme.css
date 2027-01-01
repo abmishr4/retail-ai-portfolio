@@ -28,7 +28,6 @@
   --warn-soft: #fff3df;
   --shadow: none;
   --lift: 0 12px 32px -8px rgba(21, 25, 54, .12), 0 2px 6px rgba(21, 25, 54, .04);   /* the one raised surface on a page: the chat composer, the work previews */
-  --ring: 0 0 0 3px rgba(21, 25, 54, .1);   /* around a question box while it is in use */
   /* the one accent colour: only on what can be pressed, or is working right now */
   --blue: #163ba6; --blue-pale: #7f9bf0; --blue-btn: linear-gradient(#2148bd, #163ba6 60%, #12338f);
   --glow: 22 59 166; --glow-out: .2; --glow-in: .075;   /* the light around and inside a question box: color, then strengths */
@@ -45,7 +44,7 @@
     --text: #ffffff; --text-2: #9ea6c4; --text-3: #9ea6c4;
     --accent: #ffffff; --accent-soft: #1e2347; --on-accent: #151936;
     --pos: #4ade80; --pos-soft: #10291f; --neg: #f87171; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
-    --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08); --ring: 0 0 0 3px rgba(255, 255, 255, .12);
+    --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
     --blue: #7f98ee; --blue-pale: #a9bbfa; --blue-btn: linear-gradient(#2a50c4, #2046b4); --glow: 58 98 230; --glow-out: .11; --glow-in: .05;
     --c1: #ffffff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #7a83ab;
   }
@@ -55,7 +54,7 @@
   --text: #ffffff; --text-2: #9ea6c4; --text-3: #9ea6c4;
   --accent: #ffffff; --accent-soft: #1e2347; --on-accent: #151936;
   --pos: #4ade80; --pos-soft: #10291f; --neg: #f87171; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
-  --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08); --ring: 0 0 0 3px rgba(255, 255, 255, .12);
+  --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
   --blue: #7f98ee; --blue-pale: #a9bbfa; --blue-btn: linear-gradient(#2a50c4, #2046b4); --glow: 58 98 230; --glow-out: .11; --glow-in: .05;
   --c1: #ffffff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #7a83ab;
 }
@@ -153,10 +152,26 @@ section { padding: 34px 0; }
         padding: 7px 13px; font-size: .86rem; cursor: pointer; transition: all .15s; font-family: inherit; }
 .pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
+/* ---------- the question box: a soft light at rest, and while an answer is on its way a thin light travels the border ----------
+   <form class="ask-box">…<span class="run" aria-hidden="true"><i></i><i></i></span></form>; put .busy on the body while it works */
+.ask-box { position: relative; isolation: isolate; box-shadow: 56px 36px 90px -36px rgb(var(--glow) / var(--glow-out)), var(--lift); transition: border-color .25s, box-shadow .6s; }
+.ask-box::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 130% at 88% 100%, rgb(var(--glow) / var(--glow-in)), transparent 72%); }
+.ask-box:focus-within { border-color: color-mix(in srgb, var(--blue) 62%, var(--edge)); box-shadow: 56px 36px 90px -30px rgb(var(--glow) / calc(var(--glow-out) * 1.5)), 0 0 0 3px rgb(var(--glow) / .1), var(--lift); }
+.run { display: none; }
+.busy .ask-box { border-color: var(--blue); box-shadow: 0 8px 70px -10px rgb(var(--glow) / calc(var(--glow-out) * 1.7)), var(--lift); }   /* held still for anyone who asked for less motion */
+@supports (offset-path: rect(0 100% 100% 0 round 12px)) { @media (prefers-reduced-motion: no-preference) {
+  .busy .ask-box { border-color: var(--edge); animation: gather 3.2s ease-in-out infinite; }
+  .run { display: block; position: absolute; inset: -1px; border-radius: 12px; padding: 1.5px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .55s ease; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .run i { position: absolute; top: 0; left: 0; width: 240px; height: 56px; background: radial-gradient(closest-side, var(--blue-pale), var(--blue) 38%, transparent); offset-path: rect(0 100% 100% 0 round 12px); offset-rotate: auto; animation: travel 4.6s linear infinite paused; }
+  .run i + i { animation-delay: -2.3s; opacity: .45; } .busy .run { opacity: 1; } .busy .run i { animation-play-state: running; }
+} }
+@keyframes travel { to { offset-distance: 100%; } }
+@keyframes gather { 0%, 100% { box-shadow: 0 8px 60px -14px rgb(var(--glow) / calc(var(--glow-out) * 1.4)), var(--lift); } 50% { box-shadow: 0 8px 76px -8px rgb(var(--glow) / calc(var(--glow-out) * 2)), var(--lift); } }
+
 /* ---------- buttons / inputs ---------- */
-.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; background: var(--accent); color: var(--on-accent);
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; background: var(--blue-btn) border-box; color: #fff;
        border-radius: 10px; padding: 9px 16px; font-weight: 600; font-size: .9rem; cursor: pointer; font-family: inherit; }
-.btn:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); text-decoration: none; }
+.btn:hover { text-decoration: none; } .btn:not(.ghost, :disabled):hover { filter: brightness(1.1); }
 .btn.ghost { background: var(--surface); color: var(--text); border-color: var(--edge); } .btn.ghost:hover { background: var(--surface-2); }
 .btn:disabled { opacity: .5; cursor: default; }
 .input, select.input { width: 100%; border: 1px solid var(--edge); background: var(--surface); color: var(--text);

@@ -753,7 +753,7 @@ READY = "These are ready"
     ("How long did the AI analyst take to build?", None), ("How do you handle changing requirements?", "changes"), ("Tell me about a time requirements changed.", None), ("Describe a time when priorities shifted.", None), ("What happened when the scope changed on the demand forecast?", None), ("What went wrong with the neural network forecast?", None), ("How long did the neural network forecast take to build?", None), ("Did you need deep learning for your forecasts?", "deep"), ("Why BigQuery?", None), ("Why Gemini and not another model?", None),
     ("What was the toughest part of the demand forecast?", None), ("Who labeled the 1,850 questions?", None), ("Tell me about a time a stakeholder disagreed with you.", None),
     ("What exactly got the error rate down from 21% to 4.2%?", None), ("Why did you choose that approach?", None), ("What did you own?", "role"), ("Were you hands-on or just managing?", "role"),
-    ("Which parts of the AI analyst did you personally write?", "role"), ("Why association rules instead of deep learning?", "vendor"), ("Why did you forecast shipments per order and not revenue?", "staffing"),
+    ("Which parts of the AI analyst did you personally write?", None), ("Why association rules instead of deep learning?", "vendor"), ("Why did you forecast shipments per order and not revenue?", "staffing"),
     ("How did you forecast staffing?", "staffing"), ("What was your AI analyst built on?", "analyst"), ("We're a 10-person company. Is this overkill for us?", "smaller"),
     ("Would you do the same for a smaller client?", "smaller"), ("What would you need from us to start?", "need"),
     ("I want to know how long the AI analyst took to build.", None), ("What would you need from our team to start?", "need"), ("Show me the small appliances analysis.", None), ("How much did the AI analyst cost to run?", None),
@@ -761,7 +761,7 @@ READY = "These are ready"
     ("Is the 78% on the demo the same as your 4.2% error rate?", None), ("How long were you in a hands-on role?", None)])
 def test_without_the_model_an_answer_fits_or_is_not_given(question, topic):
     text = ask(question)[-1]["text"]
-    assert text == agent.TOPICS[topic]["answer"] if topic else READY in text
+    assert text == agent.TOPICS[topic]["answer"] if topic else READY in text or text.startswith("I haven't shared ") and agent.gap(question)
 
 
 @pytest.mark.parametrize("before, question, topic", [("How did you replace the outside vendor?", "Why that method?", "vendor"), ("How did you forecast staffing?", "How accurate was it?", "staffing"),
@@ -776,7 +776,7 @@ def test_without_the_model_a_follow_up_keeps_its_subject(before, question, topic
                                       "What exactly got the error rate down from 21% to 4.2%?", "I'm a recruiter. How big was your team?", "I have a question about how long the AI analyst took to build."])
 def test_an_unpublished_detail_is_not_blamed_on_the_connection(question):
     text = ask(question)[-1]["text"]
-    assert text.startswith("I haven't shared that detail") and "live" not in text
+    assert text.startswith("I haven't shared ") and "live" not in text
 
 
 @pytest.mark.parametrize("question", ["Where do you start on a new project?", "How many people used the AI analyst?", "How do you compare a new model?", "How long did the AI analyst take to answer?", "How long did answers take on the AI analyst?", "Who tested the AI analyst?", "How much did the search demo cost to run?"])
@@ -843,6 +843,32 @@ def test_a_typed_question_is_not_offered_again(monkeypatch):
     assert "value" not in [n["id"] for n in first["next"]]
     second = ask("How accurate were those forecasts?", history=[{"question": "What went into the $8.8M?", "answer": "An earlier answer."}])[-1]
     assert not {"value", "accuracy"} & {n["id"] for n in second["next"]}
+
+
+@pytest.mark.parametrize("question, says, fact", [
+    ("Did you hire and train the whole team?", "who hired or trained", "A7"), ("Who trained your analysts?", "who hired or trained", "A7"), ("Were you responsible for hiring?", "who hired or trained", "A7"),
+    ("How many people did you hire?", "who hired or trained", "A7"), ("Which bits of the demand forecast did you code yourself?", "who wrote which part", "L2"), ("Did you write all the code yourself?", "who wrote which part", "L2"),
+    ("How big was your team?", "how big the team was", "L1"), ("Who labeled the 1,850 questions?", "who labeled", "R6"), ("Tell me about a conflict on your team.", "a specific example", "A8"),
+    ("Why Gemini and not another model?", "why I chose Gemini", "T8"), ("How long did the AI analyst take to build?", "how long it took", "R5"), ("What was the toughest part of the demand forecast?", "the toughest part", "R9")])
+def test_a_gap_is_named_and_followed_by_the_nearest_fact(monkeypatch, question, says, fact):
+    last = ask(question)[-1]
+    assert last["text"].startswith("I haven't shared ") and says in last["text"] and last["engine"] == "rules" and [f["text"] for f in last["facts"]][0] in {agent.FACTS[fact]["text"], agent.FACTS["L1"]["text"]}
+    sent = model(monkeypatch, {**GOOD, "facts": agent.gap(question)[2], "text": last["text"]})
+    assert ask(question)[-1]["engine"] == "gemini" and "not published" in sent[0] and len(sent) == 1   # the same words pass every live check
+
+
+@pytest.mark.parametrize("question", ["What parts of the business did you build forecasts for?", "Did you train the churn models?", "How did you train the forecasting models?", "Did you train the model on all store orders?", "Did you mentor anyone?", "Were you hands-on?",
+                                      "Did you build the recommendation engine?", "Who used the AI analyst?", "How many people used the AI analyst?", "Can you train my team to use it?", "We want to hire a data scientist. Do you fit?", "Tell me about a time you threw away a model."])
+def test_what_is_published_is_not_called_a_gap(question):
+    assert agent.gap(question) is None and "haven't shared" not in ask(question)[-1]["text"]
+
+
+@pytest.mark.parametrize("text, ids, still", [
+    ("I run weekly comparisons of managed and custom models for shipment forecasting.", ["P3"], True), ("My AI analyst runs on Gemini on Vertex AI, BigQuery and FastAPI.", ["T1"], True),
+    ("The forecast is used for staffing, carrier allocation and peak planning.", ["R12"], True), ("It ran weekly comparisons of managed and custom models.", ["P3"], False),
+    ("I ship the simplest model that wins.", ["W2"], False), ("The marketing team uses it to test messaging.", ["R19"], False), ("My production work runs on Google Cloud.", ["T7"], False)])
+def test_finished_work_stays_in_the_past_tense(text, ids, still):
+    assert ("past tense" in (checked(text, *ids) or "")) is still
 
 
 def test_which_parts_i_wrote_is_said_to_be_unshared(monkeypatch):

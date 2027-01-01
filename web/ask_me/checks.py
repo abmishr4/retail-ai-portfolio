@@ -50,6 +50,9 @@ EMPLOYED = re.compile(r"\b(?:work(?:ed|ing)?|employ(?:ed|er)|clients?|joined|hir
 
 
 # "I haven't shared how long it took": an honest gap, up to the end of its clause.
+# Finished work told as if it still runs. Habits ("I keep", "I ship") and the persona the team still uses are in the present on purpose.
+STILL = re.compile(r"\b(?:I|we) (?:currently |now )?(?:run|publish|refresh|retrain|schedule|serve)\b|\b(?:forecasts?|engine|recommendations?|rankings?|analyst|it|they|feeds?|system) (?:now |currently )?(?:runs?|(?:is|are) (?:used|refreshed|published|run))\b", re.I)
+NOT_PAST = re.compile(r"\b(?:would|could|can|will|demos?|if|when|site|chat|persona)\b", re.I)
 GAP = re.compile(r"\b(?:I (?:have not|haven['\u2019]t) (?:shared|published|said)|(?:that|this)(?: detail| part)? (?:is not|isn['\u2019]t) something I (?:have shared|share)(?: here)?)\b(?:(?! (?:but|though|so|because|since)\b| and (?:I|my|the|it|we|our|they)\b)(?:[^.,;:!?\n]|[.,](?=\d))){0,90}[.,;]?", re.I)
 
 # ---- what I did, owned and why: claims with no number or name to check, so they are compared with the cited facts ----
@@ -162,6 +165,8 @@ def unbacked(text: str, cited: list[dict]) -> str | None:
     if any(re.search(r"\bwhy\b.*\b(?:for (?:its|their)|because|due to)\b", m[0], re.I) for m in GAP.finditer(text)):
         return "say only that the reason is not shared, without hinting at one"
     parts = sentences(GAP.sub(" ", text))
+    if cited and all(f["kind"] == "real" and f["id"] not in ("R19", "T10", "T12") for f in cited) and any(STILL.search(s) and not NOT_PAST.search(s) for s in parts):
+        return "that work is finished; describe it in the past tense, such as 'it ran weekly' or 'it was used for'"
     if any(SPLIT.search(x) for x in [*parts, *(f"{a.rstrip('.')} and {b}" for a, b in zip(parts, parts[1:], strict=False))]):
         return "do not split the work into my part and the team's part; say that I led the teams and did the work"
     before, last = "", ""

@@ -81,7 +81,7 @@ PLACES = {
 
 def render(path: str | Path, remembered: bool = False) -> str:
     html, shown = Path(path).read_text(encoding="utf-8"), bool(contacts())
-    return re.sub(r"<!--contact:([\w-]+)-->", lambda m: PLACES[m[1]][0]() if shown else PLACES[m[1]][1], html).replace("<!--chat-notice-->", escape(questions.notice(llm.available()))).replace("<!--chat-privacy-->", questions.privacy(llm.available(), remembered))
+    return re.sub(r"<!--contact:([\w-]+)-->", lambda m: PLACES[m[1]][0]() if shown else PLACES[m[1]][1], html).replace("<!--chat-notice-->", escape(questions.notice(llm.available()))).replace("<!--chat-kept-->", questions.kept()).replace("<!--chat-privacy-->", questions.privacy(llm.available(), remembered))
 
 
 def page(path: str | Path, remembered: bool = False) -> HTMLResponse:

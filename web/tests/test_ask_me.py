@@ -147,7 +147,7 @@ def test_a_live_answer(monkeypatch):
     model(monkeypatch, GOOD)
     last = ask("How good are your forecasts?", asked=["value"])[-1]
     assert last["engine"] == "gemini" and last["text"] == GOOD["text"]
-    assert last["links"] == [{"label": "Demand Forecast", "href": "/demand-forecast/"}]
+    assert last["links"] == [{"label": "Demand Forecast", "href": "/demand-forecast/", "line": "Inspect 120 days of forecast sales and the stock at risk. Sample data."}]
     follow = [n["id"] for n in last["next"]]
     assert follow[0] == "simulator" and len(follow) == 3 and "value" not in follow and "nonsense" not in follow
 
@@ -459,7 +459,7 @@ def test_pages_carry_the_approved_industry_text():
 
 def test_home_and_work_pages_agree_with_the_facts():
     home, work = client.get("/").text, client.get("/work/").text
-    assert agent.DATA["headline"] in home and agent.DATA["headline"] in work and "measured and modeled business value from my work" in home and "measured and modeled" in work
+    assert agent.DATA["headline"] in home and agent.DATA["headline"] in work and "in measured and modeled business value" in home and "measured and modeled" in work
     assert 'href="/work/"' in home
 
 
@@ -525,6 +525,19 @@ def checked(text, *ids):
     ("In telecom, I moved 100+ SQL and Excel workflows into Python pipelines, saving 200 hours every month.", ["R18"]),
     ("My demand forecasts were refreshed each day.", ["R9"]),
     ("I chose Gemini for the AI analyst.", ["T1", "T8"]),
+    ("I have led and mentored data scientists and data engineers through code reviews and sprint planning.", ["A7"]),
+    ("I built forecasts that teams used for buying and planning.", ["R9", "R10"]),
+    ("In telecom, I trained churn models for clients with 2M+ subscribers.", ["R17"]),
+    ("I would train your team to run the forecasts and hand over the pipelines.", ["W6", "N1"]),
+    ("Where direct purchase history was thin, SVD helped find candidates.", ["T2"]),
+    ("For your messy store data, I would start with pipelines that clean and match records.", ["R20", "N1"]),
+    ("I haven't shared what the biggest problem was. The forecasts replaced manual and legacy workflows.", ["R9"]),
+    ("I haven't shared who I hired. I led and mentored data scientists and data engineers.", ["A7"]),
+    ("My hardest call was dropping a stacked forecast I had built, because a single model beat it.", ["W2"]),
+    ("I keep the work tied to one decision someone has to make, and get a small version working on real data. I haven't shared a specific example.", ["W1", "W6"]),
+    ("The Fulfillment Forecast demo shows 48% more packing work in stores next week.", ["M7"]),
+    ("About $1.8M is measured: tracked online sales, an outside vendor's contract that ended, and recovered hotel bookings. About $7M is modeled.", ["R2"]),
+    ("My production work runs on Google Cloud. I would apply the same design on your AWS setup.", ["T7"]),
 ])
 def test_supported_claims_and_honest_gaps_pass(text, ids):
     assert checked(text, *ids) is None
@@ -606,6 +619,25 @@ def test_supported_claims_and_honest_gaps_pass(text, ids):
     ("I took ownership of the demand forecasts.", ["L1", "R9"]),
     ("I led the architecture and my engineers built the pipelines.", ["L1", "A7", "T7"]),
     ("I built a recommendation engine that beat the outside vendor by 5% in units per order. A release had to pass a backtest first.", ["R7"]),
+    ("Gemini won our internal bake-off.", ["T8"]),
+    ("The team pushed back at first, and we settled it with a test.", ["A7"]),
+    ("The forecasts were my idea, and leadership funded them.", ["R9", "A8"]),
+    ("I hired and trained the whole data team.", ["A7", "L1"]),
+    ("I led data science and data engineering teams, and I hired and trained most of them.", ["L1", "A7"]),
+    ("I built the data science team from the ground up.", ["A7", "L1"]),
+    ("The engineers on the team were people I had hired.", ["L1"]),
+    ("We trained new data scientists on forecasting.", ["A7", "R9"]),
+    ("I put together a team of data scientists and engineers.", ["A7"]),
+    ("Our biggest problem was poor data quality in the stores.", ["R9"]),
+    ("The main challenge was messy store data.", ["R9"]),
+    ("We struggled with inconsistent store records.", ["R8"]),
+    ("Store data was often incomplete, which made forecasting hard.", ["R9"]),
+    ("Poor store data quality held us back the most.", ["R9", "R10"]),
+    ("When requirements changed on the forecasting project, I renegotiated the scope with finance.", ["R10"]),
+    ("I forecast shipment and packing work across 300+ stores.", ["R12"]),
+    ("About $1.8M is modeled from my forecasts.", ["R2"]),
+    ("About $7M is measured, from recovered hotel bookings.", ["R2"]),
+    ("I built my forecasting work on AWS and Google Cloud.", ["T7"]),
 ])
 def test_invented_claims_are_held_back(text, ids):
     assert checked(text, *ids)
@@ -629,11 +661,8 @@ def test_no_fact_or_saved_answer_is_taken_for_an_invented_claim():
 
 @pytest.mark.xfail(strict=True, reason="The check compares words with the cited facts. A short claim, or one that never says I, can still pass.")
 @pytest.mark.parametrize("text, ids", [
-    ("Gemini won our internal bake-off.", ["T8"]),
-    ("The team pushed back at first, and we settled it with a test.", ["A7"]),
     ("I designed the AI analyst.", ["T1"]),
-    ("I hired and trained the whole data team.", ["A7", "L1"]),
-    ("Our biggest problem was poor data quality in the stores.", ["R9"]),
+    ("Leadership funded the forecasts after one demo.", ["R9", "A8"]),
 ])
 def test_known_limits_of_the_claim_check(text, ids):
     assert checked(text, *ids)
@@ -667,7 +696,7 @@ READY = "These are ready"
 
 
 @pytest.mark.parametrize("question, topic", [
-    ("How long did the AI analyst take to build?", None), ("How do you handle changing requirements?", None), ("Why BigQuery?", None), ("Why Gemini and not another model?", None),
+    ("How long did the AI analyst take to build?", None), ("How do you handle changing requirements?", "changes"), ("Tell me about a time requirements changed.", None), ("Did you need deep learning for your forecasts?", "deep"), ("Why BigQuery?", None), ("Why Gemini and not another model?", None),
     ("What was the toughest part of the demand forecast?", None), ("Who labeled the 1,850 questions?", None), ("Tell me about a time a stakeholder disagreed with you.", None),
     ("What exactly got the error rate down from 21% to 4.2%?", None), ("Why did you choose that approach?", None), ("What did you own?", "role"), ("Were you hands-on or just managing?", "role"),
     ("Which parts of the AI analyst did you personally write?", "role"), ("Why association rules instead of deep learning?", "vendor"), ("Why did you forecast shipments per order and not revenue?", "staffing"),
@@ -715,13 +744,31 @@ def test_a_recruiter_can_introduce_themselves_before_a_job_post():
 
 def test_the_first_screen_offers_the_personal_agent():
     page = client.get("/").text
-    home = page[page.index('id="home"'):page.index('id="chat"')]
-    assert "Ask Abhishek's AI" in home and "I'm Abhishek Mishra." in home and 'id="box0"' in home and 'href="/work/"' in home
-    assert home.index('id="box0"') < home.index('id="note0"') < home.index('id="starts"')   # the privacy notice is beside the field, before anything can be sent
-    starters = dict(re.findall(r'data-id="(\w+)">([^<]+)<', home))
-    assert list(starters) == ["value", "first", "job"] and starters["job"] == "Assess a role"
-    assert all(starters[i] == agent.TOPICS[i]["text"] for i in ("value", "first"))   # so each one gets its approved answer
-    assert "typical Retail Analyst answer" in home   # the 12 seconds belong to the other agent
+    order = [page.index(x) for x in ("I'm Abhishek Mishra.", "$8.8M</b>", "Ask my AI about my work.", 'id="box"', 'id="note"', 'data-id="value"', 'data-id="job"', "93%", "+5%", 'href="/work/"')]
+    assert order == sorted(order) and page.count("<textarea") == 1   # the phone's reading order, with the privacy line before anything can be sent
+    starters = dict(re.findall(r'data-id="(\w+)">([^<]+)<', page))
+    assert starters == {"value": agent.TOPICS["value"]["text"], "job": "Assess a role"}
+    assert "12 sec" not in page and "orb" not in page and 'class="rail"' not in page   # the 12 seconds stay with the Retail Analyst
+    assert 'id="how"' in page and "&lt;12 sec" in client.get("/work/").text
+
+
+def test_the_short_privacy_line_follows_the_settings(monkeypatch):
+    monkeypatch.setenv("LOG_QUESTIONS", "1")
+    page = client.get("/").text
+    assert "Chats kept for 30 days · <u>Privacy</u>" in page and "We keep chats for 30 days" in page and 'href="/about-data/#chats"' in page
+    monkeypatch.delenv("LOG_QUESTIONS")
+    page = client.get("/").text
+    assert "30 days" not in page and "<!--chat" not in page
+
+
+def test_a_working_habit_does_not_bring_a_project_link():
+    assert ask("Would you do the same for a smaller client?")[-1]["links"] == []
+    assert [x["label"] for x in ask("How accurate were your forecasts?")[-1]["links"]] == ["Demand Forecast"]
+
+
+@pytest.mark.parametrize("question", ["What were the forecasts used for?", "Were the forecasts accurate?"])
+def test_were_is_not_read_as_we_are(question):
+    assert ask(question)[-1]["text"] == agent.TOPICS["accuracy"]["answer"]
 
 
 def test_without_the_model_a_third_turn_still_knows_the_subject():

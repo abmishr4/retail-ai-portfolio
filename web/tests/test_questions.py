@@ -273,6 +273,6 @@ def test_the_words_match_the_settings(on, web, monkeypatch, gemini):
     monkeypatch.setattr(llm, "available", lambda: gemini)
     want = FULL if gemini else FULL.replace("Questions may be processed by Google Gemini. ", "")
     page = web.get("/about-data/").text
-    assert all(web.get(p).text.count(want) == n for p, n in (("/", 2), ("/analyst/", 1)))   # beside both fields of the home page
+    assert all(web.get(p).text.count(want) == n for p, n in (("/", 1), ("/analyst/", 1)))
     assert "30 days" not in web.get("/api/analyst/suggestions").json()["limits"]
     assert "Remember this browser (optional)" in page and "request logs" in page and ("processed by Google Gemini" in page) is gemini

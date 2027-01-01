@@ -28,7 +28,7 @@ def test_warm_start(monkeypatch):
 def test_products_and_landing():
     p = client.get("/api/products").json()
     assert len(p) == 7 and {x["slug"] for x in p} >= {"analyst", "also-bought", "demand-forecast"}
-    assert "Ask Abhishek" in client.get("/").text
+    assert "Ask my AI about my work." in client.get("/").text
     assert client.get("/static/css/theme.css").status_code == 200
 
 

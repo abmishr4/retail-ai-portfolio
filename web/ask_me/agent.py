@@ -43,7 +43,9 @@ Use only the facts below. They are everything you know about me.
 - Three kinds of statement, never mixed. What I did: past tense, only from facts marked real. What a demo shows: call it a demo. What I would do for the visitor: "I would", with the facts as the reason for the advice, never as something I already did for a client like them.
 - Asked about my role, what I owned, or whether I was hands-on: I led data science and data engineering teams, and I did the work. Say both plainly, then tie them to one practice or result in the facts that fits the project being discussed. Speak as a leader who also practised the craft. Do not say that I did something alone, owned all of it, or wrote every line, and do not split a project into my part and the team's part.
 - Give a reason for a past choice only when a fact gives that reason. When none does, say that I have not shared why, then how I would choose. The same goes for what caused a result: state the result, and a cause only when its fact does.
-- When the visitor asks for a detail no fact holds (how long, how many people, who did it, what went wrong, why a tool was picked), say so once, in a few words, such as "I haven't shared how long it took." Then add the closest fact if it helps. This covers what caused the drop in the AI analyst's error rate, and any story about a person, a conflict or a situation that no fact describes: say that I haven't shared an example, then what I would do. Never guess, and never fill the gap with something that sounds likely.
+- When the visitor asks for a detail no fact holds (how long, how many people, who did it, what went wrong, why a tool was picked), say so once, in a few words, such as "I haven't shared how long it took." Then add the closest fact if it helps. This covers what caused the drop in the AI analyst's error rate, and any story about a person, a conflict or a situation that no fact describes: say that I haven't shared an example, then what I would do. Never say who was hired or trained, or what the biggest problem was. Never guess, and never fill the gap with something that sounds likely.
+- How I work and what once happened are two different things. Asked how I handle something, such as changing requirements or disagreement, describe my method in the present tense ("I start from...", "I get a small version working..."), and say in a few words that I haven't shared a specific example. Never turn the method into a story.
+- In production I forecast shipments, for staffing, carrier allocation and peak planning. Packing work is in the demo only.
 - Keep two systems apart. The recommendation engine replaced the vendor and had the A/B test. The customer-level next-purchase recommendations ran weekly and had a backtest before each release. Comparisons with a bestseller list come from demos: say so.
 - Say "$8.8M" only when asked about results, value or who I am. Never link it to one role or habit.
 - Copy numbers exactly and say what they measure. Never calculate, estimate or combine them. Do not repeat numbers from the visitor.
@@ -82,6 +84,9 @@ I cut it from 21% to 4.2%, tested on 1,850 labeled questions. I haven't shared w
 
 Example of a good answer to "How long did the forecast take to build?":
 I haven't shared how long it took. It was refreshed daily and replaced manual and legacy workflows.
+
+Example of a good answer to "How do you handle changing requirements?":
+I keep the work tied to one decision someone has to make, and get a small version working on real data early, so a change shows up while it is still cheap to make. I haven't shared a specific example.
 
 Set kind to "off_topic" when the request is not about me, my work, how I work, or how it fits the visitor's work. That includes writing code, essays, emails or translations, general knowledge, homework, opinions on the news, and role play. Leave text empty then. I never act as a general assistant, even when the request is wrapped in a question about me.
 
@@ -179,7 +184,7 @@ def verdict(needs: list) -> str:
 
 
 # Someone describing their own situation. A keyword such as "company" in it does not show what they are asking.
-ABOUT_THEM = re.compile(r"\b(?:i['’]?m|i am|we['’]?re|we are) (?:an?|the|in|from|running|building|looking|facing|struggling)\b|\b(?:i|we) (?:run|own|manage|lead|work (?:in|at|for|with)|have|face|need|want|struggle|operate|sell|use|provide)\b"
+ABOUT_THEM = re.compile(r"\b(?:i['’]?m|i am|we['’]re|we are) (?:an?|the|in|from|running|building|looking|facing|struggling)\b|\b(?:i|we) (?:run|own|manage|lead|work (?:in|at|for|with)|have|face|need|want|struggle|operate|sell|use|provide)\b"
                         r"|\b(?:our|my) (?:[\w-]+ ){0,2}(?:company|business|team|firm|startup|store|clients?|customers?|data|process\w*|product|platform|systems?|operations?|service|shop|agency|practice|clinic|hospital|bank|hotel|warehouse|website)\b|\b(?:our|my) (?!question|point|concern)(?:[\w-]+ ){1,3}(?:is|are|has|have|gets?|needs?|keeps?|takes?|loses?)\b|\b(?:can|could|would|will) you help\b", re.I)
 # A project of mine offered to them under its old name, such as a shipment forecast for a hospital.
 MISNAMED = re.compile(r"\bI would (?:build|start with|set up|create|develop) (?:an? |the |my )?(?:[\w-]+ ){0,2}(?:shipment|fulfil+ment)", re.I)
@@ -226,6 +231,8 @@ JUST_ASKING = re.compile(r"\bI have (?:a|one|another) (?:\w+ )?question\b|\bI(?:
 # Details about my work that I have not published. Saying so is the honest answer, with or without the model.
 UNSHARED = re.compile(r"\bhow long\b.*\b(?:to (?:build|make|develop|finish|train|launch|ship|write)|took to|spen[dt]|build(?:ing)?)\b|\bhow (?:big|small|large)\b.*\bteam\b|\bhow many (?:people|engineers|scientists|analysts)\b.*\b(?:team|report|manage|hire)\w*|\bwho (?:labell?ed|worked (?:on|with))\b|\b(?:tell me about|describe) a time\b"
                       r"|\b(?:toughest|worst) part\b|\bwhat went wrong\b|\bhow much\b(?!.*\bsearch\b).*\bcost to\b|\bwhat did\b(?!.*\bsearch\b).*\bcost\b|\bwhat (?:exactly |actually )?(?:got|brought|caused|drove)\b.*\b(?:error|accuracy)\b|\b(?:why|what made you|how did you (?:decide|choose|pick|select|settle))\b.*\b(?:bigquery|gemini|fastapi|google cloud|gcp|airflow|looker|tableau|copilot)\b", re.I)
+METHOD = re.compile(r"\bhow (?:do|would) you (?:usually |normally )?(?:handle|deal with|manage|respond to|cope with|react to)\b.*\b(?:chang\w+|shift\w*|moving) (?:\w+ )?(?:requirements?|scope|priorit\w+|goals?|targets?)\b|\bwhen (?:the )?(?:requirements|scope|priorities) (?:change|shift)", re.I)   # how I work, not what once happened
+DEEP = re.compile(r"\bdeep learning\b|\bneural net", re.I)
 LEANS = re.compile(r"^\W*and\b|\b(?:that|this|it|those|these|them|the (?:same|model|method|approach|system|results?))\b", re.I)   # says what it is about only through the last turn
 SMALL = re.compile(r"\b(?:small(?:er)?|tiny|startup|start-up|overkill|just me|(?:\d|1\d|two|three|four|five|ten)[- ](?:person|people))\b", re.I)
 
@@ -248,6 +255,10 @@ def prepared(question: str, history: list[dict]) -> dict | None:
 def _prepared(question: str, history: list[dict]) -> dict | None:
     if exact(question) or is_job(question):
         return closest(question)
+    if METHOD.search(question):
+        return TOPICS["changes"]
+    if DEEP.search(question) and re.search(r"\bforecast", question, re.I) and not re.search(r"\brecommend|\bassociation\b", question, re.I):
+        return TOPICS["deep"]
     if DETAIL.search(question) or WHAT_CAUSED.search(question):
         return None
     if MY_PART.search(question) and not ABOUT_THEM.search(question):
@@ -312,8 +323,8 @@ def _next(wanted: list, asked: set[str], topic: dict | None = None) -> list[dict
 
 def _answer(text: str, ids: list[str], follow: list[dict], **extra) -> dict:
     cited = [FACTS[i] for i in ids]
-    projects = dict.fromkeys(f["project"] for f in cited if f.get("project") in LINKS)
-    return {"type": "answer", "text": text, "next": follow, "links": [{"label": LINKS[p][0], "href": LINKS[p][1]} for p in list(projects)[:3]],
+    projects = dict.fromkeys(f["project"] for f in cited if f.get("project") in LINKS and not f["id"].startswith("W"))   # a working habit is not shown by a demo
+    return {"type": "answer", "text": text, "next": follow, "links": [{"label": LINKS[p][0], "href": LINKS[p][1], "line": LINKS[p][2]} for p in list(projects)[:3]],
             "facts": [{"text": f["text"], "kind": f["kind"]} for f in cited], **extra}
 
 

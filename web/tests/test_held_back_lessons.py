@@ -29,19 +29,8 @@ def test_supported_descriptions_of_my_work_still_pass(text, ids):
     assert not checked(text, *ids)
 
 
-# ---- public evidence ----
-@pytest.mark.parametrize("question", ["If I wanted to inspect one of your public projects to see how you evaluate a model, which one would you point me to, and what should I look at first?", "Where can I check your evaluation myself?",
-                                      "Can I verify the 4.2% error rate here?", "Which demo shows how you test a model?", "Is there public evidence of your model's accuracy?"])
-def test_what_to_inspect_is_a_demo_with_its_own_score(question):
-    last = ask(question)[-1]
-    assert "demo" in last["text"] and "47 of 60" in last["text"] and "invented data" in last["text"] and "4.2%" not in last["text"]
-    assert last["links"][0]["href"] == "/analyst/"
-
-
-def test_a_production_figure_offered_as_something_to_inspect_is_sent_back(monkeypatch):
-    bad = {"kind": "answer", "facts": ["R6", "M4"], "text": "Look at the Analyst Agent. I tested it on 1,850 labeled questions and cut its error rate from 21% to 4.2%.", "next": []}
-    good = {"kind": "answer", "facts": ["M4", "M8"], "text": "Open the Analyst Agent demo and look at the SQL behind an answer first. That demo was right on 47 of 60 tries (78%) on unseen questions.", "next": []}
-    assert len(model(monkeypatch, bad, good)) == 0 and ask("Which public project should I inspect to see how you evaluate a model?")[-1]["text"] == good["text"]
+# ---- public evidence: see test_public_evidence.py ----
+def test_a_production_figure_is_never_a_demo_result():
     assert checked("The Analyst Agent demo cut its error rate from 21% to 4.2%.", "R6", "M4")
     assert not checked("No. The 4.2% error rate is from production, and the demo was right on 47 of 60 tries (78%) on unseen questions.", "R6", "M4")
 
@@ -58,7 +47,7 @@ def test_modeled_value_as_revenue_gets_a_plain_no(monkeypatch, question, history
 
 def test_the_total_is_never_called_revenue():
     assert checked("My work brought in $8.8M in revenue.", "R1", "R2") and checked("The $7M is profit from my forecasts and AI analyst.", "R2")
-    assert not checked(agent.MODELED[0], *agent.MODELED[1]) and not checked(agent.DEMO_PROOF[0], *agent.DEMO_PROOF[1])
+    assert not checked(agent.MODELED[0], *agent.MODELED[1])
 
 
 # ---- what to verify ----
@@ -67,14 +56,14 @@ def test_a_fit_check_names_the_gap_it_was_asked_about(monkeypatch):
         if live:
             model(monkeypatch, FIT)
         last = ask(JOB)[-1]
-        assert "**To verify:** production experience on Azure" in last["text"] and "Google Cloud and BigQuery" in last["text"] and "carry over" in last["text"] and "size of the teams I led" in last["text"]
+        assert "**To verify:** Ask me to build and walk through a small demand forecast on Azure" in last["text"] and "Google Cloud and BigQuery" in last["text"] and "carry over" in last["text"] and "size of the teams I led" in last["text"]
 
 
 @pytest.mark.parametrize(("question", "named"), [("What should I verify before hiring you for a Databricks role?", "Databricks"), ("Where are the gaps for an Azure forecasting lead?", "Azure"), ("What is the biggest risk in hiring you for a healthcare role?", "healthcare"),
                                                  ("Which of our needs would you not match for a Kubernetes-heavy role?", "Kubernetes")])
 def test_gaps_are_named_outside_a_job_post_too(question, named):
     text = ask(question)[-1]["text"]
-    assert text.startswith("I would verify") and named in text and "93%" in text
+    assert text.startswith("**Closest match:**") and "**To verify:** Ask" in text and named in text
 
 
 def test_a_follow_up_uses_the_post_before_it():

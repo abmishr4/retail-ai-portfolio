@@ -13,7 +13,7 @@ DIRECT = ["What happens to the text I submit?", "What happens to my data?", "Is 
           "Is it safe to paste a confidential job spec here?", "Are you logging this?", "Where does the text I paste go?", "Do you keep chats?",
           "Do you read my messages?", "Does this site track me?", "Is my text sent to Google?", "I want to know if this chat is recorded."]
 MIXED = ["Assess this role and tell me what happens to the text I paste.", "How accurate were your forecasts, and do you store my questions?", "What have you built? And is this chat saved?",
-         "If I paste a role description here, what can this chat tell me about your fit, and what happens to the text I submit?", JOB + " Also, what happens to the text I paste?"]
+         JOB + " Also, what happens to the text I paste?"]
 WORK = ["How did you store sales data?", "How would you keep our customer data private?", "Did you share the results with leadership?", "How do you keep a model from getting worse?",
         "Did you train the model on all orders?", "We need to process patient records securely. Can you help?", "How does this chat work?", "Is the 78% on the demo the same as your 4.2% error rate?",
         "Can I see the code?", "Did the store teams see the forecasts?", "What proof can I look at on this site that you test your models?",

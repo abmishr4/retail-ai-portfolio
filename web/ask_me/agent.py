@@ -19,7 +19,7 @@ import site_mode
 from retail_core import llm
 from retail_core.privacy import masked
 
-from . import handling
+from . import evidence, handling
 from .checks import DEPARTMENT, ELSEWHERE, GAP, LINKS, UNPROVEN, also_cited, problem, unbacked
 
 log = logging.getLogger("ask_me")
@@ -50,7 +50,7 @@ Use only the facts below. They are everything you know about me.
 - Keep two systems apart. The recommendation engine replaced the vendor and had the A/B test. The customer-level next-purchase recommendations ran weekly and had a backtest before each release. Comparisons with a bestseller list come from demos: say so.
 - The modeled part of the $8.8M is not money the business collected. Asked whether it, or the total, is revenue, cash or profit, open with "No".
 - Never say that I designed or architected something, or that an idea was mine: no fact says so. Describe how the system worked instead ("the model picked the look-ups, code did the arithmetic"). Never say that leaders funded, approved, asked for or adopted something unless a fact does.
-- Asked what they can inspect, point to a public demo on this site and give that demo's own score. Production figures cannot be inspected here, so never offer them as what a demo shows.
+- Asked what they can inspect, name the page and the result: the Work page, under "The calls I made", shows that the Analyst Agent demo was right on 47 of 60 tries, on invented data. Production figures cannot be inspected here, so never offer them as what a demo shows.
 - Say "$8.8M" only when asked about results, value or who I am. Never link it to one role or habit.
 - Copy numbers exactly and say what they measure. Never calculate, estimate or combine them. Do not repeat numbers from the visitor.
 - List in "facts" the id of every fact you used. Never write ids in the text.
@@ -277,14 +277,9 @@ CODE = ("I led data science and data engineering teams, and I did the work. In t
 AS_REVENUE = re.compile(r"\b(?:revenue|collected|cash|profits?|income|earned|earnings|banked|booked|reali[sz]ed|(?:real|actual|hard) (?:money|dollars|savings|cash)|in the bank|money (?:in|made))\b", re.I)
 THE_TOTAL = re.compile(r"8\.8|\$?\b7 ?(?:M\b|million)|\bmodel+ed\b|\b(?:business|total) value\b|\bthe (?:rest|remainder|remaining|other part)\b", re.I)
 MODELED = ("No. About $7M of the $8.8M is modeled, from decisions teams made with my forecasts and AI analyst, so it should not be presented as collected revenue. About $1.8M is measured.", ["R1", "R2"])
-# What a visitor can inspect is a demo and the demo's own score. Production figures sit behind systems that are not public.
-INSPECT = re.compile(r"(?=.*\b(?:inspect|look at|look into|see|(?:which|what) (?:public )?(?:demo|project)s? (?:shows?|proves?|demonstrates?)|open|try|examine|check|verify|confirm|reproduce|explore|show me|point me|evidence|proof|dig into)\b)(?=.*\b(?:public\w*|(?:which|what) demos?|demos?|here|on (?:this|the|your) (?:site|page|website)|myself|ourselves|for (?:my|our)sel\w+|projects?|repo\w*)\b)"
-                     r"(?=.*\b(?:evaluat\w*|accura\w*|test(?:ed|ing|s)?|measur\w*|scor\w*|benchmark\w*|error rate|results?|how (?:good|well|reliable)|evidence|proof|prove|4\.2%?|93%?)\b)", re.I)
-DEMO_PROOF = ("Open the **Analyst Agent** demo and look first at the SQL behind an answer. On unseen questions, the demo was right on 47 of 60 tries (78%). That is the demo's own score on invented data; my production results come from separate systems that are not public.", ["M4", "M8"])
-PRODUCTION_ONLY = re.compile(r"1,?850|\b21%|\b4\.2%|\b93%", re.I)
 DENIES = re.compile(r"\b(?:no|not|none|never|neither)\b|n['\u2019]t\b", re.I)
 # "What should we verify?" is a fair question about fit, so the answer names the gap that the post itself points to.
-TO_VERIFY = re.compile(r"\b(?:verify|validate|double[- ]check|probe|dig into|reference checks?|gaps?|concerns?|risks?|reservations?|weak(?:er|est|ness\w*)?|shortcomings?|fall(?:s)? short|lack(?:s|ing)?|missing|not (?:a )?(?:fit|match)|don['\u2019]?t (?:have|match|meet)|watch out)\b", re.I)
+TO_VERIFY = re.compile(r"\b(?:demonstrate|prove|show us|ask (?:you|him|her|them)\b|(?:test|quiz|challenge) you|interview (?:check|questions?|exercise|task)|verify|validate|double[- ]check|probe|dig into|reference checks?|gaps?|concerns?|risks?|reservations?|weak(?:er|est|ness\w*)?|shortcomings?|fall(?:s)? short|lack(?:s|ing)?|missing|not (?:a )?(?:fit|match)|don['\u2019]?t (?:have|match|meet)|watch out)\b", re.I)
 CLOSE_IT = re.compile(r"\bhow (?:would|will|do|can|could|did) (?:you|we)\b|\b(?:close|address|bridge|fix|mitigate|reduce|overcome)\b", re.I)
 ABOUT_FIT = re.compile(r"\b(?:fit|match|role|position|hir(?:e|ing)|candidate|interview\w*|you|your|qualif\w+|suit\w*)\b", re.I)
 LEADS = re.compile(r"\b(?:lead|manage|head|run|supervise|mentor)\w* (?:a |the |our )?(?:team of )?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|team)\b", re.I)
@@ -321,8 +316,8 @@ def known(question: str, history: list[dict] | None = None) -> tuple[str, list[s
     about = f"{question} {history[-1].get('question', '')} {history[-1].get('answer', '')}" if history and len(question) < 160 and (LEANS.search(question) or THE_TOTAL.search(question)) else question
     if claims_revenue(question, about):
         return (MODELED[0] if not re.match(r"\W*(?:(?:so|and|but|ok|okay|then)\W+)*(?:how|what|which|where|who|why)\b", question, re.I) else MODELED[0].removeprefix("No. ")), MODELED[1]
-    if INSPECT.search(question) and not ABOUT_THEM.search(JUST_ASKING.sub(" ", question)):
-        return DEMO_PROOF
+    if seen := evidence.answer(question, history):
+        return seen[:2]
     if WROTE_CODE.search(question) and not gap(question, history) and not ABOUT_THEM.search(JUST_ASKING.sub(" ", question)):
         return CODE
     return None
@@ -334,8 +329,8 @@ def claims_revenue(question: str, about: str) -> bool:
     return bool(AS_REVENUE.search(said) and THE_TOTAL.search(about) and not (re.search(r"1\.8|\bmeasured\b|\btracked\b", said, re.I) and not THE_TOTAL.search(said)))
 
 
-def to_verify(question: str, history: list[dict] | None = None) -> tuple[str, list[str]] | None:
-    """What they should check about my fit: the tools, the field and the team size that they named and my published work does not show."""
+def to_verify(question: str, history: list[dict] | None = None) -> tuple[str, list[str], str] | None:
+    """What they should check about my fit, and my closest delivered work: the tools, the field and the team size that they named and my published work does not show."""
     posted = [t["question"] for t in (history or [])[-2:] if is_job(t.get("question", ""))]
     about_fit = ABOUT_FIT.search(question) or UNPROVEN.search(question) or (posted and len(question) < 60)
     if CLOSE_IT.search(question) and not is_job(question):   # how to close a gap is a question for the method, not for the list
@@ -344,24 +339,51 @@ def to_verify(question: str, history: list[dict] | None = None) -> tuple[str, li
         return None
     post = question if is_job(question) else " ".join([question, *posted])
     named = list(dict.fromkeys(m[0].strip() for m in UNPROVEN.finditer(post)))
-    if not posted and not is_job(question) and not named and not ELSEWHERE.search(post) and not re.search(r"\b(?:role|fit|hir(?:e|ing)|candidate|interview\w*)\b", question, re.I):
+    if not posted and not is_job(question) and not named and not ELSEWHERE.search(post) and not re.search(r"\b(?:role|fit|hir(?:e|ing)|candidate|interview\w*|position)\b", question, re.I):
         return None
     platforms = list(dict.fromkeys(PLATFORM[n.lower()] for n in named if n.lower() in PLATFORM))
     tools = [n for n in named if n.lower() not in PLATFORM and n.lower() not in FIELD]
     fields = list(dict.fromkeys([n.lower() if n.lower() != "saas" else "SaaS" for n in named if n.lower() in FIELD] + [m[0].lower() for m in ELSEWHERE.finditer(DEPARTMENT.sub(" ", post))]))
-    out, ids = [], []
+    fits = _fits(post)
+    closest_work = next((f for f in fits if f["facts"][0] != "A7"), fits[0])   # leading people is not a task to demonstrate
+    task = next((name for rule, name in TASKS if re.search(rule, post, re.I)), "a small working piece of your use case")
+    out, ids = [], [*closest_work["facts"]]
     if platforms:
-        out.append(f"production experience on {_listed(platforms)}. My production work is on Google Cloud and BigQuery, and the SQL, pipelines and modeling carry over.")
+        on = _listed(platforms)
+        out.append(f"ask me to build and walk through {task} on {on}, from loading the data to a scheduled refresh. My production work is on Google Cloud and BigQuery, so production experience on {on} is the part to test. The SQL, pipelines and modeling carry over.")
         ids.append("T14")
     if tools:
-        out.append(f"hands-on work with {_listed(tools[:4])}, which the work I have published here does not show.")
+        out.append(f"ask for a short hands-on exercise with {_listed(tools[:4])}, which the work I have published here does not show.")
     if fields:
-        out.append(f"experience in your field ({_listed(fields[:2])}). My delivered work is in retail, hospitality and telecom, and the methods carry over.")
-        ids += ["N1"]
-    if LEADS.search(post) or not out:
-        out.append("the size of the teams I led, which I haven't shared. I led data science and data engineering teams." if LEADS.search(post) else "the size of the teams I led and how long each project took. I haven't shared either here.")
-        ids += ["L1"]
-    return " Also check ".join(out[:3]), ids
+        out.append(f"ask how I would apply this in your field ({_listed(fields[:2])}). My delivered work is in retail, hospitality and telecom, and the methods carry over.")
+        ids.append("N1")
+    if LEADS.search(post):
+        out.append("ask about the size of the teams I led, which I haven't shared here. I led data science and data engineering teams.")
+        ids.append("L1")
+    if not out:
+        out.append(f"ask me to walk through {task}: the decision it supports, the baseline it has to beat, and how I would check it. Also ask about the size of the teams I led, which I haven't shared here.")
+        ids += ["W4", "L1"]
+    checks = " Then ".join(out[:3])
+    return checks[0].upper() + checks[1:], list(dict.fromkeys(ids)), closest_work["delivered"]
+
+
+# What to ask for in an interview, by the kind of work the post describes.
+TASKS = (("forecast|demand|inventory|replenish", "a small demand forecast"), ("staffing|workforce|shipment|capacity", "a small workload forecast"), (r"llm|gen ?ai|chatbot|assistant|rag\b|agents?\b|retrieval", "a small assistant whose numbers are checked by code"),
+         ("churn|cancel|retention", "a small churn model"), ("recommend|personali[sz]|cross-sell", "a small recommender tested against a bestseller list"), ("search|ranking|relevance", "a small search ranking"), ("dashboard|reporting|analytics|pipeline|warehouse", "a small reporting pipeline"))
+
+
+def feedback(question: str) -> tuple[str, list[str]] | None:
+    """What the chat can say about a pasted role. Without the model it can still name the closest work, and says only that."""
+    if exact(question) or is_job(question) or len(question) > 300 or not (GIVES_ROLE.search(question) and ASKS_WHAT_BACK.search(question)):
+        return None
+    if llm.available():
+        return "I compare the role's main needs with work I have delivered, and say so when the match is strong or good. You also get the closest results, how I would approach the role, and where my work ran if your tools differ.", ["A1", "T10"]
+    return "I can point to the delivered work closest to the role and say how I would approach it. The fuller comparison with each of its needs uses live AI, which is off right now.", ["A1", "T10"]
+
+
+_A_ROLE = r"(?:(?:job|role|position|vacancy) ?(?:posts?|postings?|descriptions?|ads?|adverts?|specs?|details|text|brief)?|vacanc(?:y|ies)|postings?|adverts?|jd|spec)"
+GIVES_ROLE = re.compile(rf"\b(?:paste|pasting|submit\w*|share|sharing|upload\w*|drop(?:ping)?|send(?:ing)?|enter(?:ing)?|give|giving|add(?:ing)?|put(?:ting)?|type|typing)\b(?:\W+[\w'\u2019]+){{0,5}}?\W+{_A_ROLE}\b", re.I)
+ASKS_WHAT_BACK = re.compile(r"\b(?:what|which|how|anything|something)\b.*\b(?:feedback|get|getting|tell|learn|expect|back|receive|assess\w*|say|see|show|useful|help|respond|response|reply|do|does|happens?)\b", re.I)
 
 
 def _listed(names: list[str]) -> str:
@@ -521,10 +543,19 @@ def _run(question: str, history: list[dict] | None = None, asked: set[str] | Non
     if off_topic(question):
         yield redirect(asked)
         return
+    seen = None if exact(question) or is_job(question) else evidence.answer(question, history)
+    if seen and question.count("?") < 2:   # a message with a second question goes to the model, with this text as the substance
+        text, ids, project = seen
+        event = _answer(text, ids, _next(["value", "built", "demos"], asked), engine="rules", ms=ms())
+        yield event | {"links": evidence.links(project, event["links"])}
+        return
     check = to_verify(question, history)
     if check and not is_job(question):
-        text, ids = check
-        yield _answer(f"I would verify {text} {_FORECAST}", list(dict.fromkeys([*ids, "R9"])), _next(["job", "built", "role"], asked), engine="rules", ms=ms())
+        text, ids, delivered = check
+        yield _answer(f"**Closest match:** {delivered}\n\n**To verify:** {text}", ids, _next(["job", "built", "role"], asked), engine="rules", ms=ms())
+        return
+    if back := feedback(question):
+        yield _answer(*back, _next(["job", "built", "role"], asked), engine="rules", ms=ms()) | {"links": []}
         return
     if t := fixed(question):
         yield _approved(t, _next([], asked, t), engine="rules", ms=ms())
@@ -544,7 +575,7 @@ def _run(question: str, history: list[dict] | None = None, asked: set[str] | Non
         yield _with_check(saved(question, asked, "error", ms(), history), check)
 
 
-def _with_check(event: dict, check: tuple[str, list[str]] | None) -> dict:
+def _with_check(event: dict, check: tuple[str, list[str], str] | None) -> dict:
     """The fit check, with what to verify as its last bullet when the post asks for it."""
     if not check or event["type"] != "answer" or not event["facts"]:
         return event
@@ -591,7 +622,7 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
     unshared = gap(question, history)
     settled = known(question, history) if not unshared else None
     shown = settled[0] if settled else ""
-    plain_no, inspects = shown == MODELED[0], settled is DEMO_PROOF
+    plain_no = shown == MODELED[0]
     if shown:
         model = f"\n\nThe facts answer this one, so never say that it is not shared. Keep to this substance, from facts {', '.join(settled[1])}:\n{shown}"
     if unshared:
@@ -626,8 +657,8 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
             wrong = "the facts do answer this; leave out that it is not shared"
         if not wrong and plain_no and not DENIES.search(re.split(r"(?<=[.!?])\s", text)[0]):
             wrong = "open with a plain no: the $7M is modeled and must not be presented as collected revenue"
-        if not wrong and inspects and ("M4" not in ids and not {"M3", "M10"} & set(ids) or any(PRODUCTION_ONLY.search(s) and not re.search(r"\bproduction\b", s, re.I) for s in re.split(r"(?<=[.!?])\s", text))):
-            wrong = "they want something to inspect; point to a public demo, give the demo's own score as a demo figure, and leave the production figures out"
+        if not wrong and evidence.misplaced(question, text, history):
+            wrong = "they ask what is public; give the Analyst Agent demo's own result, 47 of 60 tries on invented data, shown on the Work page, and leave the production figures out"
         if not wrong and tries == 1 and len(text.split()) > 90 and not (job or near or ABOUT_THEM.search(question)):
             wrong = "too long; answer the question in the first sentence and stop after one to three sentences"
         if not wrong and ASKS_PAST.search(question) and UNPROVEN.search(question) and re.match(r"\W*yes\b", text, re.I):

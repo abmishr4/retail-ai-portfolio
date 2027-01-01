@@ -5,7 +5,7 @@ import re
 
 from retail_core import llm, questions
 
-_POST = r"(?:job|role) (?:posts?|descriptions?|ads?|specs?)"
+_POST = r"(?:job|role|position|vacancy) (?:posts?|postings?|descriptions?|ads?|adverts?|specs?)"
 # What the visitor typed. "This site" and "this role" are not theirs, so a question about those is an ordinary one.
 _OWN = (rf"(?:my (?:text|messages?|questions?|answers?|chats?|conversations?|input|submission|prompts?|typing|paste|role|cv|resume|personal (?:data|info\w*|details)|{_POST})|(?:this|the|these|our) (?:text|messages?|chats?|conversations?|input|submission|paste|{_POST})"
         r"|my (?:data|info|information|details)(?! (?:warehouse|team|pipelines?|models?|platform|stack|sources?|quality|science))"

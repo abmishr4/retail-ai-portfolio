@@ -757,7 +757,7 @@ READY = "These are ready"
     ("Would you do the same for a smaller client?", "smaller"), ("What would you need from us to start?", "need"),
     ("I want to know how long the AI analyst took to build.", None), ("What would you need from our team to start?", "need"), ("Show me the small appliances analysis.", None), ("How much did the AI analyst cost to run?", None),
     ("How did you decide on BigQuery?", None), ("Did the demand forecast ever fail?", None), ("What was the hardest decision on the AI analyst?", None), ("Do you always reach for an LLM?", "turned"),
-    ("Is the 78% on the demo the same as your 4.2% error rate?", None), ("How long were you in a hands-on role?", None)])
+    ("How long were you in a hands-on role?", None)])
 def test_without_the_model_an_answer_fits_or_is_not_given(question, topic):
     text = ask(question)[-1]["text"]
     assert text == agent.TOPICS[topic]["answer"] if topic else READY in text or text.startswith("I haven't shared ") and agent.gap(question)

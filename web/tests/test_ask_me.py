@@ -318,7 +318,8 @@ def test_a_saved_fit_check_names_what_is_new():
 
 def test_a_direct_question_about_a_new_tool_is_never_answered_yes(monkeypatch):
     model(monkeypatch, *[{"kind": "answer", "facts": ["T13"], "text": "Yes. I would bring the same SQL ideas to Teradata.", "next": []}] * 2)
-    assert ask("Have you used Teradata?")[-1]["engine"] == "saved"
+    assert ask("Have you used Teradata or anything like it? We have a lot of it?")[-1]["engine"] == "saved"
+    assert ask("Have you used Teradata?")[-1]["text"].startswith("My production work is on Google Cloud and BigQuery, and the work I have published here does not show Teradata.")
 
 
 @pytest.mark.parametrize("question, topic", [("Did you work at Contoso?", "names"), ("What is your hourly rate?", "contact"), ("What's your email?", "contact"),

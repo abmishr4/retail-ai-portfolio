@@ -1,4 +1,6 @@
 """Five behaviours that the held-back questions showed were weak: design credit, public evidence, modeled value, what to verify, and invented events."""
+import re
+
 import pytest
 from test_ask_me import ask, checked, fresh, model  # noqa: F401
 
@@ -56,14 +58,15 @@ def test_a_fit_check_names_the_gap_it_was_asked_about(monkeypatch):
         if live:
             model(monkeypatch, FIT)
         last = ask(JOB)[-1]
-        assert "**To verify:** Ask me to build and walk through a small demand forecast on Azure" in last["text"] and "Google Cloud and BigQuery" in last["text"] and "carry over" in last["text"] and "size of the teams I led" in last["text"]
+        assert "**To verify:** Ask me to show how I would build a small demand forecast on Azure" in last["text"] and "Google Cloud and BigQuery" in last["text"] and "not Azure" in last["text"] and "how many people I led" in last["text"]
 
 
 @pytest.mark.parametrize(("question", "named"), [("What should I verify before hiring you for a Databricks role?", "Databricks"), ("Where are the gaps for an Azure forecasting lead?", "Azure"), ("What is the biggest risk in hiring you for a healthcare role?", "healthcare"),
                                                  ("Which of our needs would you not match for a Kubernetes-heavy role?", "Kubernetes")])
 def test_gaps_are_named_outside_a_job_post_too(question, named):
     text = ask(question)[-1]["text"]
-    assert text.startswith("**Closest match:**") and "**To verify:** Ask" in text and named in text
+    assert named in text and re.search(r"\b[Aa]sk me to (?:show|walk)", text) and "What carries over: " in text
+    assert text.startswith("My production work" if re.search("gaps|risk|not match", question) else "Ask me to")
 
 
 def test_a_follow_up_uses_the_post_before_it():
@@ -82,6 +85,13 @@ def test_whether_it_still_runs_is_an_open_gap(question):
 def test_a_post_that_does_not_ask_is_not_given_a_list_of_gaps(monkeypatch):
     model(monkeypatch, FIT)
     assert "To verify" not in ask("We need someone to lead four engineers building demand forecasts on Azure, with Python and SQL skills.")[-1]["text"]
+
+
+# ---- small gaps from the later sets ----
+@pytest.mark.parametrize(("question", "has"), [("did he speak about any of those projects at NeurIPS 2025 or get a patent out of the telecom work?", "I haven't shared any talks, papers or patents."), ("Which part of your analyst's improvement can you confidently attribute to one particular change?", "I haven't shared what caused the drop."),
+                                               ("do you have the signed CFO audit memo or exact line-item breakdown for that $8.8M?", "No audit or line-by-line breakdown"), ("So should I list production Azure experience as confirmed on the interview sheet?", "My production work is on Google Cloud and BigQuery, not Azure.")])
+def test_these_open_with_the_direct_answer(question, has):
+    assert ask(question)[-1]["text"].startswith(has)
 
 
 # ---- events nobody reported ----

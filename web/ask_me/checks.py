@@ -25,7 +25,7 @@ TURN = re.compile(r"\b(?:would|could|can|will|carr(?:y|ies)|transfers?|translate
 NEGATIVE = re.compile(r"\bI (?:have not|haven['’]t|have never|have no\b|do not have|don['’]t have|do not claim|don['’]t claim|did not|didn['’]t|lack|cannot|can['’]t|am not|have only|only have)|\bI['’](?:ve (?:not|never|only)|m not)\b|\b(?:no|without|limited|lack of) (?:\w+ ){0,3}experience\b|\bnot (?:in|part of) (?:the|my) work\b|\bnothing to show\b|\bnot done\b", re.I)
 # Things I have not worked with, or that the facts do not mention. They may only appear in a sentence that says so.
 UNPROVEN = re.compile(r"\b(aws|amazon web services|azure|sap|s/4hana|abap|snowflake|databricks|spark|pyspark|hadoop|kafka|flink|beam|fivetran|airbyte|nifi|teradata|informatica|synapse|redshift|sagemaker|kubernetes|docker|terraform|"
-                      r"pytorch|keras|langchain|langgraph|llamaindex|openai|gpt[\w.-]*|chatgpt|mistral|power ?bi|qlik|dbt|oracle|salesforce|computer vision|robotics|speech recognition|"
+                      r"pytorch|keras|langchain|langgraph|llamaindex|openai|gpt[\w.-]*|chatgpt|mistral|power ?bi|qlik|dbt|oracle|salesforce|hubspot|k8s|openshift|computer vision|robotics|speech recognition|"
                       r"react|node\.?js|java|scala|golang|rust|c\+\+(?!\w)|mlflow|kubeflow|pinecone|supply chain|manufacturing|healthcare|banking|insurance|energy|saas)(?!\w)", re.I)
 # A sentence that leans on an industry it does not prove.
 VAGUE = re.compile(r"\bmy (?:\w+ ){0,2}(?:experience|background|work|track record) (?:in|with|across) (?:this|that|your|the same) (?:\w+ )?(?:industry|field|sector|domain|space|business)\b", re.I)

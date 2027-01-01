@@ -11,6 +11,7 @@ DIRECT = ["What happens to the text I submit?", "What happens to my data?", "Is 
           "Does Google see what I type?", "Who can read this chat?", "Do you have a privacy policy?", "Before I paste our job description, is it stored anywhere?",
           "I'm a recruiter. Is this recorded?", "Will you share my job description with anyone?", "Can I delete this chat?", "Is what I paste here used to train a model?",
           "Is it safe to paste a confidential job spec here?", "Are you logging this?", "Where does the text I paste go?", "Do you keep chats?",
+          "How long is my pasted text retained?", "How long is the text I pasted kept?", "Wait, does Google Gemini get sent that text too?", "Is my job text deleted after a while?", "Would any outside model provider process a question I type here?",
           "Do you read my messages?", "Does this site track me?", "Is my text sent to Google?", "I want to know if this chat is recorded."]
 MIXED = ["Assess this role and tell me what happens to the text I paste.", "How accurate were your forecasts, and do you store my questions?", "What have you built? And is this chat saved?",
          JOB + " Also, what happens to the text I paste?"]
@@ -71,6 +72,36 @@ def test_a_guess_from_the_model_is_replaced_by_the_notice(monkeypatch, claim):
     model(monkeypatch, GOOD | {"text": f"{GOOD['text']} {claim}"})
     text = ask("How good were your forecasts?")[-1]["text"]
     assert claim not in text and text.startswith(GOOD["text"]) and text.endswith(questions.notice(True))
+
+
+def reading(ready, text=""):
+    return GOOD | {"evidence": {"system": "none", "project": "other", "wants": "score"}, "ready": ready, "tools": [], "text": text, "facts": ["R9"] if text else []}
+
+
+def test_a_question_about_their_text_in_words_the_rules_miss_gets_the_notice(monkeypatch):
+    """The model only says that they ask. The notice is still the site's own."""
+    model(monkeypatch, reading(["their_text"]), reading(["their_text"], "It is gone in an hour."), reading(["their_text"], GOOD["text"]))
+    alone = ask("Once I hit enter, where does all this end up?")[-1]
+    guessed = ask("Once I hit enter, where does all this end up?")[-1]
+    both = ask("How good were your forecasts? Also, once I hit enter, where does all this end up?")[-1]
+    assert alone["text"] == guessed["text"] == questions.notice(True) and alone["links"][0]["href"] == "/about-data/#chats" and "their_text" not in alone
+    assert both["text"] == f"{GOOD['text']}\n\n**Your text:** {questions.notice(True)}"
+
+
+@pytest.mark.parametrize("live", [True, False])
+@pytest.mark.parametrize("question", ["Once I paste our job spec, how long do you hold my pasted text, and what do I get out of it?", "If I paste a job ad, what do I get back, and where does it all sit afterwards?"])
+def test_feedback_and_retention_are_both_answered_however_they_are_put(monkeypatch, live, question):
+    if live:
+        model(monkeypatch, reading(["their_text", "role_feedback"]))
+    text = ask(question)[-1]["text"]
+    assert text.startswith(agent.role_feedback()[0]) and (not live and "afterwards" in question or text.endswith(questions.notice(live)))
+
+
+def test_the_flag_is_ignored_for_work_questions(monkeypatch):
+    model(monkeypatch, reading(["their_text"], GOOD["text"]))
+    assert ask("How would you store customer data for a forecast?")[-1]["text"] == GOOD["text"]
+    model(monkeypatch, reading(["their_text"], GOOD["text"]))
+    assert ask("How accurate were your retail forecasts overall?")[-1]["text"] == GOOD["text"]
 
 
 @pytest.mark.parametrize(("keeps", "gemini", "words"), [("1", True, ["30 days", "Gemini"]), ("1", False, ["30 days"]), ("", True, ["does not keep chats", "Google"]), ("", False, ["does not keep chats", "not sent to an AI model"])])

@@ -29,6 +29,9 @@
   --shadow: none;
   --lift: 0 12px 32px -8px rgba(21, 25, 54, .12), 0 2px 6px rgba(21, 25, 54, .04);   /* the one raised surface on a page: the chat composer, the work previews */
   --ring: 0 0 0 3px rgba(21, 25, 54, .1);   /* around a question box while it is in use */
+  /* the one accent colour: only on what can be pressed, or is working right now */
+  --blue: #163ba6; --blue-pale: #7f9bf0; --blue-btn: linear-gradient(#2148bd, #163ba6 60%, #12338f);
+  --glow: 22 59 166; --glow-out: .2; --glow-in: .075;   /* the light around and inside a question box: color, then strengths */
   --radius: 10px;
   --radius-sm: 8px;
 
@@ -43,6 +46,7 @@
     --accent: #ffffff; --accent-soft: #1e2347; --on-accent: #151936;
     --pos: #4ade80; --pos-soft: #10291f; --neg: #f87171; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
     --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08); --ring: 0 0 0 3px rgba(255, 255, 255, .12);
+    --blue: #7f98ee; --blue-pale: #a9bbfa; --blue-btn: linear-gradient(#2a50c4, #2046b4); --glow: 58 98 230; --glow-out: .11; --glow-in: .05;
     --c1: #ffffff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #7a83ab;
   }
 }
@@ -52,6 +56,7 @@
   --accent: #ffffff; --accent-soft: #1e2347; --on-accent: #151936;
   --pos: #4ade80; --pos-soft: #10291f; --neg: #f87171; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
   --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08); --ring: 0 0 0 3px rgba(255, 255, 255, .12);
+  --blue: #7f98ee; --blue-pale: #a9bbfa; --blue-btn: linear-gradient(#2a50c4, #2046b4); --glow: 58 98 230; --glow-out: .11; --glow-in: .05;
   --c1: #ffffff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #7a83ab;
 }
 

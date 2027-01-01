@@ -46,7 +46,7 @@ def test_a_mixed_request_gets_both_parts(monkeypatch, question):
 
 def test_a_mixed_request_gets_both_parts_in_saved_mode():
     text = ask(MIXED[1])[-1]["text"]
-    assert "4.2%" in text and text.endswith(questions.notice(False)) and "Gemini" not in text
+    assert "accuracy" in text and text.endswith(questions.notice(False)) and "Gemini" not in text
 
 
 @pytest.mark.parametrize("question", WORK)

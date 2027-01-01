@@ -704,12 +704,11 @@ def test_no_fact_or_saved_answer_is_taken_for_an_invented_claim():
     assert not {t["id"]: why for t in agent.TOPICS.values() if t["facts"] and t["id"] != "contact" and (why := unbacked(t["answer"], pick(*t["facts"])))}
 
 
-@pytest.mark.xfail(strict=True, reason="The check compares words with the cited facts. A short claim, or one that never says I, can still pass.")
 @pytest.mark.parametrize("text, ids", [
     ("I designed the AI analyst.", ["T1"]),
     ("Leadership funded the forecasts after one demo.", ["R9", "A8"]),
 ])
-def test_known_limits_of_the_claim_check(text, ids):
+def test_claims_about_design_credit_and_events_need_a_fact(text, ids):
     assert checked(text, *ids)
 
 

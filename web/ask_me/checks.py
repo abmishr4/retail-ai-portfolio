@@ -92,6 +92,13 @@ _TROUBLE = r"(?:problem|challenge|obstacle|issue|hurdle|difficulty|difficulties|
 TROUBLE = re.compile(rf"\b(?:biggest|main|hardest|toughest|worst|greatest|major|key|primary|constant)(?: \w+){{0,2}} (?:{_TROUBLE}|part)\b|\b(?:one|a|an|the|our|my|first|real)(?: \w+){{0,2}} {_TROUBLE}(?: \w+){{0,4}} (?:was|were|came)\b|\b(?:was|were|proved|became) (?:\w+ ){{0,3}}{_TROUBLE}\b|\b(?:faced|hit|met|had|overcame|ran into) (?:\w+ ){{0,3}}{_TROUBLE}\b"
                      r"|\b(?:struggled|wrestled|battled|fought) with\b|\b(?:suffered from|plagued by|held (?:us |me )?back|slowed (?:us|me) down)\b|\bwhat made (?:it|this|that) (?:hard|difficult)\b"
                      r"|\b(?:poor|bad|messy|dirty|incomplete|inconsistent|unreliable|low)[- ](?:\w+[- ]){0,2}(?:data|records|counts)\b|\b(?:data|records)(?: \w+){0,4} (?:was|were) (?:\w+ )?(?:poor|bad|messy|dirty|incomplete|inconsistent|unreliable|wrong)\b", re.I)
+# Nothing says who designed what, so the design itself can be described but not claimed.
+DESIGNED = re.compile(rf"\b(?:I|and)(?:{_Q}ve| have| had)? (?:\w+ )?(?:designed|architected|conceived|devised|invented|masterminded|structured|came up with)\b|\b(?:designed|architected|conceived|devised|invented) by me\b|\bI was the (?:\w+ ){{0,2}}(?:architect|designer|mastermind)\b"
+                      rf"|\b(?:design|architecture|idea|concept)s? (?:was|were) (?:\w+ )?(?:mine|my own)\b|\bmy (?:own )?(?:idea|design|architecture) (?:was|had|put|let|meant|kept|for)\b|\bI (?:made|took|drove) (?:all |most |every |many )?(?:of )?(?:the )?(?:\w+ )?(?:design|architecture|architectural|technical) (?:decisions?|choices?|calls?)\b", re.I)
+# Events in an organization: money, approval and praise. Each needs a fact that reports it, whoever the sentence is about.
+EVENT = re.compile(r"\b(?:(fund)(?:ed|ing)|(approv)(?:ed|al|als)|(sign)ed[- ]off|(sign)[- ]off|(green)[- ]?(?:lit|light\w*)|(sponsor)(?:ed|ship)|(invest)ed|(convinc)ed|(persuad)ed|(won) (?:over|support|backing|buy-in|approval)|(buy[- ]in)|(mandat)ed|(applaud)ed|(prais)ed|(award)ed|(promot)ed (?:me|to)|(budget) (?:was|for|increase\w*)|(secured|earned|gained|got) (?:\w+ ){0,3}(?:support|backing|budget|trust))\b", re.I)
+_ORG = r"(?:leadership|executives?|management|directors?|board|ceo|cfo|cto|cio|vps?|c-level|company|business|clients?|stakeholders?|sponsors?|finance|leaders?|departments?|divisions?|retailer|merchants|planners|merchandisers|teams?|managers?)"
+ORG_DID = re.compile(rf"^(?!\W*my leadership\b)(?:\W*(?:and|then|so|but|after|when|once|later)\W+)*(?:(?:the|our|my|their|all|senior|several|many|most|other|\w+ing|\w+) ){{0,2}}{_ORG} (?:\w+ly )?(?:then |also |later |soon )?(?:\w{{3,}}ed|made|gave|chose|took|bought|went|saw|said|told|put|began|won|paid|ran|set|let|got)\b", re.I)
 _HELPED = re.compile(r"^(?:in [\w ]+, )?(?!.*\b(?:I|we)\b.*\b(?:cut|reduced|lowered|improved|raised|increased|brought|drove)\b)(.*?)\b(?:cut|reduced|lowered|improved|raised|increased|brought|drove)\b.*\d", re.I)   # "Better prompts cut the error rate to 4.2%"
 COMMON = set("about after also answer another because been before being both code could does done each from have help here into just like made make many more most much need never only other over some such than that their them then there these they thing this those through time very want well were what when where which while will with work would your result results team teams model models data project projects mine used using built build".split())
 # Different words for the same thing, so that a true statement survives being put another way.
@@ -177,6 +184,14 @@ def unbacked(text: str, cited: list[dict]) -> str | None:
             past = END_TO_END.sub(" ", past)   # the approved description of how I lead, not a claim to have done it all
         if (m := ALONE.search(past)) and m[0].lower() not in source.lower():
             return f'"{m[0]}" is not in the facts; say that I led data science and data engineering teams and did the work, then one practice or result from the facts'
+        if DESIGNED.search(past) and not (re.search(r"\bdemos?\b", s, re.I)):
+            return "no fact says who designed it or whose idea it was; describe how the system worked, and say that I led data science and data engineering teams and did the work"
+        for m in EVENT.finditer(past):
+            if next(g for g in m.groups() if g).lower() not in source.lower():
+                return f'no fact reports this event ("{m[0]}"); leave it out, or say that I have not shared an example of that'
+        for part in _clauses(past):
+            if ORG_DID.search(part) and len(_content(part)) >= 2 and max((_shared(part, f["text"]) for f in cited), default=0) < 0.5:
+                return f'no cited fact says that they did this: "{part.strip()[:100]}"; leave it out'
         if OWNED.search(past):
             return "the facts do not say what I owned; say that I led data science and data engineering teams and did the work, then one practice or result from the facts"
         if STAFFED.search(past):
@@ -345,6 +360,13 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
             return "association rules, two-tower networks and SVD belong to the recommendation engine; the customer-level next-purchase system is a different one, so leave it out or describe it in its own sentence"
         if re.search(r"\bvendor\b|\bunits per order\b|\bA/B\b", s, re.I) and re.search(r"next[- ]purchase|customer-level", s, re.I) and not re.search(r"recommendation engine|in-house|separate|different|\bnot\b", s, re.I):
             return "the recommendation engine replaced the vendor and had the A/B test, not the next-purchase system; keep them apart"
+    for s in sentences(text):
+        if numbers(s) & {"7e+06", "8.8e+06"} and re.search(r"\b(?:revenue(?! planning)|collected|cash|profits?|income|banked)\b", s, re.I) and not re.search(r"\b(?:no|not|none|never|rather than|instead of)\b|n['\u2019]t\b", s, re.I):
+            return "the total is measured and modeled value, and the $7M is modeled; never call either of them revenue, cash or profit"
+        real, demo = ({n for f in everything if f["kind"] == kind for n in numbers(f["text"])} for kind in ("real", "demo"))
+        real, demo = real - demo, demo - real
+        if re.search(r"\bdemos?\b", s, re.I) and not numbers(s) & demo and any("%" in n or n == "1850" for n in numbers(s) & real) and not re.search(r"\b(?:production|separate|different|not)\b", s, re.I):
+            return "that figure is from production, not from the demo; give the demo's own figure, or put the production result in its own sentence"
     for s in sentences(text):   # the parts of the total belong to several projects, never to one
         if "7e+06" in numbers(s) and bool(re.search("forecast", s, re.I)) != bool(re.search("analyst", s, re.I)):
             return "the $7M comes from the forecasts and the AI analyst together; never credit it to one of them"

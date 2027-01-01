@@ -21,7 +21,7 @@ COUNTED = re.compile(rf"\b({'|'.join(WORDS)})\b(?=(?:\W+\w+)?\W+(?:years?|months
 WOULD = re.compile(r"\b(?:would|could|can|will|carr(?:y|ies)|appl(?:y|ies)|bring|transfers?|translates?|adapt|extends?|on any|interchangeable)\b|\bI['’]d\b", re.I)
 NOT_ON = re.compile(r"\bnot (?:on |in |with )?(?:(?:snowflake|databricks|aws|azure|sap)(?:,? (?:or|and|nor) |, )?)+", re.I)   # the ones I have confirmed
 CLAIM = re.compile(r"\bI(?:['’]ve| have| had)?(?: also| already| successfully)? (?:use[ds]?|built|work(?:ed)?|r[au]n|shipped|deployed|delivered|led|know|managed|developed|implemented)\b([^.;\n]*)|\b(?:my|have|of) (?:\w+ )?experience (?:with|in|on)\b([^.;\n]*)|\bmy [^.;,\n]{0,40}?\b(?:ran|runs?|used?|uses|built|deployed|live[sd]?) (?:on|in|with|for)\b([^.;\n]*)", re.I)
-TURN = re.compile(r"\b(?:would|could|can|carr(?:y|ies))\b|['’]d\b", re.I)
+TURN = re.compile(r"\b(?:would|could|can|will|carr(?:y|ies)|transfers?|translates?|extends?|appl(?:y|ies))\b|['’]d\b", re.I)
 NEGATIVE = re.compile(r"\bI (?:have not|haven['’]t|have never|have no\b|do not have|don['’]t have|do not claim|don['’]t claim|did not|didn['’]t|lack|cannot|can['’]t|am not|have only|only have)|\bI['’](?:ve (?:not|never|only)|m not)\b|\b(?:no|without|limited|lack of) (?:\w+ ){0,3}experience\b|\bnot (?:in|part of) (?:the|my) work\b|\bnothing to show\b|\bnot done\b", re.I)
 # Things I have not worked with, or that the facts do not mention. They may only appear in a sentence that says so.
 UNPROVEN = re.compile(r"\b(aws|amazon web services|azure|sap|s/4hana|abap|snowflake|databricks|spark|pyspark|hadoop|kafka|flink|beam|fivetran|airbyte|nifi|teradata|informatica|synapse|redshift|sagemaker|kubernetes|docker|terraform|"
@@ -60,30 +60,36 @@ CHOSE = rf"(?:{PICKED}|{_WHO} (?:moved|built|shipped|changed|made)\b)"
 ALONE = re.compile(r"\b(?:single[- ]?handed(?:ly)?|by myself|on my own|all by me|solely|solo|(?:the )?sole \w+|I (?:alone|personally)|(?:was|am) the only|every (?:single )?line|(?:all|most) (?:of )?the code|from scratch|end[- ]to[- ]end|without (?:a|any|my) (?:team|help))\b|\bI \w+(?: [\w,-]+){0,9} myself\b|\b(?:writing|building|coding|designing|doing)\b[^.]*\bmyself\b"
                    r"|\bI \w+(?: \w+){0,3} entirely\b|\bI (?:built|wrote|did|made|designed|created|developed|coded)\b[^.,]{0,12}?\b(?:the (?:whole|full|complete)|all of|all the|everything)\b", re.I)
 END_TO_END = re.compile(r"\bend[- ]to[- ]end\b", re.I)
-OWNED = re.compile(rf"(?:\bI|{_Q}ve|\b(?:have|and|also|then)) (?:(?:fully|solely|personally|also) )?owned\b|\bI took (?:full )?ownership\b|(?:\bI|\band) was (?:solely |fully |personally |directly )?(?:responsible|accountable|in charge)\b|\bI had (?:full|sole|complete) (?:ownership|responsibility)\b", re.I)
+OWNED = re.compile(rf"(?:\bI|{_Q}ve|\b(?:have|and|also|then)) (?:(?:fully|solely|personally|also) )?owned\b|\bI took (?:full )?ownership\b|(?:\bI|\band) was (?:solely |fully |personally |directly )?(?:responsible|accountable|in charge)\b|\bI had (?:full |sole |complete )?(?:ownership|responsibility)\b", re.I)
 _CREW = r"(?:my|the|our) (?:team|engineers|data scientists|data engineers)"
-_TOOK = r"(?:\w+ ){0,2}?(?:handled|led|built|wrote|did|focused|took|ran|worked|covered|designed|coded|implemented)"
+_TOOK = r"(?:\w+ ){0,2}?(?:handled|led|built|wrote|did|focused|took|ran|worked|covered|designed|coded|implemented|maintained|managed|created|developed)"
 SPLIT = re.compile(rf"\b{_CREW} {_TOOK}\b.*\b(?:and|while|but) I {_TOOK}\b|\bI {_TOOK}\b.*\b(?:and|while|but) {_CREW} {_TOOK}\b", re.I)
 HABIT = re.compile(r"(?<!not )(?<!n't )(?<!n\u2019t )\b(?:always|every (?:morning|sprint|client|customer|project|team|release)|each (?:sprint|client|project|release))\b", re.I)
 OFTEN = re.compile(r"\b(?:daily|nightly|hourly|weekly|biweekly|monthly|quarterly|annual(?:ly)?|yearly|(?:every|each) (?:(?:two|three|few|other) )?(?:hour|day|week|month|quarter|year)s?)\b", re.I)
 REASON = re.compile(rf"({CHOSE}.*?)\b(?:because|due to|thanks to|so that|so (?!I\b|far\b|much\b|many\b)|the reason|for (?:its|their)|as (?:it|they) (?:was|were|is|are|had|gave)|since (?!\d))(.*)|({_WHO} (?:chose|picked|selected)\b[^:]*):(.*)", re.I)
 REASON_FIRST = re.compile(rf"^(?:because |since (?!\d))?(.*?),? so ({CHOSE}.*)|^(?:because|since(?! \d))\s+(.*?),\s*({CHOSE}.*)", re.I)
-REASON_TO = re.compile(rf"({_WHO} (?:chose|picked|selected|opted)\b.*?)\bto (?!(?:two|a|the|an)\b)(\w+ .*)|({PICKED}.*?)\b(?:for|to)\s+((?:\w+ ){{0,4}}?(?:fast|quick|speed|cheap|low|latency|cost|scal|reliab|eas[iy]|simpl|secur|performan).*)", re.I)   # "to keep latency low"
+REASON_TO = re.compile(rf"({_WHO} (?:chose|picked|selected|opted|went with)\b.*?)\bto (?!(?:two|a|the|an)\b)(\w+ .*)|({PICKED}.*?)\b(?:for|to)\s+((?:\w+ ){{0,4}}?(?:fast|quick|speed|cheap|low|latency|cost|scal|reliab|eas[iy]|simpl|secur|performan).*)", re.I)   # "to keep latency low"
 PASSIVE = re.compile(r"(.*\b(?:was|were) (?:chosen|picked|selected)) (?:to|for|because|since|as|due to)\b(.*)|(.*\b(?:was|were) used) (?:because|since|due to)\b(.*)", re.I)
-FOR_WHAT = re.compile(rf"({_WHO} (?:chose|picked|selected)\b[^,]*?)\bfor ((?!.*\b(?:analyst|persona|chatbot|assistant|agent|recommend\w*|forecast\w*|search|report\w*|pipelines?|projects?|work|team|production)\b).+)", re.I)   # "chose Gemini for multi-turn conversation" is a reason, "for the analyst" is not
+FOR_WHAT = re.compile(rf"({_WHO} (?:chose|picked|selected)\b[^,]*?)\bfor ((?!(?:[\w-]+ ){{0,3}}?(?:analyst|persona|chatbot|assistant|agent|recommend\w*|forecast\w*|search|report\w*|pipelines?|projects?|work|team|production|divisions?|categor\w+|stores?|clients?)\b).+)", re.I)   # "chose Gemini for multi-turn conversation" is a reason, "for the analyst" is not
 PRAISE = re.compile(r"^(?:it|they|that|this)\b.{0,20}\b(?:was|were|had|gave|offered|cost)\b.*\b(?:cheap|fast|quick|accura|best|better|simpl|eas[iy]|reliab|scal|strong|lower|less|fewer)", re.I)   # "I chose X. It was the cheapest."
 _MOVED = r"\b(?:cut|reduced|lowered|improved|raised|increased|brought|reached|got|fell|dropped|rose|went|achieved|delivered)\b"
-CAUSE = re.compile(rf"{_MOVED}.*?\d.*?\b(?:through|thanks to|because of|due to|because|using|via|once|by (?=\w+ing\b)|(?:after|when) (?=(?:I|we|my team|the team)\b)|with (?!(?:a|an|the|my|under|over|about)\b|\d))\s*((?!\d).*)"
+CAUSE = re.compile(rf"{_MOVED}.*?\d.*?\b(?:through|thanks to|because of|due to|because|using(?! (?:them|it)\b)|via|once|by (?=\w+ing\b)|(?:after|when) (?=(?:I|we|my team|the team)\b)|with (?!(?:a|an|under|over|about|teams?|\w+ teams|planners|leaders|merchants)\b|\d))\s*((?!\d).*)"
                    rf"|^(?:by|through|thanks to|because of|due to)\s+((?!\d).*?),.*{_MOVED}.*\d"
                    rf"|{_MOVED}[^.]*?\bby\s+(\w+ing\b[^,]*),.*\d"
                    r"|\b(?:achieved|did|reached|got|managed) (?:this|that|it) (?:through|by|with|using|via|thanks to)\s+(.*)", re.I)
 TOOL = re.compile(r"\b(?:bigquery|gemini|vertex ai|google cloud|fastapi|airflow|dataform|looker|tableau|copilot|xgboost|lightgbm|prophet|python|claude|llama|hive|presto|cassandra|svd|tensorflow|two-tower|association rules)\b", re.I)
 # Two kinds of claim that no approved fact makes, however they are worded: who joined or was trained, and what was hard or broken.
-_PEOPLE = r"(?:(?:the|a|an|my|our|this|that|these|those|whole|entire|full|all|of|new|junior|senior|data|science|engineering|ml|ai|analytics|both|and|original|in-house|best|first|every|each|\w+teen|\d+|two|three|four|five|six|ten) ){0,6}(?:team(?!['\u2019]s)|teams(?!['\u2019])|engineers?|scientists?|staff|hires|people)\b"
-STAFFED = re.compile(rf"\b(?:hired|recruited|onboarded|interviewed|trained|upskilled|taught|staffed|assembled|put together|brought (?:in|on|together)|built(?: up)?|grew|scaled|expanded)(?: up)? {_PEOPLE}|\b(?:team|engineers?|scientists?|staff|people)\b[^,;]{{0,30}}\b(?:was|were|I|I had|I personally) (?:\w+ )?(?:hired|recruited|trained|onboarded)\b|\b(?:I|we|and) (?:\w+ )?(?:hired|recruited)\b|\bI did (?:all )?(?:of )?the (?:hiring|recruiting|training)\b", re.I)
+_THING = r"(?:models?|networks?|forecasts?|engines?|pipelines?|reports?|dashboards?|tools?|systems?|simulators?|personas?|recommend\w*|analy(?:st|tics) agent|churn|for|that|which|with|by|so|used|on|in)"
+_GROUP = r"(?:team(?!['\u2019]s)|teams(?!['\u2019])|engineers?|scientists?|staff|people|planners?|leaders|marketers|hires)\b"
+_SOME = rf"(?:(?!{_THING}\b)[\w-]+ ){{0,6}}?"
+STAFFED = re.compile(rf"\b(?:I|we|and)(?:{_Q}ve)? (?:\w+ )?(?:hired|recruited|onboarded|interviewed|upskilled)\b|\b(?:hired|recruited|onboarded|upskilled|trained|taught|staffed|assembled|put together|brought (?:in|on|together)|built(?: up)?|grew|scaled|expanded) {_SOME}{_GROUP}|\b(?:trained|taught) {_SOME}(?:analysts|them)\b"
+                     rf"|\b{_GROUP}[^,;]{{0,30}}\b(?:was|were|I|I had|I personally) (?:\w+ )?(?:hired|recruited|trained|onboarded|upskilled)\b|\bI did (?:all )?(?:of )?the (?:hiring|recruiting|training)\b", re.I)
 _TROUBLE = r"(?:problem|challenge|obstacle|issue|hurdle|difficulty|difficulties|bottleneck|struggle|barrier|headache|pain point)s?"
-TROUBLE = re.compile(rf"\b(?:biggest|main|hardest|toughest|worst|greatest|major|key|primary|real|only|one|a|first|constant)(?: \w+){{0,2}} {_TROUBLE}\b|\b(?:struggled|wrestled|battled|fought) with\b|\b(?:suffered from|plagued by|held (?:us |me )?back|slowed (?:us|me) down)\b|\bwhat made (?:it|this|that) (?:hard|difficult)\b"
+TROUBLE = re.compile(rf"\b(?:biggest|main|hardest|toughest|worst|greatest|major|key|primary|constant)(?: \w+){{0,2}} (?:{_TROUBLE}|part)\b|\b(?:one|a|an|the|our|my|first|real)(?: \w+){{0,2}} {_TROUBLE}(?: \w+){{0,4}} (?:was|were|came)\b|\b(?:faced|hit|met|had|overcame|ran into) (?:\w+ ){{0,3}}{_TROUBLE}\b"
+                     r"|\b(?:struggled|wrestled|battled|fought) with\b|\b(?:suffered from|plagued by|held (?:us |me )?back|slowed (?:us|me) down)\b|\bwhat made (?:it|this|that) (?:hard|difficult)\b"
                      r"|\b(?:poor|bad|messy|dirty|incomplete|inconsistent|unreliable|low)[- ](?:\w+[- ]){0,2}(?:data|records|counts)\b|\b(?:data|records)(?: \w+){0,4} (?:was|were) (?:\w+ )?(?:poor|bad|messy|dirty|incomplete|inconsistent|unreliable|wrong)\b", re.I)
+_HELPED = re.compile(r"^(?:in [\w ]+, )?(?!.*\b(?:I|we)\b.*\b(?:cut|reduced|lowered|improved|raised|increased)\b)(.*?)\b(?:cut|reduced|lowered|improved|raised|increased)\b.*\d", re.I)   # "Better prompts cut the error rate to 4.2%"
+_AMOUNT = r"(?:about |around |roughly |approximately |some |the (?:other |remaining )?)?\$"
 COMMON = set("about after also answer another because been before being both code could does done each from have help here into just like made make many more most much need never only other over some such than that their them then there these they thing this those through time very want well were what when where which while will with work would your result results team teams model models data project projects mine used using built build".split())
 # Different words for the same thing, so that a true statement survives being put another way.
 ALIKE = {w: group.split()[0] for group in ("arithmetic math maths sums calculation calculations calculate figures numbers compute computes computed computing", "beat beats beating outperformed outperforms performed win wins won winning better best",
@@ -107,7 +113,7 @@ def also_cited(text: str, cited: list[dict], everything: list[dict]) -> list[dic
     for s in sentences(GAP.sub(" ", text)):
         said = {"L1": r"\bI led data science and data engineering teams\b", "L2": r"\bI did the work\b"}
         out += [f for f in everything if f["id"] in said and re.search(said[f["id"]], s)]
-        for part in _clauses(_claimed(s)):
+        for part in [_claimed(s), *_clauses(_claimed(s))]:
             if len(_content(part)) < 3 or not re.search(r"\b(?:I|my)\b", part, re.I) or max((_shared(part, f["text"]) for f in out), default=0) >= 0.6:
                 continue
             projects = {f["project"] for f in out if f.get("project")}   # a source from another project would be the wrong one
@@ -170,13 +176,15 @@ def unbacked(text: str, cited: list[dict]) -> str | None:
             return "the facts do not say what I owned; say that I led data science and data engineering teams and did the work, then one practice or result from the facts"
         if STAFFED.search(past):
             return "no fact says who was hired, trained or brought in, or that I built a team; say that I led data science and data engineering teams, and that I have led and mentored data scientists and data engineers"
-        if (m := TROUBLE.search(re.sub(r"\b(?:your|you)\b[^,]*", " ", past))) and not s.rstrip().endswith("?") and not any(_shared(past, f["text"]) >= 0.6 for f in cited):
+        if (m := TROUBLE.search(re.sub(r"\b(?:your|you)\b[^,]*", " ", past, flags=re.I))) and not s.rstrip().endswith("?") and not any(_shared(past, f["text"]) >= 0.6 for f in cited):
             return f'no fact describes a problem I ran into ("{m[0]}"); say that I have not shared that, then the closest result or how I work'
         if (why := _why(past, before)) and not _reason_holds(*why, cited):
             return "no cited fact gives that reason for my choice; cite the fact that does, or say that I have not shared why"
         before = past if re.search(rf"{_WHO} (?:chose|picked|selected|preferred|switched|went|opted)\b", past, re.I) else ""
         if (m := CAUSE.search(past)) and _shared(next(g for g in m.groups() if g is not None), "\n".join(f["text"] for f in cited if (numbers(s) or numbers(last)) & numbers(f["text"]))) < 0.5:
             return "no cited fact says what caused this result; state the result, and say that I have not shared what caused it if that was asked"
+        if (m := _HELPED.search(past)) and len(_content(m[1])) > 1 and _shared(m[1], "\n".join(f["text"] for f in cited if numbers(s) & numbers(f["text"]))) < 0.5:
+            return "no cited fact says that this caused the result; state the result, and say that I have not shared what caused it if that was asked"
         last = s
         for part in _clauses(re.sub(r"\byour\b[^,]*,?", " ", past, flags=re.I)):
             for m in OFTEN.finditer(part):
@@ -334,11 +342,12 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
             return "the $8.8M is the total of all my work; never credit it to one project or industry"
         if re.search("persona", text, re.I) and numbers(s) & {"1850", "21%", "4.2%", "12"} and not re.search(r"analyst(?! agent and)", s, re.I):
             return "the test results and response time belong to the AI analyst, not the marketing persona; name the AI analyst in that sentence"
-        if "1.8e+06" in numbers(s) and not {"7e+06", "8.8e+06"} & numbers(s) and re.search(r"\bmodeled\b|\bforecast|\banalyst\b", s, re.I):
-            return "the $1.8M is the measured part: tracked online sales after identified products went live, an outside vendor's contract that ended, and recovered hotel bookings"
-        if "7e+06" in numbers(s) and not {"1.8e+06", "8.8e+06"} & numbers(s) and re.search(r"\bmeasured\b|\bhotel|\bvendor|\btracked\b", s, re.I):
-            return "the $7M is the modeled part, from decisions teams made with my forecasts and AI analyst"
-        if re.search(r"\bpacking\b", s, re.I) and "packing" in " ".join(f["text"] for f in everything if f["kind"] == "demo") and not re.search(r"\bdemo\b", s, re.I) and not WOULD.search(s):
+        for part in re.split(rf"(?:[,;:]\s*(?:and |while |but |with |plus )?|\s(?:and|while|but|with|plus) )(?={_AMOUNT})", s.replace("measured and modeled", "")):   # one amount at a time
+            if "1.8e+06" in numbers(part) and re.search(r"\bmodeled\b|\bforecast|\banalyst\b", part, re.I):
+                return "the $1.8M is the measured part: tracked online sales after identified products went live, an outside vendor's contract that ended, and recovered hotel bookings"
+            if "7e+06" in numbers(part) and re.search(r"\bmeasured\b|\bhotel|\bvendor|\btracked\b", part, re.I):
+                return "the $7M is the modeled part, from decisions teams made with my forecasts and AI analyst"
+        if re.search(r"\bpacking\b", s, re.I) and "packing" in " ".join(f["text"] for f in everything if f["kind"] == "demo") and not re.search(r"\b(?:demo|sample|invented)\b", s, re.I) and not WOULD.search(s):
             return "packing work appears only in the demo; in production I forecast shipments, used for staffing, carrier allocation and peak planning"
     for m in COUNTED.finditer(text):
         if not re.search(rf"\b{m[0]}\b", source, re.I):

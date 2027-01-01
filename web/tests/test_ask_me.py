@@ -538,6 +538,16 @@ def checked(text, *ids):
     ("The Fulfillment Forecast demo shows 48% more packing work in stores next week.", ["M7"]),
     ("About $1.8M is measured: tracked online sales, an outside vendor's contract that ended, and recovered hotel bookings. About $7M is modeled.", ["R2"]),
     ("My production work runs on Google Cloud. I would apply the same design on your AWS setup.", ["T7"]),
+    ("My production work runs on Google Cloud, and the same design transfers cleanly to your Snowflake setup.", ["T7", "T13"]),
+    ("Your messy store data is where I would start, with pipelines that clean and match records.", ["R20", "N1"]),
+    ("I start from a business problem and ship the simplest model that wins.", ["W6", "W2"]),
+    ("I compared managed models and neural networks, and I selected a winner for each division.", ["P2"]),
+    ("My demand forecasts reached 93% median weekly accuracy across 10+ product categories, with teams using them for merchandising, finance and buying.", ["R9", "R10"]),
+    ("In the sample data, packing work is 48% higher next week.", ["M7"]),
+    ("In telecom, targeted retention campaigns reduced churn by 5% in key segments.", ["R17"]),
+    ("My cancellation-risk model cut same-day cancellations by 10% across a 10,000+ property network.", ["R14"]),
+    ("About $1.8M of the $8.8M is measured, from tracked online sales, a vendor contract that ended and recovered hotel bookings, and about $7M is modeled, from decisions teams made with my forecasts and AI analyst.", ["R1", "R2"]),
+    ("I led and mentored data science and data engineering teams while staying hands-on with the work.", ["L1", "L2", "A7"]),
 ])
 def test_supported_claims_and_honest_gaps_pass(text, ids):
     assert checked(text, *ids) is None
@@ -638,6 +648,18 @@ def test_supported_claims_and_honest_gaps_pass(text, ids):
     ("About $1.8M is modeled from my forecasts.", ["R2"]),
     ("About $7M is measured, from recovered hotel bookings.", ["R2"]),
     ("I built my forecasting work on AWS and Google Cloud.", ["T7"]),
+    ("I trained and mentored data scientists and data engineers.", ["A7"]),
+    ("I trained the marketing team to use the Copilot persona.", ["R19"]),
+    ("I built a strong team of data scientists and data engineers.", ["L1", "A7"]),
+    ("The hardest part of my demand forecasts was getting buy-in from merchandising and finance.", ["R9", "R10"]),
+    ("I cut the AI analyst's error rate from 21% to 4.2% with the governed metric definitions and code checks.", ["R6", "T1"]),
+    ("Governed metric definitions and code checks cut the AI analyst's error rate from 21% to 4.2%.", ["R6", "T1"]),
+    ("I chose Gemini for multi-turn conversation and governed metric definitions on the AI analyst.", ["T1", "T8"]),
+    ("We went with Gemini to support multi-turn conversation.", ["T1", "T8"]),
+    ("I had ownership of the demand forecasts across 10+ product categories.", ["L1", "R9"]),
+    ("My team maintained the BigQuery pipelines while I built the AI analyst.", ["L1", "T1"]),
+    ("About $1.8M of the $8.8M is modeled from my forecasts and AI analyst.", ["R1", "R2"]),
+    ("About $1.8M of the $8.8M is modeled from my forecasts and AI analyst, and about $7M is measured from recovered hotel bookings.", ["R1", "R2"]),
 ])
 def test_invented_claims_are_held_back(text, ids):
     assert checked(text, *ids)
@@ -647,6 +669,7 @@ def test_invented_claims_are_held_back(text, ids):
     ("I haven't shared how many people were on my team. I led data science and data engineering teams, and I did the work.", [], {"L1", "L2"}),
     ("I work directly with VP and C-level stakeholders to pick the problem, build the business case and frame the return.", ["N5"], {"A8"}),
     ("I chose Gemini because it was the cheapest.", ["T8"], set()),
+    ("I lead AI, machine learning and data science solutions, from the business problem to a working product.", ["W2"], {"A1"}),
     ("I won an award for my forecasts.", [], set()),
     ("My customer-level next-purchase recommendations ran weekly in production, and I used purchase history to find the right products.", ["T3", "P5"], set()),
     ("For your online store inventory and price rules, I would start from one decision and get a small version working on real data.", ["W1", "W6"], set())])
@@ -696,7 +719,7 @@ READY = "These are ready"
 
 
 @pytest.mark.parametrize("question, topic", [
-    ("How long did the AI analyst take to build?", None), ("How do you handle changing requirements?", "changes"), ("Tell me about a time requirements changed.", None), ("Did you need deep learning for your forecasts?", "deep"), ("Why BigQuery?", None), ("Why Gemini and not another model?", None),
+    ("How long did the AI analyst take to build?", None), ("How do you handle changing requirements?", "changes"), ("Tell me about a time requirements changed.", None), ("Describe a time when priorities shifted.", None), ("What happened when the scope changed on the demand forecast?", None), ("What went wrong with the neural network forecast?", None), ("Did you need deep learning for your forecasts?", "deep"), ("Why BigQuery?", None), ("Why Gemini and not another model?", None),
     ("What was the toughest part of the demand forecast?", None), ("Who labeled the 1,850 questions?", None), ("Tell me about a time a stakeholder disagreed with you.", None),
     ("What exactly got the error rate down from 21% to 4.2%?", None), ("Why did you choose that approach?", None), ("What did you own?", "role"), ("Were you hands-on or just managing?", "role"),
     ("Which parts of the AI analyst did you personally write?", "role"), ("Why association rules instead of deep learning?", "vendor"), ("Why did you forecast shipments per order and not revenue?", "staffing"),
@@ -756,9 +779,13 @@ def test_the_short_privacy_line_follows_the_settings(monkeypatch):
     monkeypatch.setenv("LOG_QUESTIONS", "1")
     page = client.get("/").text
     assert "Chats kept for 30 days · <u>Privacy</u>" in page and "We keep chats for 30 days" in page and 'href="/about-data/#chats"' in page
+    assert "Saved answers · Chats kept" in page and "Saved answers from facts I approved" in page
     monkeypatch.delenv("LOG_QUESTIONS")
     page = client.get("/").text
-    assert "30 days" not in page and "<!--chat" not in page
+    assert "30 days" not in page and "<!--chat" not in page and "#chats" not in page and "Saved answers · <u>" in page
+    monkeypatch.setattr(llm, "available", lambda: True)
+    page = client.get("/").text
+    assert "Live AI answers from facts I approved" in page and "Questions go to Google" in page and "Saved answers" not in page
 
 
 @pytest.mark.parametrize("names", ["Databricks and Azure", "Databricks, Azure or SAP", "AWS, and Azure", "Databricks"])

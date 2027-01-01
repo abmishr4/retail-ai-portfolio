@@ -45,9 +45,14 @@ def notice(gemini: bool) -> str:
     return "Questions go to Google, so leave out anything private." if gemini else ""
 
 
-def kept() -> str:
+def kept(live: bool) -> str:
     """The few words that stay beside a chat; the whole notice is one tap away."""
-    return "Chats kept for 30 days · " if enabled() else ""
+    return ("" if live else "Saved answers · ") + ("Chats kept for 30 days · " if enabled() else "")
+
+
+def more() -> str:
+    """A link to the fuller explanation, which exists only while chats are kept."""
+    return ' <a href="/about-data/#chats">More about privacy</a>' if enabled() else ""
 
 
 def privacy(gemini: bool, remembered: bool = False) -> str:

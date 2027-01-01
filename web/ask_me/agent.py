@@ -230,8 +230,9 @@ A_QUESTION = re.compile(r"\bI have (?:a|one|another) (?:\w+ )?question\b|\b(?:i|
 JUST_ASKING = re.compile(r"\bI have (?:a|one|another) (?:\w+ )?question\b|\bI(?:['\u2019]m| am) (?:a|an|the) (?:\w+ )?(?:recruiter|hiring manager|interviewer)\b|\b(?:i|we)(?: would|['\u2019]d)? (?:want|need|like) to (?:know|ask|understand|hear|see)\b", re.I)   # says nothing about their business
 # Details about my work that I have not published. Saying so is the honest answer, with or without the model.
 UNSHARED = re.compile(r"\bhow long\b.*\b(?:to (?:build|make|develop|finish|train|launch|ship|write)|took to|spen[dt]|build(?:ing)?)\b|\bhow (?:big|small|large)\b.*\bteam\b|\bhow many (?:people|engineers|scientists|analysts)\b.*\b(?:team|report|manage|hire)\w*|\bwho (?:labell?ed|worked (?:on|with))\b|\b(?:tell me about|describe) a time\b"
-                      r"|\b(?:toughest|worst) part\b|\bwhat went wrong\b|\bhow much\b(?!.*\bsearch\b).*\bcost to\b|\bwhat did\b(?!.*\bsearch\b).*\bcost\b|\bwhat (?:exactly |actually )?(?:got|brought|caused|drove)\b.*\b(?:error|accuracy)\b|\b(?:why|what made you|how did you (?:decide|choose|pick|select|settle))\b.*\b(?:bigquery|gemini|fastapi|google cloud|gcp|airflow|looker|tableau|copilot)\b", re.I)
-METHOD = re.compile(r"\bhow (?:do|would) you (?:usually |normally )?(?:handle|deal with|manage|respond to|cope with|react to)\b.*\b(?:chang\w+|shift\w*|moving) (?:\w+ )?(?:requirements?|scope|priorit\w+|goals?|targets?)\b|\bwhen (?:the )?(?:requirements|scope|priorities) (?:change|shift)", re.I)   # how I work, not what once happened
+                      r"|\b(?:toughest|worst) part\b|\bwhat went wrong\b|\bwhat happened when\b|\bhow much\b(?!.*\bsearch\b).*\bcost to\b|\bwhat did\b(?!.*\bsearch\b).*\bcost\b|\bwhat (?:exactly |actually )?(?:got|brought|caused|drove)\b.*\b(?:error|accuracy)\b|\b(?:why|what made you|how did you (?:decide|choose|pick|select|settle))\b.*\b(?:bigquery|gemini|fastapi|google cloud|gcp|airflow|looker|tableau|copilot)\b", re.I)
+METHOD = re.compile(r"\bhow (?:do|would) you (?:usually |normally )?(?:handle|deal with|manage|respond to|cope with|react to)\b.*\b(?:chang\w+|shift\w*|moving) (?:\w+ )?(?:requirements?|scope|priorit\w+|goals?|targets?)\b|\bwhen (?:the )?(?:requirements|scope|priorities) (?:change|shift)\b", re.I)   # how I work, not what once happened
+INCIDENT = re.compile(r"\b(?:tell me about|describe) (?:a|one|the) time\b|\bwhat happened\b|\bwent wrong\b", re.I)
 DEEP = re.compile(r"\bdeep learning\b|\bneural net", re.I)
 LEANS = re.compile(r"^\W*and\b|\b(?:that|this|it|those|these|them|the (?:same|model|method|approach|system|results?))\b", re.I)   # says what it is about only through the last turn
 SMALL = re.compile(r"\b(?:small(?:er)?|tiny|startup|start-up|overkill|just me|(?:\d|1\d|two|three|four|five|ten)[- ](?:person|people))\b", re.I)
@@ -255,9 +256,10 @@ def prepared(question: str, history: list[dict]) -> dict | None:
 def _prepared(question: str, history: list[dict]) -> dict | None:
     if exact(question) or is_job(question):
         return closest(question)
-    if METHOD.search(question):
+    happened = INCIDENT.search(question)
+    if METHOD.search(question) and not happened:
         return TOPICS["changes"]
-    if DEEP.search(question) and re.search(r"\bforecast", question, re.I) and not re.search(r"\brecommend|\bassociation\b", question, re.I):
+    if DEEP.search(question) and not happened and re.search(r"\bforecast", question, re.I) and not re.search(r"\brecommend|\bassociation\b", question, re.I):
         return TOPICS["deep"]
     if DETAIL.search(question) or WHAT_CAUSED.search(question):
         return None

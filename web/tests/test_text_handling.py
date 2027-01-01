@@ -10,12 +10,15 @@ JOB = ("Senior data scientist. You will build demand forecasts for 200 warehouse
 DIRECT = ["What happens to the text I submit?", "What happens to my data?", "Is this chat private?", "Do you save my messages?", "How long do you keep this conversation?",
           "Does Google see what I type?", "Who can read this chat?", "Do you have a privacy policy?", "Before I paste our job description, is it stored anywhere?",
           "I'm a recruiter. Is this recorded?", "Will you share my job description with anyone?", "Can I delete this chat?", "Is what I paste here used to train a model?",
-          "Is it safe to paste a confidential job spec here?", "Are you logging this?", "Where does the text I paste go?", "Do you keep chats?"]
+          "Is it safe to paste a confidential job spec here?", "Are you logging this?", "Where does the text I paste go?", "Do you keep chats?",
+          "Do you read my messages?", "Does this site track me?", "Is my text sent to Google?", "I want to know if this chat is recorded."]
 MIXED = ["Assess this role and tell me what happens to the text I paste.", "How accurate were your forecasts, and do you store my questions?", "What have you built? And is this chat saved?",
          "If I paste a role description here, what can this chat tell me about your fit, and what happens to the text I submit?", JOB + " Also, what happens to the text I paste?"]
 WORK = ["How did you store sales data?", "How would you keep our customer data private?", "Did you share the results with leadership?", "How do you keep a model from getting worse?",
         "Did you train the model on all orders?", "We need to process patient records securely. Can you help?", "How does this chat work?", "Is the 78% on the demo the same as your 4.2% error rate?",
-        "Can I see the code?", "Did the store teams see the forecasts?", JOB]
+        "Can I see the code?", "Did the store teams see the forecasts?", "What proof can I look at on this site that you test your models?",
+        "Can you read this job post and tell me if you are a fit?", "Can I see your test results on this site?", "Can you answer this question: how did you keep forecasts fresh?", "Did you keep the site simple?",
+        "Is the code of this site public?", "Does this role suit someone who keeps data private?", "Role: engineer. You will store the text and images in a warehouse.", "How do you process the text in a search?", JOB]
 
 
 @pytest.fixture(autouse=True)

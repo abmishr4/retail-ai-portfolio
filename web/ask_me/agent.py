@@ -182,7 +182,7 @@ SHIPS = re.compile(r"ship|deliver|logistic|warehous|fulfil|carrier|parcel|courie
 # Answered only when the question asks for them outright (see `fixed`), never on a shared word.
 ASKED_OUTRIGHT = {"names", "contact"}
 # These words alone do not show what a question is about.
-EVERYDAY = set("approach choose chose same next first work fit plan project build start code live role years made make how change new never tool learn own open best money data team call right".split())
+EVERYDAY = set("need needs small smaller smallest approach choose chose same next first work fit plan project build start code live role years made make how change new never tool learn own open best money data team call right".split())
 
 
 # They fit several topics, so a word that fits only one counts for more.
@@ -207,33 +207,53 @@ def closest(question: str, among: set[str] | None = None) -> dict | None:
 
 
 # A saved answer shares a word with these questions but does not answer them.
-DETAIL = re.compile(r"\bhow (?:long|big|much time|many (?:people|engineers|scientists|months|weeks|hours))\b|\bwho (?!are you\b)|\bwhen did\b|\bwhat (?:went wrong|happened|was the (?:toughest|hardest|worst) part)\b|\b(?:toughest|hardest|worst) part\b|\bhow (?:do|did|would) you (?:handle|deal|cope|react|monitor)\b", re.I)
-WHY_ASKED = re.compile(r"^\W*(?:(?:and|but|so|ok|okay)\W+)*why\b|\bwhy (?:did|do|not|was|were|that|this)\b|\bwhat made you\b", re.I)
+DETAIL = re.compile(r"\bhow much\b.*\bcost\b|\bever (?:fail|break|go wrong)|\bthe same as\b|\bhardest\b.*\b(?:analyst|recommend\w*|search|persona|simulator|hotels?|telecom|churn|staffing)\b|\bhow (?:long|big|much time|many (?:people|engineers|scientists|months|weeks|hours))\b|\bwho (?!are you\b)|\bwhen did\b|\b(?:tell me about|describe) a time\b|\bwhat (?:went wrong|happened|was the (?:toughest|hardest|worst) part)\b|\b(?:toughest|hardest|worst) part\b|\bhow (?:do|did|would) you (?:handle|deal|cope|react|monitor)\b", re.I)
+WHY_ASKED = re.compile(r"^\W*(?:(?:and|but|so|ok|okay)\W+)*why\b|\bwhy (?:did|do|not|was|were|that|this)\b|\bwhat made you\b|\bhow did you (?:decide|choose|pick|select|settle)\b", re.I)
 WHAT_CAUSED = re.compile(r"\bwhat (?:exactly |actually )?(?:got|brought|caused|drove|made|helped)\b", re.I)
 MY_PART = re.compile(r"\b(?:what|which parts?)\b.{0,40}\byou (?:personally |actually |really )?(?:own|owned|write|wrote|do yourself)\b|\byour (?:own )?(?:role|part|contribution)\b|\bhands[- ]on\b|\b(?:did|do) you (?:build|write|do) (?:it|this|that|them) (?:yourself|alone)\b", re.I)
 SAME_SUBJECT = re.compile(r"\b(?:accura\w+|test(?:ed)?|measured?|results?|work out)\b", re.I)   # "how accurate was it?"
 GIVES_WHY = {"vendor", "hardest", "turned", "staffing", "search", "numbers"}   # saved answers that state a reason
+TESTED = {"vendor", "staffing", "accuracy", "analyst", "numbers", "outside"}   # saved answers that say how good something was
+WHAT_I_NEED = re.compile(r"\bwhat (?:would|do|will|might) you need\b", re.I)
+EVERY_LLM = re.compile(r"\balways\b.*\b(?:llms?|gen ?ai)\b", re.I)
+JUST_ASKING = re.compile(r"\b(?:i|we)(?: would|['\u2019]d)? (?:want|need|like) to (?:know|ask|understand|hear|see)\b", re.I)   # says nothing about their business
 LEANS = re.compile(r"\b(?:that|this|it|those|these|them|the same)\b", re.I)   # says what it is about only through the last turn
 SMALL = re.compile(r"\b(?:small(?:er)?|tiny|startup|start-up|overkill|just me|(?:\d|1\d|two|three|four|five|ten)[- ](?:person|people))\b", re.I)
+
+
+def _before(history: list[dict]) -> dict | None:
+    """What the conversation is about: the last question that names its own subject."""
+    for turn in reversed(history):
+        said = turn.get("question", "")
+        if (t := closest(said)) or not LEANS.search(said):
+            return t
+    return None
 
 
 def prepared(question: str, history: list[dict]) -> dict | None:
     """The saved answer that fits, or None. A wrong answer is worse than saying that live answers are off."""
     if exact(question) or is_job(question):
         return closest(question)
-    if MY_PART.search(question) and not ABOUT_THEM.search(question):
-        return TOPICS["role"]
     if DETAIL.search(question) or WHAT_CAUSED.search(question):
         return None
-    if history and len(question) < 60 and LEANS.search(question) and SAME_SUBJECT.search(question):
-        return closest(history[-1].get("question", ""))
+    if MY_PART.search(question) and not ABOUT_THEM.search(question):
+        return TOPICS["role"]
+    if WHAT_I_NEED.search(question):
+        return TOPICS["need"]
+    if EVERY_LLM.search(question):
+        return TOPICS["turned"]
+    if SMALL.search(question) and re.search(r"\b(?:clients?|compan(?:y|ies)|business(?:es)?|teams?|shops?|startups?|us)\b", question, re.I):
+        return TOPICS["smaller"]
+    if history and len(question) < 60 and LEANS.search(question) and SAME_SUBJECT.search(question) and not closest(SAME_SUBJECT.sub(" ", question)):
+        before = _before(history)
+        return before if before and before["id"] in TESTED else None
     if not WHY_ASKED.search(question):
         return closest(question)
     tool = {m.lower() for m in re.findall(r"\b(?:bigquery|gemini|python|airflow|copilot|xgboost|looker|tableau|google cloud|gcp)\b", question, re.I)}
     if not tool and (t := closest(question, GIVES_WHY)):
         return t
     if LEANS.search(question) and not tool and history:   # "why that approach?" is about the last question
-        before = closest(history[-1].get("question", ""))
+        before = _before(history)
         return before if before and before["id"] in GIVES_WHY else None
     return None
 
@@ -296,7 +316,7 @@ def redirect(asked: set[str], ms: int = 0) -> dict:
 
 def saved(question: str, asked: set[str], reason: str, ms: int = 0, history: list[dict] | None = None) -> dict:
     note = WHY.get(reason, "Saved answer")
-    if ABOUT_THEM.search(question) and not (exact(question) or is_job(question) or USED_IT.search(question)):
+    if ABOUT_THEM.search(JUST_ASKING.sub(" ", question)) and not (exact(question) or is_job(question) or USED_IT.search(question) or WHAT_I_NEED.search(question)):
         if SMALL.search(question) and _fits(question) == [SAVED["other_fit"]]:
             t = TOPICS["smaller"]
             return _approved(t, _next([], asked | {t["id"]}, t), engine="saved", note=note, ms=ms, reason=reason)

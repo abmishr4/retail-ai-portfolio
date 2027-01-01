@@ -46,17 +46,30 @@ EMPLOYED = re.compile(r"\b(?:work(?:ed|ing)?|employ(?:ed|er)|clients?|joined|hir
 
 
 # "I haven't shared how long it took": an honest gap, up to the end of its clause.
-GAP = re.compile(r"\b(?:I (?:have not|haven['\u2019]t) (?:shared|published|said)|(?:that|this)(?: detail| part)? (?:is not|isn['\u2019]t) something I (?:have shared|share)(?: here)?)\b(?:(?! (?:and|but|though|so|because) (?:I|my|the|it)\b)[^.,;:!?\n]){0,90}[.,;]?", re.I)
+GAP = re.compile(r"\b(?:I (?:have not|haven['\u2019]t) (?:shared|published|said)|(?:that|this)(?: detail| part)? (?:is not|isn['\u2019]t) something I (?:have shared|share)(?: here)?)\b(?:(?! (?:but|though|so|because|since)\b| and (?:I|my|the|it|we|our|they)\b)[^.,;:!?\n]){0,90}[.,;]?", re.I)
 
 # ---- what I did, owned and why: claims with no number or name to check, so they are compared with the cited facts ----
-ALONE = re.compile(r"\b(?:single[- ]?handed(?:ly)?|by myself|on my own|all by me|solely|solo|(?:the )?sole \w+|I (?:alone|personally)|(?:was|am) the only|every (?:single )?line|(?:all|most) (?:of )?the code|entire(?:ly)?|from scratch|end[- ]to[- ]end|without (?:a|any|my) (?:team|help))\b|\bI \w+(?: \w+){0,6} myself\b", re.I)
-OWNED = re.compile(r"\bI (?:owned|was (?:solely |fully |personally )?(?:responsible|accountable|in charge))\b|\bI had (?:full|sole|complete) (?:ownership|responsibility)\b", re.I)
-HABIT = re.compile(r"\b(?:always|every (?:week|month|day|morning|sprint|client|customer|project|team|release)|each (?:week|month|sprint|client|project)|weekly|monthly|biweekly)\b", re.I)
-CHOSE = r"\bI(?: \w+){0,2} (?:chose|picked|selected|used|preferred|switched|moved|dropped|replaced|decided|went|opted|built|shipped|changed|kept|adopted)\b"
-REASON = re.compile(rf"({CHOSE}.*?)(?:\b(?:because|due to|thanks to|so that|the reason|for (?:its|their)|as (?:it|they) (?:was|were|is|are|had|gave))\b|\bsince (?!\d))(.*)|(\bI(?: \w+){0,2} (?:chose|picked|selected|preferred|went with)\b[^:]*):(.*)", re.I)
+ALONE = re.compile(r"\b(?:single[- ]?handed(?:ly)?|by myself|on my own|all by me|solely|solo|(?:the )?sole \w+|I (?:alone|personally)|(?:was|am) the only|every (?:single )?line|(?:all|most) (?:of )?the code|entire(?:ly)?|from scratch|end[- ]to[- ]end|without (?:a|any|my) (?:team|help))\b|\bI \w+(?: \w+){0,6} myself\b"
+                   r"|\bI (?:built|wrote|did|made|designed|created|developed|coded)\b[^.,]{0,12}?\b(?:the (?:whole|full|complete)|all of|all the|everything)\b", re.I)
+END_TO_END = re.compile(r"\bend[- ]to[- ]end\b", re.I)
+OWNED = re.compile(r"(?:\bI|['\u2019]ve|\b(?:have|and|also|then)) (?:(?:fully|solely|personally|also) )?owned\b|\bI (?:was (?:solely |fully |personally )?(?:responsible|accountable|in charge))\b|\bI had (?:full|sole|complete) (?:ownership|responsibility)\b", re.I)
+_CREW = r"(?:my|the|our) (?:team|engineers|data scientists|data engineers)"
+_TOOK = r"(?:\w+ ){0,2}?(?:handled|built|wrote|did|focused|took|ran|worked|covered|designed|coded)"
+SPLIT = re.compile(rf"\b{_CREW} {_TOOK}\b.*\b(?:and|while|but) I {_TOOK}\b|\bI {_TOOK}\b.*\b(?:and|while|but) {_CREW} {_TOOK}\b", re.I)
+HABIT = re.compile(r"\b(?:always|every (?:morning|sprint|client|customer|project|team|release)|each (?:sprint|client|project))\b", re.I)
+OFTEN = re.compile(r"\b(?:daily|nightly|hourly|weekly|biweekly|monthly|quarterly|(?:every|each) (?:hour|day|week|month|quarter))\b", re.I)
+_WHO = r"\b(?:I|we|my team|our team|the team)(?:['\u2019]ve)?(?: \w+){0,2}"
+PICKED = rf"{_WHO} (?:chose|picked|selected|preferred|switched|moved|decided|went|opted)\b"
+CHOSE = rf"{_WHO} (?:chose|picked|selected|used|preferred|switched|moved|dropped|replaced|decided|went|opted|built|shipped|changed|kept|adopted)\b"
+REASON = re.compile(rf"({CHOSE}.*?)(?:\b(?:because|due to|thanks to|so that|the reason|for (?:its|their)|as (?:it|they) (?:was|were|is|are|had|gave))\b|\bsince (?!\d))(.*)|({PICKED}[^:]*):(.*)", re.I)
 REASON_FIRST = re.compile(rf"^(?:because |since )?((?:it|they|the|that)\b.*?),? so ({CHOSE}.*)", re.I)
+BECAUSE_FIRST = re.compile(rf"^(?:because|since(?! \d))\s+(.*?),\s*({CHOSE}.*)", re.I)
+REASON_TO = re.compile(rf"({PICKED}.*?)\b(?:for|to)\s+((?:\w+ ){{0,4}}?(?:fast|quick|speed|cheap|low|latency|cost|sav|scal|accura|reliab|eas[iy]|simpl|better|best|secur|reduc|cut|improv|avoid|performan).*)", re.I)   # "to keep latency low"
 PRAISE = re.compile(r"^(?:it|they|that|this)\b.{0,20}\b(?:was|were|had|gave|offered|cost)\b.*\b(?:cheap|fast|quick|accura|best|better|simpl|eas[iy]|reliab|scal|strong|lower|less|fewer)", re.I)   # "I chose X. It was the cheapest."
-CAUSE = re.compile(r"\b(?:cut|reduced|lowered|improved|raised|increased|brought|reached|got)\b.*?\d.*?\b(?:by|through|thanks to|because of|after)\s+((?:\w+ing|better|more|new|stronger)\b.*)", re.I)
+CAUSE = re.compile(r"\b(?:cut|reduced|lowered|improved|raised|increased|brought|reached|got)\b.*?\d.*?\b(?:by|through|thanks to|because of|after)\s+((?:\w+ing|better|more|new|stronger)\b.*)"
+                   r"|\b(?:cut|reduced|lowered|improved|raised|increased|brought|reached|got)\b.*?\d.*?\b(?:through|thanks to|because of|due to)\s+((?!\d).*)"
+                   r"|^(?:by|through|thanks to|because of|due to)\s+((?!\d).*?),.*\b(?:cut|reduced|lowered|improved|raised|increased|brought|reached|got)\b.*\d"
+                   r"|\b(?:cut|reduced|lowered|improved|raised|increased|brought|reached|got|fell|dropped|rose|went)\b.*?\d.*?\b(?:once|when|after) (?:I|we|the team|my team) (.*)", re.I)
 TOOL = re.compile(r"\b(?:bigquery|gemini|vertex ai|google cloud|fastapi|airflow|dataform|looker|tableau|copilot|xgboost|lightgbm|prophet|python|claude|llama|hive|presto|cassandra|svd|tensorflow|two-tower|association rules)\b", re.I)
 COMMON = set("about after also answer another because been before being both code could does done each from have help here into just like made make many more most much need only other over same some such than that their them then there these they thing this those through time very want well were what when where which while will with work would your result results team teams model models data project projects mine used using built build".split())
 
@@ -75,26 +88,37 @@ def unbacked(text: str, cited: list[dict]) -> str | None:
     """A claim about what I did, how or why that the cited facts do not carry. It compares words, so it catches the plain
     cases and not every one: see the known limits in web/tests/test_ask_me.py."""
     source = "\n".join(f["text"] for f in cited)
-    real = "\n".join(f["text"] for f in cited if f["kind"] != "demo")
     whys = [f["text"] for f in cited if f.get("why")]
     before = ""
     for s in sentences(GAP.sub(" ", text)):
-        past = re.sub(r"[,\s]*(?:\b(?:and|but|so)\s+)?\bI\s*$", "", TURN.split(s)[0])   # what follows "would" is advice, not a claim
+        past = re.sub(r"^\W*if\b[^,]*,?", "", TURN.split(s)[0], flags=re.I)   # what follows "if" or "would" is advice, not a claim
+        past = re.sub(r"[,\s]*(?:\b(?:and|but|so)\s+)?\b(?:I|my(?: [\w-]+){1,3})\s*$", "", past)
+        if re.search(r"\bI(?:['\u2019]ve)? le(?:a)?d\b", past) and "to a working product" in source:
+            past = END_TO_END.sub(" ", past)   # the approved description of how I lead, not a claim to have done it all
         if (m := ALONE.search(past)) and m[0].lower() not in source.lower():
             return f'"{m[0]}" is not in the facts; say that I led data science and data engineering teams and did the work, then one practice or result from the facts'
+        if SPLIT.search(past):
+            return "do not split the work into my part and the team's part; say that I led the teams and did the work"
         if OWNED.search(past):
             return "the facts do not say what I owned; say that I led data science and data engineering teams and did the work, then one practice or result from the facts"
         m = REASON.search(past)
-        why = (m[1] or m[3], m[2] or m[4] or "") if m else (n[2], n[1]) if (n := REASON_FIRST.search(past)) else (before, past) if before and PRAISE.search(past) else None
-        before = past if re.search(CHOSE, past, re.I) else ""
+        n = None if m else REASON_FIRST.search(past) or BECAUSE_FIRST.search(past)
+        why = (m[1] or m[3], m[2] or m[4] or "") if m else (n[2], n[1]) if n else (m[1], m[2]) if (m := REASON_TO.search(past)) else (before, past) if before and PRAISE.search(past) else None
+        before = past if re.search(PICKED, past, re.I) else ""
+        if why and re.search(r"\b(?:and|but) (?:kept|shipped|dropped|changed|chose|picked)\b", why[0], re.I):
+            why = (re.split(r"\b(?:and|but) (?=(?:kept|shipped|dropped|changed|chose|picked)\b)", why[0], flags=re.I)[-1], why[1])   # the reason belongs to the last thing done
         if why and not any({t.lower() for t in TOOL.findall(why[0])} <= {t.lower() for t in TOOL.findall(w)} and _shared(why[1], w) >= 0.5 for w in whys):
             return "no cited fact gives that reason for my choice; cite the fact that does, or say that I have not shared why"
-        if (m := CAUSE.search(past)) and _shared(m[1], "\n".join(f["text"] for f in cited if numbers(s) & numbers(f["text"]))) < 0.5:
+        if (m := CAUSE.search(past)) and _shared(next(g for g in m.groups() if g), "\n".join(f["text"] for f in cited if numbers(s) & numbers(f["text"]))) < 0.5:
             return "no cited fact says that this caused the result; state the result without a cause"
+        if m := OFTEN.search(re.sub(r"\byour [\w-]+", " ", past, flags=re.I)):
+            rest = past.replace(m[0], " ")
+            if not any(m[0].lower() in f["text"].lower() and _shared(rest, f["text"]) >= 0.4 for f in cited):
+                return f'no cited fact says "{m[0]}" about this; do not say how often it happens'
         if re.search(r"\bI\b|\bmy\b", past, re.I) and not s.rstrip().endswith("?"):
             if (m := HABIT.search(past)) and m[0].lower() not in source.lower():
                 return f'"{m[0]}" is not in the facts you cited; do not say how often I do something'
-            if len(_content(past)) >= 4 and _shared(past, real or source) < 0.3 and _shared(past, source) < 0.3:
+            if len(_content(past)) >= 4 and _shared(past, source) < 0.3:
                 return f'the cited facts do not say this: "{s.strip()[:120]}". Cite the fact that does, or say that I have not shared it'
     return None
 
@@ -180,6 +204,12 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
         return "say only once that a detail is not shared"
     if any(UNPROVEN.search(m[0]) or ELSEWHERE.search(m[0]) for m in GAP.finditer(whole)):
         return "do not hint at a tool or industry by saying that it is not shared; say what my work was in"
+    allowed, words = {n for f in everything for n in numbers(f["text"])}, {w.lower() for f in everything for w in re.findall(r"[A-Za-z][\w&'-]*", f["text"])}
+    for m in GAP.finditer(whole):   # saying that something is not shared must not give it away
+        if numbers(m[0]) - allowed or COUNTED.search(m[0]) or _strangers(m[0], words) or EMPLOYED.search(m[0]) or any(re.search(rf"\b{f['id']}\b", m[0]) for f in everything):
+            return "say only that the detail is not shared, without a name, a number or any part of it"
+    if CONTACT.search(whole):
+        return "never give contact details, links or outside sites"
     if whole != text and not re.search(r"\w", text):
         return None
     if not cited:
@@ -188,8 +218,6 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
         return "never write fact ids in the text"
     if CODE.search(text):
         return "never write code"
-    if CONTACT.search(text):
-        return "never give contact details, links or outside sites"
     if PROMISE.search(text):
         return "never promise price, dates, availability or a result"
     if NOT_A_PERSON.search(text):

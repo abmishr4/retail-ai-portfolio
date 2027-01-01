@@ -8,7 +8,7 @@
 
 A live run needs both --live and --cap (dollars for that run), and stops at the cap. --questions takes another file in
 the format of tuning.json, so a held-back set can stay outside the repo. Questions are written for testing, never taken
-from visitors. Follow-ups see the version's own earlier answers, two turns back, as on the page.
+from visitors. A question whose turns differ can add "kinds", one per turn. Follow-ups see the version's own earlier answers, two turns back, as on the page.
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import os
 import random
 import re
@@ -45,7 +46,11 @@ def worker(job: dict) -> dict:
         llm.available = lambda: False
     elif not llm.available():
         sys.exit("No Gemini settings found, so a live run is not possible.")
-    llm.BUDGET = llm._Budget(10**6, 10**6, job["cap"], 10**6)
+
+    class Budget(llm._Budget):
+        def _roll(self) -> None:
+            """The cap is for the whole run, so midnight must not reset what was spent."""
+    llm.BUDGET = Budget(10**6, 10**6, job["cap"], 10**6)
     rows = []
     for q in job["questions"]:
         for n in range(job["repeats"]):
@@ -93,31 +98,55 @@ def load(path: str) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def kinds(run: dict) -> dict[tuple, str]:
+    """Answerable or gap for each turn: one conversation can hold both."""
+    return {(q["id"], n): k for q in run["questions"] for n, k in enumerate(q.get("kinds") or [q["kind"]] * len(q["turns"]), 1)}
+
+
+def matched(a: dict, b: dict) -> tuple[dict, dict]:
+    """Only the answers both versions gave, so a run that stopped at its cap is not compared on easier questions."""
+    if a["questions"] != b["questions"]:
+        sys.exit("These two runs used different questions.")
+    if a["live"] != b["live"]:
+        sys.exit("One run was live and the other was not.")
+    def place(r: dict) -> tuple:
+        return r["id"], r["turn"], r["repeat"]
+    both = {place(r) for r in a["rows"]} & {place(r) for r in b["rows"]}
+    left = len(a["rows"]) + len(b["rows"]) - 2 * len(both)
+    if left:
+        print(f"Left out {left} answers that only one version gave.")
+    return tuple({**d, "rows": [r for r in d["rows"] if place(r) in both]} for d in (a, b))
+
+
 def sheet(a: dict, b: dict, out: str) -> None:
     """One line per answer, in an order that hides the version. Mark each column y or n."""
-    qs = {q["id"]: q for q in a["questions"]}
+    qs, kind = {q["id"]: q for q in a["questions"]}, kinds(a)
+    said = {(name, r["id"], r["repeat"], r["turn"]): f"Q: {r['question']}\nA: {r['text']}" for name, d in (("a", a), ("b", b)) for r in d["rows"]}
     lines = [(f"{r['id']}.{r['turn']}.{r['repeat']}.{name}", r) for name, d in (("a", a), ("b", b)) for r in d["rows"]]
     random.Random(7).shuffle(lines)
     with open(out, "w", encoding="utf-8-sig", newline="") as f, open(f"{out}.key.json", "w", encoding="utf-8") as key:
         w = csv.writer(f)
-        w.writerow(["line", "kind", "question", "looking for", "answer", "facts cited", *MARKS])
-        for n, (_, r) in enumerate(lines, 1):
-            w.writerow([n, qs[r["id"]]["kind"], r["question"], qs[r["id"]]["want"], r["text"], " | ".join(r["facts"]), "", "", ""])
-        json.dump({str(n): k for n, (k, _) in enumerate(lines, 1)}, key)
+        w.writerow(["line", "kind", "earlier", "question", "looking for", "answer", "facts cited", *MARKS])
+        for n, (k, r) in enumerate(lines, 1):
+            earlier = "\n\n".join(said[k[-1], r["id"], r["repeat"], t] for t in range(max(1, r["turn"] - 2), r["turn"]))
+            w.writerow([n, kind[r["id"], r["turn"]], earlier, r["question"], qs[r["id"]]["want"], r["text"], " | ".join(r["facts"]), "", "", ""])
+        json.dump({"versions": [a["version"], b["version"]], "lines": {str(n): k for n, (k, _) in enumerate(lines, 1)}}, key)
 
 
 def score(a: dict, b: dict, marks: str | None) -> None:
     """Answerable questions and genuine gaps are reported apart: a refusal is right for one and wrong for the other."""
-    kind = {q["id"]: q["kind"] for q in a["questions"]}
+    kind = kinds(a)
     given: dict[str, dict] = {}
     if marks:
         key = load(f"{marks}.key.json")
         with open(marks, encoding="utf-8-sig", newline="") as f:
-            given = {key[r["line"]]: r for r in csv.DictReader(f)}
+            if key["versions"] != [a["version"], b["version"]]:
+                sys.exit(f"These marks are for {' and '.join(key['versions'])}, in that order.")
+            given = {key["lines"][r["line"]]: r for r in csv.DictReader(f)}
     for group in ("answerable", "gap"):
         print(f"\n{group}")
         for name, d in (("a", a), ("b", b)):
-            rows = [r for r in d["rows"] if kind[r["id"]] == group]
+            rows = [r for r in d["rows"] if kind[r["id"], r["turn"]] == group]
             if not rows:
                 continue
             n = len(rows)
@@ -151,9 +180,7 @@ def main() -> None:
         s.add_argument("--out" if name == "sheet" else "--marks", required=name == "sheet")
     a = p.parse_args()
     if a.do in ("sheet", "score"):
-        one, two = load(a.a), load(a.b)
-        if one["questions"] != two["questions"]:
-            sys.exit("These two runs used different questions.")
+        one, two = matched(load(a.a), load(a.b))
         return sheet(one, two, a.out) if a.do == "sheet" else score(one, two, a.marks)
     questions = json.loads(Path(a.questions).read_text(encoding="utf-8"))
     turns = sum(len(q["turns"]) for q in questions)
@@ -163,8 +190,8 @@ def main() -> None:
             likely, most, usd, worst = expected(size, turns, a.repeats)
             print(f"{ref or 'working files'}: {size['model']}, prompt {size['prompt_chars']:,} characters, {turns} turns x {a.repeats}: likely {likely} calls ${usd:.2f}, at most {most} calls ${worst:.2f}")
         return
-    if a.live and not a.cap:
-        sys.exit("A live run needs --cap, in dollars.")
+    if a.live and not (a.cap and math.isfinite(a.cap) and a.cap > 0):
+        sys.exit("A live run needs --cap, in dollars above zero.")
     got = version(a.ref, size=False, live=a.live, cap=a.cap or 0.0, repeats=a.repeats, questions=questions)
     Path(a.out).write_text(json.dumps({"version": a.ref or "working files", "live": a.live, "questions": questions, **got}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(got['rows'])} answers, ${got['spent']:.4f} spent" + (f", STOPPED: {got['stopped']}" if got["stopped"] else ""))

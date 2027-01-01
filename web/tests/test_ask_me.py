@@ -499,6 +499,12 @@ def checked(text, *ids):
     ("For a smaller client, I would start with association rules because they are cheap to refresh.", ["T2"]),
     ("In production, merchandisers reviewed audit findings before changes went out.", ["P6"]),
     ("The recommendations ran weekly, and a release had to pass a backtest first.", ["P5"]),
+    ("I built an in-house recommendation engine. It was better than the vendor's, delivering 5% more units per order in a 50/50 website A/B test.", ["R7"]),
+    ("I built the AI analyst on Gemini, BigQuery and FastAPI. It gave faster answers, typically under 12 seconds instead of 2 to 3 days.", ["T1", "R5"]),
+    ("I used Gemini on Vertex AI and kept LLMs away from arithmetic because code computes the figures.", ["T1", "W3"]),
+    ("For your dental clinic's waiting times, my first step would be forecasting visits.", ["I4", "R12"]),
+    ("If I started with your messy spreadsheets and manual approvals, I would automate the slowest step first.", ["R18", "I8"]),
+    ("I lead AI and data science solutions end to end, from the business problem to a working product.", ["A1"]),
 ])
 def test_supported_claims_and_honest_gaps_pass(text, ids):
     assert checked(text, *ids) is None
@@ -526,9 +532,37 @@ def test_supported_claims_and_honest_gaps_pass(text, ids):
     ("I haven't shared my SAP work.", ["N2"]),
     ("I haven't shared that, and I have no experience with SAP.", ["N2"]),
     ("I haven't shared that detail. I haven't shared who did it.", ["L2"]),
+    ("I haven't shared my work at Contoso.", ["A3"]),
+    ("I haven't shared my email someone@example.com.", ["N4"]),
+    ("I haven't shared my phone 555-123-4567.", []),
+    ("I haven't shared why it took 6 months.", []),
+    ("I haven't shared how long it took because we shipped it in two weeks.", []),
+    ("Because it was faster and cheaper, I chose Gemini on Vertex AI.", ["T1", "T8"]),
+    ("I chose BigQuery for fast SQL queries on the cloud data warehouse.", ["T6", "P1"]),
+    ("I chose Gemini to keep latency low on the AI analyst.", ["T1", "T8"]),
+    ("I've used Gemini because it was the fastest option on Vertex AI.", ["T1", "T8"]),
+    ("My team chose Gemini because it was cheaper than other models.", ["T8", "L1"]),
+    ("I led data science and data engineering teams and owned the demand forecasts.", ["L1", "R9"]),
+    ("I have owned the demand forecasts.", ["L1", "R9"]),
+    ("My team handled the BigQuery pipelines and FastAPI, and I focused on the Gemini prompts and governed metric definitions.", ["L1", "T1"]),
+    ("I built the whole recommendation engine.", ["L2", "R7"]),
+    ("I built all of it.", ["L2"]),
+    ("I cut its error rate from 21% to 4.2% thanks to governed metric definitions and code checks.", ["R6", "T1"]),
+    ("I cut the error rate from 21% to 4.2% through prompt engineering and retrieval.", ["R6", "T9"]),
+    ("By adding retrieval and better prompts, I cut the AI analyst's error rate from 21% to 4.2%.", ["R6", "T9"]),
+    ("I ran weekly code reviews and sprint planning with the team.", ["R9", "A7"]),
+    ("The AI analyst was retrained weekly.", ["T1"]),
+    ("I hold quarterly reviews with VP and C-level stakeholders.", ["A7", "A8"]),
+    ("The error rate fell from 21% to 4.2% once we added metric definitions.", ["R6", "T1"]),
+    ("We went with BigQuery since it was already in place.", ["T6"]),
 ])
 def test_invented_claims_are_held_back(text, ids):
     assert checked(text, *ids)
+
+
+def test_no_fact_or_saved_answer_is_taken_for_an_invented_claim():
+    assert not {f["id"]: why for f in ALL if (why := unbacked(f["text"], [f]))}
+    assert not {t["id"]: why for t in agent.TOPICS.values() if t["facts"] and t["id"] != "contact" and (why := unbacked(t["answer"], pick(*t["facts"])))}
 
 
 @pytest.mark.xfail(strict=True, reason="The check compares words with the cited facts. A short claim, or one that never says I, can still pass.")
@@ -536,6 +570,11 @@ def test_invented_claims_are_held_back(text, ids):
     ("Gemini won our internal bake-off.", ["T8"]),
     ("The team pushed back at first, and we settled it with a test.", ["A7"]),
     ("I designed the AI analyst.", ["T1"]),
+    ("Gemini gave us the best accuracy in testing, so we kept it.", ["T8"]),
+    ("I hired and trained the whole data team.", ["A7", "L1"]),
+    ("I hold a retrospective after each release.", ["A7"]),
+    ("Our biggest problem was poor data quality in the stores.", ["R9"]),
+    ("I designed the architecture and my engineers implemented it.", ["L1", "A7"]),
 ])
 def test_known_limits_of_the_claim_check(text, ids):
     assert checked(text, *ids)
@@ -570,21 +609,30 @@ READY = "These are ready"
 
 @pytest.mark.parametrize("question, topic", [
     ("How long did the AI analyst take to build?", None), ("How do you handle changing requirements?", None), ("Why BigQuery?", None), ("Why Gemini and not another model?", None),
-    ("What was the toughest part of the demand forecast?", None), ("Who labeled the 1,850 questions?", None), ("Tell me about a time a stakeholder disagreed with you.", "lead"),
+    ("What was the toughest part of the demand forecast?", None), ("Who labeled the 1,850 questions?", None), ("Tell me about a time a stakeholder disagreed with you.", None),
     ("What exactly got the error rate down from 21% to 4.2%?", None), ("Why did you choose that approach?", None), ("What did you own?", "role"), ("Were you hands-on or just managing?", "role"),
     ("Which parts of the AI analyst did you personally write?", "role"), ("Why association rules instead of deep learning?", "vendor"), ("Why did you forecast shipments per order and not revenue?", "staffing"),
     ("How did you forecast staffing?", "staffing"), ("What was your AI analyst built on?", "analyst"), ("We're a 10-person company. Is this overkill for us?", "smaller"),
-    ("Would you do the same for a smaller client?", "smaller"), ("What would you need from us to start?", "need")])
+    ("Would you do the same for a smaller client?", "smaller"), ("What would you need from us to start?", "need"),
+    ("I want to know how long the AI analyst took to build.", None), ("What would you need from our team to start?", "need"), ("Show me the small appliances analysis.", None), ("How much did the AI analyst cost to run?", None),
+    ("How did you decide on BigQuery?", None), ("Did the demand forecast ever fail?", None), ("What was the hardest decision on the AI analyst?", None), ("Do you always reach for an LLM?", "turned"),
+    ("Is the 78% on the demo the same as your 4.2% error rate?", None), ("How long were you in a hands-on role?", None)])
 def test_without_the_model_an_answer_fits_or_is_not_given(question, topic):
     text = ask(question)[-1]["text"]
     assert text == agent.TOPICS[topic]["answer"] if topic else READY in text
 
 
 @pytest.mark.parametrize("before, question, topic", [("How did you replace the outside vendor?", "Why that method?", "vendor"), ("How did you forecast staffing?", "How accurate was it?", "staffing"),
-                                                     ("What tools have you worked with?", "Why that one?", None), ("How did you forecast staffing?", "Could it work for a clinic?", None)])
+                                                     ("What tools have you worked with?", "Why that one?", None), ("How did you forecast staffing?", "Could it work for a clinic?", None),
+                                                     ("How did you replace an outside vendor?", "How accurate was this demand forecast?", "accuracy"), ("What did you build for marketing?", "How accurate was it?", None)])
 def test_without_the_model_a_follow_up_keeps_its_subject(before, question, topic):
     text = ask(question, history=[{"question": before, "answer": "An earlier answer."}])[-1]["text"]
     assert text == agent.TOPICS[topic]["answer"] if topic else READY in text
+
+
+def test_without_the_model_a_third_turn_still_knows_the_subject():
+    history = [{"question": "How did you replace the outside vendor?", "answer": "An earlier answer."}, {"question": "Why that method?", "answer": "An earlier answer."}]
+    assert ask("And how did you test it?", history=history)[-1]["text"] == agent.TOPICS["vendor"]["answer"]
 
 
 def test_saved_answers_are_short():

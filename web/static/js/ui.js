@@ -67,13 +67,14 @@
       <a class="brand" href="/">${LOGO}Abhishek Mishra</a>
       <details class="menu"><summary>Work</summary><div class="menu-list"><a href="/work/">All work<span>Results, demos and the calls I made</span></a>${WORK.map(([slug, name, line]) =>
         `<a class="${slug === active ? "active" : ""}" href="/${slug}/">${name}<span>${line}</span></a>`).join("")}
-        <a href="/about-data/">About the data<span>How the sample retailer works</span></a></div></details>
+        <a href="/about-data/">About the data<span>How the sample retailer works</span></a><a class="phone" href="/work/#about">About<span>Background and education</span></a></div></details>
       <a class="link opt" href="/analyst/">Analyst Agent</a><a class="link opt" href="/work/#about">About</a>${reach}
       <button class="icon-btn" title="Switch light or dark" aria-label="Switch light or dark" data-theme-toggle>
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>` + (active === "work" ? "" : `
-      <div class="wrap small muted disclosure" style="padding-block:10px">Rebuilt from my professional work using fictional data as of November 28, 2026. Working code and models, adaptable to other industries, data and platforms. <a href="/about-data/">About the data</a></div>`);   // the work page says this beside its demos
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>` + (active === "work" || active === "analyst" ? "" : `
+      <div class="wrap small muted disclosure" style="padding-block:10px">Rebuilt from my professional work using fictional data as of November 28, 2026. Working code and models, adaptable to other industries, data and platforms. <a href="/about-data/">About the data</a></div>`);   // the work page says this beside its demos, the analyst under its question box
     el.querySelector("[data-theme-toggle]").addEventListener("click", UI.toggleTheme);
-    const menu = el.querySelector(".menu");
+    const menu = el.querySelector(".menu"), narrow = matchMedia("(max-width: 720px)");   // on a phone the word "Work" becomes two lines, so it is named for screen readers
+    const named = () => { const s = menu.querySelector("summary"); if (narrow.matches) s.setAttribute("aria-label", "Menu"); else s.removeAttribute("aria-label"); }; named(); narrow.addEventListener("change", named);
     document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
   };

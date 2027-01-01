@@ -20,14 +20,15 @@
   --accent: #151936;   /* the accent is the ink itself, so links are underlined */
   --accent-soft: #eef0f6;
   --on-accent: #ffffff;
-  --pos: #12805c;
-  --pos-soft: #e3f5ee;
-  --neg: #c2364b;
-  --neg-soft: #fbe9ec;
+  --pos: #15803d;
+  --pos-soft: #f0faf4;
+  --neg: #dc2626;
+  --neg-soft: #fff5f5;
   --warn: #b26a00;
   --warn-soft: #fff3df;
   --shadow: none;
   --lift: 0 12px 32px -8px rgba(21, 25, 54, .12), 0 2px 6px rgba(21, 25, 54, .04);   /* the one raised surface on a page: the chat composer, the work previews */
+  --ring: 0 0 0 3px rgba(21, 25, 54, .1);   /* around a question box while it is in use */
   --radius: 10px;
   --radius-sm: 8px;
 
@@ -40,8 +41,8 @@
     color-scheme: dark; --logo: #ffffff; --bg: #0b0d1d; --surface: #151936; --surface-2: #1e2347; --border: #1e2347; --edge: #2a315e;
     --text: #ffffff; --text-2: #9ea6c4; --text-3: #9ea6c4;
     --accent: #ffffff; --accent-soft: #1e2347; --on-accent: #151936;
-    --pos: #3ccf91; --pos-soft: #10291f; --neg: #ff6b81; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
-    --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
+    --pos: #4ade80; --pos-soft: #10291f; --neg: #f87171; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
+    --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08); --ring: 0 0 0 3px rgba(255, 255, 255, .12);
     --c1: #ffffff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #7a83ab;
   }
 }
@@ -49,8 +50,8 @@
   color-scheme: dark; --logo: #ffffff; --bg: #0b0d1d; --surface: #151936; --surface-2: #1e2347; --border: #1e2347; --edge: #2a315e;
   --text: #ffffff; --text-2: #9ea6c4; --text-3: #9ea6c4;
   --accent: #ffffff; --accent-soft: #1e2347; --on-accent: #151936;
-  --pos: #3ccf91; --pos-soft: #10291f; --neg: #ff6b81; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
-  --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
+  --pos: #4ade80; --pos-soft: #10291f; --neg: #f87171; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
+  --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08); --ring: 0 0 0 3px rgba(255, 255, 255, .12);
   --c1: #ffffff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #7a83ab;
 }
 
@@ -106,10 +107,20 @@ section { padding: 34px 0; }
 .menu-list a span { display: block; color: var(--text-3); font-size: .8rem; }
 .menu-list a:hover, .menu-list a.active { background: var(--surface-2); text-decoration: none; }
 .menu-list a.active { box-shadow: inset 2px 0 0 var(--accent); }
-@media (max-width: 720px) { .menu { position: static; } .menu-list { right: 16px; } .suite-nav .opt { display: none; } .suite-nav .wrap { padding: 0 16px; } }
 .icon-btn { flex: none; border: 0; background: none; color: var(--text-2); border-radius: 7px; width: 34px; height: 34px; display: grid;
             place-items: center; cursor: pointer; }
 .icon-btn:hover { color: var(--text); }
+.plus-btn { display: none; }
+@media (min-width: 721px) { .menu-list .phone { display: none; } }
+@media (max-width: 720px) {   /* light or dark, then a two-line menu, then the plus where a page has a chat: each 44 px to tap */
+  .suite-nav .opt { display: none; } .suite-nav .wrap { padding: 0 8px 0 20px; gap: 8px; } .icon-btn { width: 44px; height: 44px; }
+  .menu { position: static; order: 2; } .plus-btn { display: grid; order: 3; }
+  .suite-nav .menu summary { width: 44px; height: 44px; padding: 0; position: relative; font-size: 0; }
+  .menu summary::before, .menu summary::after { content: ""; position: absolute; left: 12px; width: 20px; height: 0; margin: 0; border: solid var(--text-2); border-width: 0 0 1.5px; transform: none; transition: transform .2s; }
+  .menu summary::before { top: 17px; } .menu summary::after { top: 25px; } .menu[open] summary::before { transform: translateY(4px) rotate(45deg); } .menu[open] summary::after { transform: translateY(-4px) rotate(-45deg); }
+  .menu-list { left: 0; right: 0; top: 100%; width: auto; max-width: none; max-height: calc(100dvh - 65px); border-width: 0 0 1px; border-radius: 0; padding: 8px 8px 16px; } .menu[open] .menu-list { animation: drawer .2s; }
+  .menu-list a { min-height: 44px; font-size: 1rem; } .menu-list a span { font-size: .875rem; } @keyframes drawer { from { opacity: 0; transform: translateY(-8px); } }
+}
 
 /* ---------- product picture (a photo, or an icon where there is none) ---------- */
 .pic { display: grid; place-items: center; border-radius: 8px; background: var(--surface-2); color: var(--text); aspect-ratio: 4 / 3; overflow: hidden; }

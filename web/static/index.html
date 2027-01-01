@@ -12,10 +12,8 @@
 <link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
-  /* ---- colors come from theme.css; this page adds the focus ring and its type sizes ---- */
-  :root { --ring: 0 0 0 3px rgba(21, 25, 54, .1); --ease: cubic-bezier(.2, 0, 0, 1); --display: 3rem; --title: 1.5rem; --metric: 1.5rem; --body: 1rem; --meta: .875rem; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ring: 0 0 0 3px rgba(255, 255, 255, .12); } }
-  :root[data-theme="dark"] { --ring: 0 0 0 3px rgba(255, 255, 255, .12); }
+  /* ---- colors come from theme.css; this page adds its type sizes ---- */
+  :root { --ease: cubic-bezier(.2, 0, 0, 1); --display: 3rem; --title: 1.5rem; --metric: 1.5rem; --body: 1rem; --meta: .875rem; }
 
   /* ---- one page, two states: the invitation, and the conversation that opens in its place. Four type sizes: display, title, body, meta ---- */
   html, body { height: 100%; overflow: hidden; } body { height: 100dvh; background: var(--bg); display: flex; flex-direction: column; font-size: var(--body); line-height: 1.5; }
@@ -70,11 +68,9 @@
     form, .talk form { min-height: 0; padding: 8px 8px 8px 16px; } textarea, .talk textarea { height: 24px; align-self: center; }
     .proof { padding: 0 20px; } .proof > div { grid-template-columns: minmax(0, 1fr); padding: 24px 0 20px; row-gap: 20px; } .proof dd { line-height: 1.25; } .proof dt { margin-top: 0; } .explore { margin-top: -4px; }
     .talk .focus { flex: 1; padding: 20px 20px 4px; } #again span { display: none; } #again { width: 44px; padding: 0; margin: 0; border: 0; color: var(--text-2); } #again .ic { width: 20px; height: 20px; }
-    .menu summary { width: 44px; height: 44px; padding: 0; position: relative; font-size: 0; } .menu summary::before, .menu summary::after { content: ""; position: absolute; left: 12px; width: 20px; height: 0; margin: 0; border: solid var(--text-2); border-width: 0 0 1.5px; transform: none; transition: transform .2s var(--ease); } .menu summary::before { top: 17px; } .menu summary::after { top: 25px; } .menu[open] summary::before { transform: translateY(4px) rotate(45deg); } .menu[open] summary::after { transform: translateY(-4px) rotate(-45deg); }
-    .menu { order: 2; } #again { order: 3; } .menu-list { left: 0; right: 0; top: 65px; width: auto; max-width: none; max-height: calc(100dvh - 65px); border-width: 0 0 1px; border-radius: 0; padding: 8px 8px 16px; } .menu[open] .menu-list { animation: drawer .2s var(--ease); } .menu-list a { min-height: 44px; font-size: var(--body); } .menu-list a span { font-size: var(--meta); } @keyframes drawer { from { opacity: 0; transform: translateY(-8px); } }
+    #again { order: 3; }
     .menu-list .reach { display: flex; padding: 8px 4px 0; margin: 0; } .menu-list .reach a { display: inline-flex; align-items: center; }
   }
-  @media (min-width: 721px) { .menu-list .phone { display: none; } }
   @media (max-width: 720px) and (max-height: 700px) { .focus { padding-top: 20px; gap: 20px; } }
   @media (prefers-reduced-motion: reduce) { .busy .by .face::after { opacity: 1; } }
 </style>
@@ -110,7 +106,7 @@
       <div><dt>units per order against a vendor, A/B tested</dt><dd>+5%</dd></div></dl>
     <a class="explore" href="/work/">Explore my work<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></a>
   </div></div>
-  <div id="more" hidden><a class="phone" href="/work/#about">About<span>Background and education</span></a><!--contact:home--></div>
+  <div id="more" hidden><!--contact:home--></div>
   <noscript><p>The chat needs JavaScript. <a href="/work/">See my work</a> instead.</p></noscript>
 </div></main>
 <script src="/static/js/ui.js?v=5"></script>
@@ -136,7 +132,7 @@ const ASK = "Ask a question or paste a role…", ROLE = "Paste the role here…"
 let turns = [], asked = [], busy = false, conversation = UI.id(), order = 0, cards = [], showing = false;
 document.querySelector(".suite-nav .wrap").insertAdjacentHTML("beforeend", `<button id="again" aria-label="New chat">${ic("plus")}<span>New chat</span></button>`);
 document.querySelector(".menu-list").append(...$("more").childNodes);   // on a phone the menu holds what the top bar has no room for
-const narrow = matchMedia("(max-width: 720px)"), menu = document.querySelector(".menu summary"), named = () => { if (narrow.matches) menu.setAttribute("aria-label", "Menu"); else menu.removeAttribute("aria-label"); }; named(); narrow.addEventListener("change", named);
+const narrow = matchMedia("(max-width: 720px)");
 const still = matchMedia("(prefers-reduced-motion: reduce)"), mouse = matchMedia("(hover: hover)");   // on a phone, focusing by itself would throw the keyboard over the answer
 
 /* ---- the invitation, and the conversation that takes its place ---- */

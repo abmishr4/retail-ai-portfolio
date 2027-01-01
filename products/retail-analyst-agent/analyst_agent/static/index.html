@@ -8,15 +8,16 @@
 <link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
-  main section { padding: 56px 0; border-top: 1px solid var(--border); }
-  main section:first-child { border: 0; padding: 44px 0 24px; }
-  main #example { padding-top: 24px; }
+  main section { padding: 64px 0; border-top: 1px solid var(--border); }
+  main section:first-child { border: 0; padding: 48px 0 28px; }
+  main #example { padding-top: 28px; }
   main.asking { padding-top: 20px; padding-bottom: calc(var(--dock, 160px) + 16px); }
-  .big { font-size: clamp(2.1rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -.04em; max-width: 24ch; margin: 0; text-wrap: balance; }
+  .big { font-size: clamp(2.2rem, 4.8vw, 3.75rem); line-height: 1.04; letter-spacing: -.04em; max-width: 24ch; margin: 0; text-wrap: balance; }
   .big b { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .lede { color: var(--text-2); font-size: 1.08rem; max-width: 74ch; margin: 16px 0 0; }
+  .sum { color: var(--text-2); font-size: 1.1rem; max-width: 65ch; margin: 18px 0 0; text-wrap: pretty; }
+  .fold { max-width: 900px; padding: 4px 0 8px; font-size: .875rem; color: var(--text-2); } .fold p { margin: 0 0 6px; font-size: inherit; } .fold .ctx { margin: 0; max-width: none; } .fold a { color: inherit; }
   #example h2 { font-size: 1.16rem; margin-bottom: 14px; }
-  #starters { margin-top: 14px; }
+  #starters { margin-top: 12px; } #starters .pill { min-height: 36px; } #starters .pill:hover { color: var(--text); background: var(--surface-2); border-color: var(--edge); }
   .question { scroll-margin-top: 80px; margin: 34px 0 12px auto; width: fit-content; max-width: 85%; background: var(--accent-soft); color: var(--text);
               border-radius: 14px 14px 4px 14px; padding: 10px 15px; overflow-wrap: anywhere; }
   .answer { display: flex; flex-direction: column; gap: 16px; }
@@ -24,35 +25,42 @@
   .status { color: var(--text-3); font-size: .86rem; }
   .tiles { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
   .findings { display: grid; gap: 0; margin: 0; }
-  .finding { display: grid; grid-template-columns: 210px 1fr; gap: 6px 20px; padding: 11px 0; border-top: 1px solid var(--border); }
+  .finding { display: grid; grid-template-columns: 210px 1fr; gap: 6px 20px; padding: 12px 0; } .finding + .finding { border-top: 1px solid var(--border); }
   .finding dt { font-weight: 600; font-size: .92rem; }
-  .finding dt.pos { color: var(--pos); } .finding dt.neg { color: var(--neg); }
   .finding dd { margin: 0; color: var(--text-2); font-size: .92rem; }
+  .callout.next { background: var(--surface); border: 1px solid var(--edge); border-left: 2px solid var(--text); border-radius: 0 12px 12px 0; } .next li { color: var(--text-2); }
   .next ul { margin: 6px 0 0; padding-left: 18px; }
   .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
-  .charts .card { padding: 16px; min-width: 0; }
+  .charts .card { padding: 18px; min-width: 0; } .tile, .charts .card, .work { border-radius: 12px; }
   .chart { min-height: 0; height: 290px; }
-  .work { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
-  .work summary { cursor: pointer; padding: 10px 14px; font-size: .86rem; color: var(--text-2); }
+  .work { border: 1px solid var(--edge); background: var(--surface); }
+  .work summary { cursor: pointer; min-height: 44px; padding: 11px 14px; font-size: .9rem; color: var(--text); }
   .work .body { padding: 4px 14px 14px; border-top: 1px solid var(--border); font-size: .86rem; }
   .work ol { margin: 10px 0; padding-left: 20px; } .work li { margin: 4px 0; }
   .work pre { margin: 4px 0 12px; background: var(--surface-2); border-radius: 8px; padding: 12px; overflow-x: auto;
               font-family: var(--mono); font-size: .76rem; line-height: 1.5; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .composer { margin-top: 24px; }
-  .composer.dock { position: fixed; inset: auto 0 0 0; z-index: 5; margin: 0; background: linear-gradient(transparent, var(--bg) 28%); padding: 30px 24px 16px; }
-  .composer.dock form, .composer.dock p { margin-left: auto; margin-right: auto; } .composer.dock p { text-align: center; }
-  .composer form { max-width: 900px; display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--edge);
-                   border-radius: 12px; padding: 7px; box-shadow: var(--shadow); }
-  .composer form:focus-within { border-color: var(--accent); }
-  .composer input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; padding: 8px 10px; outline: none; }
-  .composer p { max-width: 900px; margin: 7px 0 0; font-size: .8rem; color: var(--text-3); }
-  .composer p:empty { display: none; } .composer #notice { margin-top: 2px; }
+  .composer.dock { position: fixed; inset: auto 0 0 0; z-index: 5; margin: 0; background: linear-gradient(transparent, var(--bg) 44px); padding: 30px 24px 16px; }
+  .composer.dock form, .composer.dock .under, .composer.dock .fold, #foot { margin-left: auto; margin-right: auto; } #foot { max-width: 900px; margin-top: 8px; margin-bottom: 0; font-size: .875rem; color: var(--text-2); }
+  .composer form { max-width: 900px; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--edge);
+                   border-radius: 12px; padding: 8px 8px 8px 16px; box-shadow: var(--lift); transition: border-color .15s, box-shadow .15s; }
+  .composer form:focus-within { border-color: var(--text); box-shadow: var(--ring), var(--lift); }
+  .composer textarea { flex: 1; min-width: 0; height: 24px; max-height: 144px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1rem; line-height: 24px; resize: none; outline: none; overflow-y: auto; scrollbar-width: thin; }
+  .composer textarea::placeholder { color: var(--text-2); opacity: 1; } .composer .btn { min-height: 44px; } .composer .btn svg { display: none; }
+  .under { max-width: 900px; display: flex; justify-content: space-between; align-items: flex-start; gap: 0 16px; margin-top: 4px; font-size: .875rem; line-height: 44px; color: var(--text-2); } .slim { display: none; } .composer.dock .under { line-height: 32px; }
+  .under button { border: 0; padding: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; white-space: nowrap; }
+  .under u, .under a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .under a { color: inherit; } .under button:hover, .under a:hover { color: var(--text); }
+  .carry .btn { min-height: 44px; } .carry .btn.ghost { background: none; } .carry .btn.ghost:hover { background: var(--surface-2); } .carry p b { font-weight: 400; color: inherit; } .carry div { margin-bottom: 14px; } .carry > p > a:not(.btn) { color: var(--text-2); } .carry > p > a:not(.btn):hover { color: var(--text); }
   @media (max-width: 900px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
-    main section:first-child { padding-top: 32px; } .finding { grid-template-columns: 1fr; gap: 2px; }
+    main section { padding: 48px 0; } main section:first-child { padding: 32px 0 24px; } .finding { grid-template-columns: 1fr; gap: 2px; } .only-phone { display: inline; } #how { display: inline-flex; }
+    .sum { font-size: 1.05rem; margin-top: 16px; } .composer textarea { height: 48px; } .composer.dock textarea { height: 24px; } .composer .btn { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; } .composer .btn span { position: absolute; clip-path: inset(50%); } .composer .btn svg { display: block; }
+    .under { line-height: 32px; margin-top: 8px; } .under > span { white-space: nowrap; } .wide { display: none; } .slim { display: inline; } .under { gap: 0 8px; } .composer.dock { padding-inline: 16px; }
+    #starters { margin: 8px -24px 0; padding: 4px 24px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #starters::-webkit-scrollbar { display: none; } #starters .pill { flex: none; min-height: 44px; }   /* one row that slides sideways */
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile .value { font-size: 1.25rem; }
   }
+  @media (max-width: 370px) { .under { font-size: .8rem; } }
   @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
 </style>
 </head>
@@ -62,16 +70,18 @@
   <section id="intro">
     <p class="kicker">Analyst Agent · Working demo</p>
 <h1 class="big" id="headline">Online Small Appliances sales fell. Why?</h1>
-<div class="ctx"><p><b>What it is:</b> I built an AI analyst that answers business questions using company data. This is a public rebuild on fictional data.</p>
-<p><b>In production:</b> Answers typically in under 12 seconds instead of 2 to 3 days. 72+ people used it, 25+ of them leaders. Error rate cut from 21% to 4.2%.</p>
-<p><b>Beyond retail:</b> Finance, enterprise reporting, healthcare operations and management analytics.</p></div>
-    <p class="lede">Ask in plain English. Get the number, what moved with it and the queries behind it.</p>
+<p class="sum">An AI analyst that answers business questions from company data, typically in under 12 seconds instead of 2 to 3 days. A public rebuild on fictional data.</p>
     <div class="composer" id="composer">
       <form id="form"><label for="q" style="position:absolute;left:-9999px">Your question</label>
-        <input id="q" maxlength="500" autocomplete="off" placeholder="Why did footwear sales change last month?">
-        <button class="btn" id="send">Ask</button></form>
-      <p id="foot">Synthetic data</p>
-      <p id="notice"><!--chat-notice--></p>
+        <textarea id="q" rows="1" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="Why did footwear sales change last month?"></textarea>
+        <button class="btn" id="send"><span>Ask</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
+      <p id="foot" hidden></p>
+      <div class="under"><span><span class="wide">Fictional data · <a href="/about-data/">About the data</a></span><a class="slim" href="/about-data/">Fictional data</a> · <!--chat-days--><button type="button" aria-controls="privacy" aria-expanded="false"><u>Privacy</u></button></span>
+        <button type="button" aria-controls="about" aria-expanded="false"><u>How it works</u></button></div>
+      <div class="fold" id="privacy" hidden><p><!--chat-notice--><!--chat-more--> <span id="limits"></span></p></div>
+      <div class="fold" id="about" hidden><div class="ctx"><p><b>What it is:</b> I built an AI analyst that answers business questions using company data. This is a public rebuild on fictional data.</p>
+<p><b>In production:</b> Answers typically in under 12 seconds instead of 2 to 3 days. 72+ people used it, 25+ of them leaders. Error rate cut from 21% to 4.2%.</p>
+<p><b>Beyond retail:</b> Finance, enterprise reporting, healthcare operations and management analytics.</p><p>Ask in plain English. Get the number, what moved with it and the queries behind it.</p></div></div>
     </div>
     <div class="chips" id="starters"></div>
   </section>
@@ -86,9 +96,17 @@
 <script>
 UI.init();
 const $ = (id) => document.getElementById(id), esc = UI.esc;
-let session = UI.id(), order = 0, busy = false, about = "Synthetic data. ";
-const foot = (text) => { $("foot").textContent = about + text; };
+let session = UI.id(), order = 0, busy = false;
+const foot = (text) => { $("foot").textContent = text; $("foot").hidden = false; };   // who wrote the last answer
 new ResizeObserver(() => $("main").style.setProperty("--dock", $("composer").offsetHeight + "px")).observe($("composer"), { box: "border-box" });   // the docked question box never covers the end of an answer
+const fit = () => { const q = $("q"); q.style.height = ""; if (q.value && q.scrollHeight > q.offsetHeight) q.style.height = q.scrollHeight + "px"; };   // the box grows with the question
+$("q").addEventListener("input", fit);
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
+const close = () => folds.forEach((b) => { b.setAttribute("aria-expanded", false); $(b.getAttribute("aria-controls")).hidden = true; });
+const folds = document.querySelectorAll(".under button");   // Privacy and How it works open one at a time
+folds.forEach((b) => b.addEventListener("click", () => folds.forEach((x) => { const open = x === b && x.getAttribute("aria-expanded") === "false"; x.setAttribute("aria-expanded", open); $(x.getAttribute("aria-controls")).hidden = !open; })));
+document.querySelector(".suite-nav .wrap").insertAdjacentHTML("beforeend", `<button class="icon-btn plus-btn" id="again" aria-label="New question"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`);
+$("again").addEventListener("click", () => { if ($("intro").hidden) location.href = "/analyst/"; else $("q").focus(); });
 
 const axis = (unit) => unit === "pct" ? { tickformat: ".1%" } : (unit === "money" || unit === "ratio_money") ? { tickformat: unit === "money" ? "$~s" : "$,.2f" } : { tickformat: "~s" };
 const short = (s) => s.length > 17 ? s.slice(0, 16) + "…" : s;
@@ -110,12 +128,14 @@ function chartSpec(c) {
   if (c.kind === "waterfall") {
     return [[{ type: "waterfall", x: c.labels.map((l) => l.replaceAll(" ", "<br>")), y: c.values, measure: c.values.map((_, i) => i === 0 || i === c.values.length - 1 ? "absolute" : "relative"),
       connector: { line: { color: v("--border") } }, increasing: { marker: { color: pos } }, decreasing: { marker: { color: neg } }, totals: { marker: { color: ty } },
-      text: c.values.map((d, i) => (i && i < c.values.length - 1 && d > 0 ? "+" : "") + (Math.abs(d) < 1000 ? (d < 0 ? "-$" : "$") + Math.abs(d).toFixed(0) : UI.fmt.money(d, 1))), textposition: "outside", cliponaxis: false, hoverinfo: "x+text" }],
+      text: c.values.map((d, i) => (i && i < c.values.length - 1 && d > 0 ? "+" : "") + (Math.abs(d) < 1000 ? (d < 0 ? "-$" : "$") + Math.abs(d).toFixed(0) : UI.fmt.money(d, 1))), textposition: "outside", outsidetextfont: { color: c.values.map((d, i) => i && i < c.values.length - 1 ? (d < 0 ? neg : pos) : v("--text")) }, cliponaxis: false, hoverinfo: "x+text" }],
       { yaxis: { ...y, rangemode: "tozero" }, showlegend: false, xaxis: { tickangle: 0, showgrid: false }, margin: { l: 56, r: 16, t: 24, b: 56 } }];
   }
   if (c.kind === "contrib") {
-    return [[{ type: "bar", orientation: "h", y: c.x.map(short), x: c.values, marker: { color: c.values.map((d) => d < 0 ? neg : pos) }, hovertemplate: "$%{x:,.0f}<extra></extra>" }],
-      { hovermode: "closest", xaxis: y, yaxis: { automargin: true, tickprefix: "", tickformat: "" }, showlegend: false }];
+    const low = Math.min(0, ...c.values), high = Math.max(0, ...c.values), room = (high - low) * (innerWidth < 640 ? .45 : .2), k = (d) => { const a = Math.abs(d); return (d < 0 ? "-$" : "+$") + (a < 1e3 ? a.toFixed(0) : a < 1e6 ? (a / 1e3).toFixed(1) + "K" : (a / 1e6).toFixed(1) + "M"); };   // space for the figure beside each bar
+    return [[{ type: "bar", orientation: "h", y: c.x.map(short), x: c.values, marker: { color: c.values.map((d) => d < 0 ? neg : pos) }, hovertemplate: "$%{x:,.0f}<extra></extra>",
+      text: c.values.map(k), textposition: "outside", outsidetextfont: { color: c.values.map((d) => d < 0 ? neg : pos) }, cliponaxis: false }],
+      { hovermode: "closest", xaxis: { ...y, range: [low - room, high + room] }, yaxis: { automargin: true, showgrid: false, tickprefix: "", tickformat: "" }, showlegend: false }];
   }
   if (c.kind === "rank") {
     return [[{ type: "bar", x: c.x.map(short), y: c.values, marker: { color: c.values.map((d) => d > 2 * c.ref ? neg : ty) }, hovertemplate: hover + "<extra></extra>" }],
@@ -144,7 +164,7 @@ function renderer(box) {
       status()?.remove();
       add(`<p class="headline">${esc(e.headline)}</p>${e.notes.map((n) => `<p class="faint small" style="margin:8px 0 0">${esc(n)}</p>`).join("")}`);
       on.rest = () => {
-        if (e.findings.length) add(`<dl class="findings">${e.findings.map((f) => `<div class="finding"><dt class="${f.tone}">${esc(f.title)}</dt><dd>${esc(f.text)}</dd></div>`).join("")}</dl>`);
+        if (e.findings.length) add(`<dl class="findings">${e.findings.map((f) => `<div class="finding"><dt>${esc(f.title)}</dt><dd>${esc(f.text)}</dd></div>`).join("")}</dl>`);
         if (e.next.length) add(`<div class="callout next"><b>Where to look next</b><ul>${e.next.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`);
         on.rest = null;
       };
@@ -186,10 +206,10 @@ function renderer(box) {
 
 async function ask(text) {
   if (busy || !text.trim()) return;
-  busy = true; $("send").disabled = true; $("q").value = "";
+  busy = true; $("send").disabled = true; $("q").value = ""; fit(); close();
   if (!$("intro").hidden) {   // the question box moves to the bottom and the conversation takes the page
     const typing = document.activeElement === $("q");
-    $("composer").classList.add("dock"); document.body.append($("composer"));
+    $("composer").classList.add("dock"); $("q").placeholder = "Ask another question"; document.body.append($("composer"));
     if (typing) $("q").focus({ preventScroll: true });
     $("intro").hidden = $("example").hidden = true; $("main").classList.add("asking");
   }
@@ -221,9 +241,8 @@ $("form").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").val
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-ask]"); if (b) ask(b.dataset.ask); });
 UI.api("/api/analyst/suggestions").then((s) => {
   $("starters").innerHTML = s.items.slice(1).map((t) => `<button class="pill" data-ask="${esc(t)}">${esc(t)}</button>`).join("");   // the first is answered below
-  const d = new Date(s.as_of_date + "T00:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
-  about = `Synthetic data, complete through ${d}. `;
-  foot(s.limits);
+  const d = new Date(s.as_of_date + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  $("limits").textContent = `${s.limits} Data runs through ${d}.`;
 }).catch(console.error);
 const preset = new URLSearchParams(location.search).get("q");
 if (preset) ask(preset);

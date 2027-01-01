@@ -27,6 +27,7 @@
   --warn: #b26a00;
   --warn-soft: #fff3df;
   --shadow: none;
+  --lift: 0 12px 32px -8px rgba(21, 25, 54, .12), 0 2px 6px rgba(21, 25, 54, .04);   /* the one raised surface on a page: the chat composer, the work previews */
   --radius: 10px;
   --radius-sm: 8px;
 
@@ -40,7 +41,7 @@
     --text: #ffffff; --text-2: #9ea6c4; --text-3: #9ea6c4;
     --accent: #ffffff; --accent-soft: #1e2347; --on-accent: #151936;
     --pos: #3ccf91; --pos-soft: #10291f; --neg: #ff6b81; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
-    --shadow: none;
+    --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
     --c1: #ffffff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #7a83ab;
   }
 }
@@ -49,7 +50,7 @@
   --text: #ffffff; --text-2: #9ea6c4; --text-3: #9ea6c4;
   --accent: #ffffff; --accent-soft: #1e2347; --on-accent: #151936;
   --pos: #3ccf91; --pos-soft: #10291f; --neg: #ff6b81; --neg-soft: #2e141a; --warn: #ffb547; --warn-soft: #2d2210;
-  --shadow: none;
+  --shadow: none; --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
   --c1: #ffffff; --c2: #3dd6c3; --c3: #ffa94d; --c4: #f06595; --c5: #9775fa; --c6: #94d82d; --c7: #7a83ab;
 }
 
@@ -187,7 +188,7 @@ table.data tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft)
 .fade-in { animation: fade .35s ease both; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 /* contact links; which site shows them is decided in web/site_mode.py */
-.reach { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 0; } .reach.stack { flex-direction: column; align-items: stretch; margin: 0; }
+.reach { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 0; }
 .reach-ic { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .reach .plain { display: inline-flex; align-items: center; gap: 7px; font-size: .9rem; padding: 4px 6px; }
 .reach.phone { display: none; } @media (max-width: 720px) { .reach-nav { display: none; } .reach.phone { display: flex; } }

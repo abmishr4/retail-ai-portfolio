@@ -73,7 +73,7 @@ def _links(css: dict | str, text=lambda c: SAY[c["label"]]) -> str:
 PLACES = {
     "nav": (lambda: _links("icon-btn reach-nav", lambda c: ""), ""),                       # top bar, every page
     "home": (lambda: f'<p class="reach phone">{_links("plain")}</p>', ""),                 # home page, phones only: the top bar has no room there
-    "about": (lambda: f'<div class="reach stack">{_links({"Email": "btn", "LinkedIn": "btn ghost"}, lambda c: c["text"] if c["label"] == "Email" else SAY["LinkedIn"])}</div>', ""),   # work page, beside the photo
+    "about": (lambda: f'<div class="reach">{_links("quiet")}</div>', ""),   # work page, beside the closing buttons
     "about-note": (lambda: "", ON_UPWORK),                                                # work page, About text
     "close": (lambda: f'<p>{ASK}</p><p class="reach">{_links({"Email": "btn", "LinkedIn": "btn ghost"})}</p>', ON_UPWORK),   # end of each project page
 }

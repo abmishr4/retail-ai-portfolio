@@ -12,68 +12,70 @@
 <link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
-  section { padding: 84px 0; border-top: 1px solid var(--border); scroll-margin-top: 60px; }
-  section h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); letter-spacing: -.035em; line-height: 1.1; max-width: 20ch; margin: 0; }
-  .hero { padding: 72px 0 84px; } .hero .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; }
-  .hero h1 { font-size: clamp(2.5rem, 5.4vw, 4.3rem); line-height: 1; letter-spacing: -.05em; margin: 0 0 22px; text-wrap: balance; }
-  .hero p { font-size: 1.12rem; color: var(--text-2); max-width: 42ch; margin-bottom: 28px; }
+  /* ---- colors and the lift come from theme.css. Sections are spaced, not ruled; hairlines are for rows ---- */
+  section, .hero { padding: 0 0 64px; } .hero { padding-top: 64px; } section { scroll-margin-top: 92px; }
+  section h2 { font-size: 2rem; letter-spacing: -.035em; line-height: 1.15; margin: 0; } .lede { margin: 10px 0 0; max-width: 72ch; color: var(--text-2); }
   .num { font-variant-numeric: tabular-nums; }
+  .to { font-style: normal; color: var(--text-2); font-size: .9rem; white-space: nowrap; transition: color .15s; } .to::after { content: " \2192"; content: " \2192" / ""; } a.to:hover, a:hover .to { color: var(--text); text-decoration: none; }
 
-  .proof a { display: grid; grid-template-columns: 172px minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 20px 0; border-top: 1px solid var(--border); color: var(--text-2); }
-  .proof a:hover { text-decoration: none; } .proof a:hover span { color: var(--text); }
-  .proof b { font-size: 2.5rem; font-weight: 600; letter-spacing: -.045em; line-height: 1; color: var(--accent); white-space: nowrap; }
-  .proof i { font-style: normal; font-size: .9rem; color: var(--text); white-space: nowrap; } .proof i, .also i, .lead .go, .calls a, .panel a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  .hero .proof p { border-top: 1px solid var(--border); padding-top: 16px; margin: 0; font-size: .9rem; max-width: none; }
-  .proof h2 { font-size: 1.5rem; letter-spacing: -.02em; } .hero .proof .from { border: 0; padding: 0; margin: 8px 0 22px; font-size: 1rem; } .hero h1 ~ p:not(:last-child) { margin-bottom: 14px; }
-  .hero .proof strong { color: var(--text); }
-  .also { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 40px; border-top: 1px solid var(--border); padding-top: 28px; }
-  .also h2 { grid-column: 1 / -1; font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; margin: 0; } .also a { color: var(--text-2); font-size: .95rem; } .also a:hover { text-decoration: none; }
-  .also b { display: block; font-size: 1.15rem; font-weight: 600; letter-spacing: -.015em; color: var(--text); margin-bottom: 4px; transition: color .15s; } .also a:hover { color: var(--text); } .also i { display: block; margin-top: 8px; font-style: normal; font-size: .9rem; color: var(--accent); }
-  .try { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; } .try p { color: var(--text-2); font-size: 1.05rem; margin-top: 14px; max-width: 38ch; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: start; }
+  .hero h1 { font-size: clamp(2.5rem, 4.8vw, 3.75rem); line-height: 1.04; letter-spacing: -.045em; margin: 0 0 24px; text-wrap: balance; }
+  .hero p { font-size: 1.05rem; color: var(--text-2); max-width: 46ch; margin-bottom: 14px; }
+  .proof h2 { font-size: 1.5rem; letter-spacing: -.02em; margin-top: 6px; } .hero .proof .from { margin: 8px 0 14px; font-size: .95rem; }
+  .proof a { display: grid; grid-template-columns: 156px minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 18px 0; border-top: 1px solid var(--border); color: var(--text-2); } .proof a:hover { text-decoration: none; }
+  .proof b { font-size: 2.25rem; font-weight: 600; letter-spacing: -.04em; line-height: 1; color: var(--text); white-space: nowrap; }
+  .hero .proof .sum { border-top: 1px solid var(--border); padding-top: 16px; margin: 0; font-size: .9rem; max-width: none; } .proof strong { color: var(--text); }
 
-  .stage { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-  .stage .tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; }
-  .stage .tabs button { flex: 1; border: 0; background: none; font: inherit; font-size: .9rem; color: var(--text-2); padding: 13px 14px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 -2px 0 transparent; }
-  .stage .tabs button[aria-selected=true] { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
-  .panel { padding: 26px 26px 22px; min-height: 376px; display: flex; flex-direction: column; }
-  .panel .ask { color: var(--text-2); margin: 0 0 6px; font-size: .95rem; max-width: none; } .panel .say { font-size: 1.5rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; margin: 0 0 20px; color: var(--text); max-width: none; }
-  .panel svg { width: 100%; height: 210px; display: block; margin-top: auto; }
-  .panel a { margin-top: 14px; font-size: .93rem; }
+  /* ---- the previews: the one raised card, with the same lift as the chat composer ---- */
+  .stage { margin-top: 28px; background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; box-shadow: var(--lift); }
+  .stage .tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .stage .tabs button { flex: 1; min-height: 48px; margin-bottom: -1px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: .93rem; color: var(--text-2); cursor: pointer; white-space: nowrap; transition: color .15s; }
+  .stage .tabs button:hover { color: var(--text); } .stage .tabs button[aria-selected=true] { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+  .panel { padding: 26px 28px 0; min-height: 372px; display: flex; flex-direction: column; }
+  .panel .ask { color: var(--text-2); margin: 0 0 6px; font-size: .95rem; } .panel .say { font-size: 1.5rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; margin: 0 0 16px; }
+  .panel svg { width: 100%; height: 210px; display: block; margin: auto 0 8px; }
+  .bar { margin: 0 0 20px; } .bar b { float: right; font-weight: 600; } .bar i { display: block; clear: both; height: 10px; margin-top: 8px; border-radius: 4px; background: var(--border); overflow: hidden; } .bar i::before { content: ""; display: block; height: 100%; width: var(--w); border-radius: 4px; background: var(--text); }
+  .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; margin: auto -28px 0; padding: 6px 28px; border-top: 1px solid var(--border); font-size: .9rem; color: var(--text-2); } .strip b { color: var(--text); font-weight: 600; } .strip .to { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; min-height: 44px; }
 
-  .work { display: grid; margin-top: 44px; }
-  .lead { display: grid; grid-template-columns: 250px minmax(0, 1fr) auto; gap: 40px; align-items: baseline; padding: 30px 0; border-top: 1px solid var(--border); color: var(--text); }
-  .lead:hover { text-decoration: none; } .lead:hover p { color: var(--text); }
-  .lead .fig { font-size: 3.3rem; font-weight: 600; letter-spacing: -.05em; line-height: 1; color: var(--accent); }
-  .lead h3 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; margin-bottom: 6px; transition: color .15s; } .lead p { margin: 0; color: var(--text-2); max-width: 54ch; }
-  .lead .go { color: var(--accent); white-space: nowrap; }
-  #map { width: 100%; display: block; margin-top: 40px; } #stack { display: none; }
-  #map .n { cursor: pointer; outline: none; } #map .n rect { fill: var(--surface); stroke: var(--border); transition: stroke .15s, fill .15s; }
-  #map text { font-size: 15px; fill: var(--text); pointer-events: none; } #map .v { font-weight: 600; fill: var(--accent); font-size: 17px; }
-  #map path { fill: none; stroke: var(--border); stroke-width: 1.4; transition: stroke .15s; } #map path.on { stroke: var(--accent); } #map path.x { stroke: var(--accent); stroke-width: 2.5; }
-  #map .n.on rect { stroke: var(--accent); fill: var(--accent-soft); } #map .n:focus-visible rect { stroke: var(--accent); stroke-width: 2.5; }
-  #node { margin: 22px 0 0; min-height: 3.2em; max-width: 80ch; } #node b { color: var(--text); }
+  .work { margin-top: 28px; border-bottom: 1px solid var(--border); }
+  .lead { display: grid; grid-template-columns: 210px minmax(0, 1fr) auto; gap: 4px 40px; align-items: baseline; padding: 22px 0; border-top: 1px solid var(--border); color: var(--text); } .lead:hover { text-decoration: none; }
+  .lead .fig { font-size: 2.25rem; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+  .lead h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; margin: 0 0 4px; } .lead p { margin: 0; color: var(--text-2); max-width: 62ch; }
 
-  .calls { list-style: none; margin: 44px 0 0; padding: 0; } .calls li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 5fr); gap: 40px; padding: 28px 0; border-top: 1px solid var(--border); }
-  .calls h3 { font-size: 1.35rem; font-weight: 600; letter-spacing: -.02em; margin: 0 0 6px; } .calls a { font-size: .92rem; } .calls p { margin: 0; color: var(--text-2); max-width: 40ch; }
-  .calls p b { display: block; } .calls .no b { font-weight: 500; font-size: .85rem; color: var(--text-3); margin: 6px 0 4px; } .calls .yes b { font-size: 1.7rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; color: var(--text); margin-bottom: 6px; }
-  .loss { border-top: 1px solid var(--border); padding-top: 28px; margin: 0; color: var(--text-2); max-width: none; } .loss b { color: var(--text); }
-  .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; } .about p { color: var(--text-2); font-size: 1.05rem; }
-  .me { display: block; width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
-  .who { display: flex; align-items: center; flex-wrap: wrap; gap: 20px 28px; margin-top: 24px; }
-  .next { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
-  @media (max-width: 940px) {
-    .hero .wrap, .about, .try { grid-template-columns: minmax(0, 1fr); gap: 40px; } .hero { padding: 48px 0 60px; } section { padding: 56px 0; }
-    .also { grid-template-columns: minmax(0, 1fr); }
-    .lead { grid-template-columns: 1fr; gap: 12px; } .calls li { grid-template-columns: 1fr; gap: 14px; }
-  }
+  #map { width: 100%; display: block; margin-top: 32px; } #stack { display: none; }
+  #map .n { cursor: pointer; outline: none; } #map .n rect { fill: var(--surface); stroke: var(--edge); transition: stroke .15s, fill .15s; }
+  #map text { font-size: 15px; fill: var(--text); pointer-events: none; transition: fill .15s; } #map .v { font-weight: 600; font-size: 17px; }
+  #map path { fill: none; stroke: var(--edge); stroke-width: 1.4; transition: stroke .15s; } #map path.on, #map path.x { stroke: var(--text-2); }
+  #map .n.on rect { fill: var(--accent); stroke: var(--accent); } #map .n.on text { fill: var(--on-accent); } #map .n:focus-visible rect { stroke: var(--text-2); stroke-width: 4; }
+  #node { margin: 18px 0 0; min-height: 3.2em; max-width: 80ch; } #node b { color: var(--text); }
+
+  /* ---- four cards on one shared set of rows, so the figures line up however long the words are ---- */
+  .calls { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 20px; }
+  .calls li { display: grid; grid-row: span 5; grid-template-rows: subgrid; padding: 20px 20px 8px; background: var(--surface); border: 1px solid var(--border); border-top: 2px solid var(--text); border-radius: 4px 4px 10px 10px; }
+  .calls h3 { font-size: 1.15rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; margin: 0 0 10px; } .calls p { margin: 0; font-size: .93rem; color: var(--text-2); } .calls .no b { display: block; font-weight: 500; color: var(--text); }
+  .calls .fig { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 1.75rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; } .calls .yes { padding-top: 8px; } .calls .to { display: inline-flex; gap: 4px; align-items: center; align-self: end; justify-self: start; min-height: 44px; margin-top: 4px; }
+  .loss { margin: 24px 0 0; color: var(--text-2); max-width: 90ch; } .loss b { color: var(--text); } .loss a { color: inherit; } .loss a:hover { color: var(--text); }
+
+  #about { padding: 64px 0; background: var(--surface); border-top: 1px solid var(--border); scroll-margin-top: 60px; }
+  .lede a { color: inherit; } .lede a:hover { color: var(--text); }
+  .who { display: flex; align-items: center; flex-wrap: wrap; gap: 20px 24px; margin-top: 28px; } .me { display: block; width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--edge); }
+  .next { display: flex; gap: 10px; flex-wrap: wrap; } .next .btn { min-height: 44px; } #about .btn.ghost { background: none; } #about .btn.ghost:hover { background: var(--surface-2); }
+  .who .reach { margin: 0 0 0 auto; gap: 0 24px; } .quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .93rem; color: var(--text-2); transition: color .15s; } .quiet:hover { color: var(--text); text-decoration: none; }
+
+  @media (max-width: 1040px) { .calls { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; } .calls li { grid-template-rows: auto auto auto 1fr auto; grid-row: auto; } .proof a { grid-template-columns: 140px minmax(0, 1fr); gap: 4px 20px; } .proof .to { grid-column: 2; } }
+  @media (max-width: 940px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
   @media (max-width: 720px) {
-    #map { display: none; } #stack { display: grid; margin-top: 32px; justify-items: center; } #stack > * { width: 100%; } #stack i { width: 1px; height: 18px; background: var(--border); }
-    #stack .box { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 11px 14px; text-align: center; color: var(--text); font: inherit; }
-    #stack .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #stack .seven { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
-    #stack .seven a { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; color: var(--text); } #stack .seven a + a { border-top: 1px solid var(--border); } #stack .seven b { color: var(--accent); font-weight: 600; }
-    #node { display: none; }
+    section { padding-bottom: 48px; } .hero { padding: 40px 0 48px; } .hero .wrap { gap: 48px; } #about { padding: 48px 0; }
+    section h2 { font-size: 1.65rem; } .stage, .work, .calls { margin-top: 20px; }
+    .proof a { grid-template-columns: 112px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; } .proof b { font-size: 1.75rem; }
+    .panel { padding: 20px 18px 0; } .stage .tabs button { font-size: .88rem; padding: 0 4px; } .strip { margin: auto -18px 0; padding: 12px 18px 4px; } .strip .to { margin-left: 0; flex-basis: 100%; }
+    .lead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding: 16px 0; } .lead > div { display: contents; } .lead p, .lead .to { flex-basis: 100%; }
+    .lead .fig { font-size: 1.75rem; } .lead h3 { font-size: 1.1rem; margin: 0; } .lead p { order: 1; font-size: .93rem; line-height: 1.45; } .lead .to { order: 2; }
+    #map, #node { display: none; } #stack { display: grid; gap: 8px; margin-top: 24px; } #stack i { justify-self: center; width: 1px; height: 14px; margin: -8px 0; background: var(--text-2); }
+    #stack .box { display: flex; justify-content: center; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--text); } #stack a.box { justify-content: space-between; } #stack a.box:hover { text-decoration: none; } #stack .box b { font-weight: 600; } #stack .box.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .calls { grid-template-columns: minmax(0, 1fr); row-gap: 12px; } .calls li { grid-template: auto auto auto auto / minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; padding: 16px 16px 4px; } .calls li > * { grid-column: 1 / -1; } .calls h3 { grid-area: 1 / 1; font-size: 1.05rem; margin: 0; } .calls .fig { grid-area: 1 / 2; margin: 0; padding: 0; border: 0; font-size: 1.15rem; } .calls .no { margin-top: 8px; }
+    .who .reach { margin: 0; flex-basis: 100%; } .who { gap: 20px; } .next { flex: 1 1 200px; flex-direction: column; } .next .btn { justify-content: center; }
   }
-  @media (max-width: 620px) { .proof a { grid-template-columns: 116px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; } .proof b { font-size: 1.75rem; } .proof i { grid-column: 2; } .panel { padding: 20px 18px; } .stage .tabs button { padding: 13px 6px; font-size: .82rem; } }
 </style>
 </head>
 <body>
@@ -89,47 +91,42 @@
   <div class="proof">
     <h2>What my work delivered</h2>
     <p class="from">Selected results from systems I built and led into production at a major US retailer.</p>
-    <a href="/analytics/"><b class="num">~$1M</b><span>in tracked online sales after identified products went live. I found products sold in stores but missing online, and business teams published them</span><i>Try the demo</i></a>
-    <a href="/also-bought/"><b class="num">+5%</b><span>units per order against an outside vendor’s recommendations, in a 50/50 website A/B test across selected categories. I built the in-house engine on association rules</span><i>Try the demo</i></a>
-    <a href="/analyst/"><b class="num">&lt;12 sec</b><span>typical time to answer a business question that used to take 2 to 3 days. 72+ people used it, 25+ of them leaders</span><i>Try the demo</i></a>
-    <a href="/demand-forecast/"><b class="num">93%</b><span>median weekly forecast accuracy across 10+ product categories</span><i>Try the demo</i></a>
-    <p>Part of <strong>$8.8M</strong> in measured and modeled business value from my work.</p>
-  </div>
-  <div class="also">
-    <h2>How teams used my work</h2>
-    <a href="/analyst/"><b>AI answers they could trust</b><span>I tested the AI analyst on 1,850 labeled questions and cut its error rate from 21% to 4.2%.</span><i>Try the demo</i></a>
-    <a href="/demand-forecast/#discount"><b>Choosing the right discount</b><span>I built a simulator on my demand forecasts. Pick a category, day and discount, and it showed the extra sales to expect from stock on hand, and where margin starts to drop.</span><i>Try the demo</i></a>
-    <a href="/fulfillment-forecast/"><b>Staffing for the peak</b><span>Operations teams planned weekly staffing with my shipment forecasts, which were within 10% overall.</span><i>Try the demo</i></a>
+    <a href="/analytics/"><b class="num">~$1M</b><span>in tracked online sales after identified products went live. I found products sold in stores but missing online, and business teams published them</span><i class="to">Try the demo</i></a>
+    <a href="/also-bought/"><b class="num">+5%</b><span>units per order against an outside vendor’s recommendations, in a 50/50 website A/B test across selected categories. I built the in-house engine on association rules</span><i class="to">Try the demo</i></a>
+    <a href="/analyst/"><b class="num">&lt;12 sec</b><span>typical time to answer a business question that used to take 2 to 3 days. 72+ people used it, 25+ of them leaders</span><i class="to">Try the demo</i></a>
+    <a href="/demand-forecast/"><b class="num">93%</b><span>median weekly forecast accuracy across 10+ product categories</span><i class="to">Try the demo</i></a>
+    <p class="sum">Part of <strong>$8.8M</strong> in measured and modeled business value from my work.</p>
   </div>
 </div></header>
 
-<section id="try"><div class="wrap try">
-  <div><h2>Try the work yourself</h2><p>I've rebuilt seven applications from my professional experience using a fictional retailer and synthetic data. The code and models are fully functional, and the underlying approaches can be adapted to other industries.</p><p><a href="/about-data/">About the data</a></p></div>
+<section id="try"><div class="wrap">
+  <h2>Try the work yourself</h2>
+  <p class="lede">I've rebuilt seven applications from my professional experience using a fictional retailer and synthetic data. The code and models are fully functional, and the underlying approaches can be adapted to other industries. <a href="/about-data/">About the data</a></p>
   <div class="stage">
     <div class="tabs" role="tablist" aria-label="Product previews">
       <button role="tab" id="t0" aria-controls="panel" aria-selected="true">Stock at risk</button><button role="tab" id="t1" aria-controls="panel" aria-selected="false">Why sales fell</button><button role="tab" id="t2" aria-controls="panel" aria-selected="false">What's coming</button>
     </div>
-    <div class="panel" id="panel" role="tabpanel" aria-live="polite" aria-labelledby="t0"><p class="ask">What if no new stock arrives for eight weeks?</p><p class="say">$301K in sales at risk.</p><a href="/demand-forecast/">Open Demand Forecast</a></div>
+    <div class="panel" id="panel" role="tabpanel" aria-live="polite" aria-labelledby="t0"><p class="ask">What if no new stock arrives for eight weeks?</p><p class="say">$301K in sales at risk.</p><div class="strip"><a class="to" href="/demand-forecast/">Open Demand Forecast</a></div></div>
   </div>
 </div></section>
 
 <section id="work"><div class="wrap">
   <h2>What each one finds</h2>
-  <p class="muted" style="margin:14px 0 0">These seven figures come from the invented retailer.</p>
+  <p class="lede">These seven figures come from the invented retailer.</p>
   <div class="work">
-    <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales at risk over eight weeks if no new stock arrives. It ranks the categories to reorder first.</p></div><span class="go">See what runs out</span></a>
-    <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated missed online sales over 90 days. In a simulated example, two products each sell in 13 stores today. One peaked at 13 stores, the other at 54. That difference helps the team decide which missing styles to review first.</p></div><span class="go">Review the missing styles</span></a>
-    <a class="lead" href="/next-purchase/"><span class="fig num">$33K</span><div><h3>Next Purchase</h3><p>Repeat sales that went missing in a year. It spots which members are due, what to offer and when to ask.</p></div><span class="go">Meet the shoppers</span></a>
-    <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to fewer orders and a shift to promotions, and shows its SQL.</p></div><span class="go">Ask a question</span></a>
-    <a class="lead" href="/also-bought/"><span class="fig num">$8.85</span><div><h3>Also Bought</h3><p>Higher average spending in baskets containing a suggested pair. That is a pattern in the sample data, not proof the suggestion caused it.</p></div><span class="go">See what pairs</span></a>
-    <a class="lead" href="/category-search/"><span class="fig num">80%</span><div><h3>Category and Search</h3><p>Of searches aren't a category's name. Typos, model numbers and vague needs still find a page.</p></div><span class="go">Try a search</span></a>
-    <a class="lead" href="/fulfillment-forecast/"><span class="fig num">+48%</span><div><h3>Fulfillment Forecast</h3><p>Packing work in stores next week, against a usual week. It shows when the peak comes and where.</p></div><span class="go">Plan the week</span></a>
+    <a class="lead" href="/demand-forecast/"><span class="fig num">$301K</span><div><h3>Demand Forecast</h3><p>Sales at risk over eight weeks if no new stock arrives. It ranks the categories to reorder first.</p></div><span class="to">See what runs out</span></a>
+    <a class="lead" href="/analytics/"><span class="fig num">$107K</span><div><h3>Retail Reports</h3><p>Estimated missed online sales over 90 days. In a simulated example, two products each sell in 13 stores today. One peaked at 13 stores, the other at 54. That difference helps the team decide which missing styles to review first.</p></div><span class="to">Review the missing styles</span></a>
+    <a class="lead" href="/next-purchase/"><span class="fig num">$33K</span><div><h3>Next Purchase</h3><p>Repeat sales that went missing in a year. It spots which members are due, what to offer and when to ask.</p></div><span class="to">Meet the shoppers</span></a>
+    <a class="lead" href="/analyst/"><span class="fig num">−26%</span><div><h3>Analyst Agent</h3><p>Ask why online small appliances fell. It traces the drop to fewer orders and a shift to promotions, and shows its SQL.</p></div><span class="to">Ask a question</span></a>
+    <a class="lead" href="/also-bought/"><span class="fig num">$8.85</span><div><h3>Also Bought</h3><p>Higher average spending in baskets containing a suggested pair. That is a pattern in the sample data, not proof the suggestion caused it.</p></div><span class="to">See what pairs</span></a>
+    <a class="lead" href="/category-search/"><span class="fig num">80%</span><div><h3>Category and Search</h3><p>Of searches aren't a category's name. Typos, model numbers and vague needs still find a page.</p></div><span class="to">Try a search</span></a>
+    <a class="lead" href="/fulfillment-forecast/"><span class="fig num">+48%</span><div><h3>Fulfillment Forecast</h3><p>Packing work in stores next week, against a usual week. It shows when the peak comes and where.</p></div><span class="to">Plan the week</span></a>
   </div>
 </div></section>
 
 <section id="architecture"><div class="wrap">
   <h2>Seven products, one system</h2>
-  <p class="muted" style="margin:14px 0 0;max-width:60ch">They share one set of definitions, and some feed others: Also Bought into Next Purchase, Demand Forecast into Fulfillment Forecast.</p>
+  <p class="lede">They share one set of definitions, and some feed others: Also Bought into Next Purchase, Demand Forecast into Fulfillment Forecast.</p>
   <svg id="map" viewBox="0 0 1080 420" role="group" aria-label="System map"></svg>
   <div id="stack"></div>
   <p id="node" class="muted" aria-live="polite"></p>
@@ -137,27 +134,26 @@
 
 <section id="decisions"><div class="wrap">
   <h2>The calls I made</h2>
-  <p class="muted" style="margin:14px 0 0;max-width:60ch">What I chose, what I turned down, and how it came out.</p>
+  <p class="lede">What I chose, what I turned down, and how it came out.</p>
   <ol class="calls">
-    <li><div><h3>Shipped the simpler model</h3><a href="/demand-forecast/" aria-label="Shipped the simpler model: see the scores">See the scores</a></div>
-      <p class="no"><b>Turned down</b>The stacked model I had already built.</p><p class="yes"><b class="num">4 of 4</b>In this demo, a single model beat it in every division. I made the same call at work, and kept the stacked one as a challenger.</p></li>
-    <li><div><h3>Kept AI away from the math</h3><a href="/analyst/" aria-label="Kept AI away from the math: ask it something">Ask it something</a></div>
-      <p class="no"><b>Turned down</b>Letting it write the SQL and the figures.</p><p class="yes"><b class="num">78%</b>This demo was right on 47 of 60 tries: 20 questions it had never seen, asked three times each. The analyst I built for work was tested separately and got to a 4.2% error rate. It picks the look-ups, code does the sums, and rules take over if it fails.</p></li>
-    <li><div><h3>Left live AI out of search</h3><a href="/category-search/" aria-label="Left live AI out of search: try a search">Try a search</a></div>
-      <p class="no"><b>Turned down</b>Calling a model for every search.</p><p class="yes"><b class="num">No AI cost</b>Rules and saved answers handle typos and requests like “gift for dad”.</p></li>
-    <li><div><h3>Tested without peeking</h3><a href="/next-purchase/" aria-label="Tested without peeking: see the test">See the test</a></div>
-      <p class="no"><b>Turned down</b>Reusing product pairs that already include later orders.</p><p class="yes"><b class="num">41.5%</b>Of returning members bought something suggested. A bestseller list gets 37.6%.</p></li>
+    <li><h3>Shipped the simpler model</h3><p class="no"><b>Turned down</b>The stacked model I had already built.</p><b class="fig num">4 of 4</b>
+      <p class="yes">In this demo, a single model beat it in every division. I made the same call at work, and kept the stacked one as a challenger.</p><a class="to" href="/demand-forecast/" aria-label="Shipped the simpler model: see the scores">See the scores</a></li>
+    <li><h3>Kept AI away from the math</h3><p class="no"><b>Turned down</b>Letting it write the SQL and the figures.</p><b class="fig num">78%</b>
+      <p class="yes">This demo was right on 47 of 60 tries: 20 questions it had never seen, asked three times each. The analyst I built for work was tested separately and got to a 4.2% error rate. It picks the look-ups, code does the sums, and rules take over if it fails.</p><a class="to" href="/analyst/" aria-label="Kept AI away from the math: ask it something">Ask it something</a></li>
+    <li><h3>Left live AI out of search</h3><p class="no"><b>Turned down</b>Calling a model for every search.</p><b class="fig num">No AI cost</b>
+      <p class="yes">Rules and saved answers handle typos and requests like “gift for dad”.</p><a class="to" href="/category-search/" aria-label="Left live AI out of search: try a search">Try a search</a></li>
+    <li><h3>Tested without peeking</h3><p class="no"><b>Turned down</b>Reusing product pairs that already include later orders.</p><b class="fig num">41.5%</b>
+      <p class="yes">Of returning members bought something suggested. A bestseller list gets 37.6%.</p><a class="to" href="/next-purchase/" aria-label="Tested without peeking: see the test">See the test</a></li>
   </ol>
   <p class="loss"><b>Held to a baseline:</b> Also Bought finds a later purchase 16.5% of the time. A plain bestseller list gets 17.1%, so in production I would keep the list until the model beats it. <a href="/also-bought/">See the comparison</a></p>
 </div></section>
 
-<section id="about"><div class="wrap about">
-  <div><h2>Built before, rebuilt in public</h2>
-    <div class="who"><img class="me" src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="120" height="120" loading="lazy"><!--contact:about--></div></div>
-  <div><p>I rebuilt these demos with newly written code and synthetic data. They contain no employer data or code.</p>
-    <p>See <a href="/about-data/">how the sample retailer was made</a>.</p>
-    <!--contact:about-note-->
-    <div class="next"><a class="btn" href="/">Ask Abhishek</a><a class="btn ghost" href="/analyst/">Ask the Analyst Agent</a></div></div>
+<section id="about"><div class="wrap">
+  <h2>Built before, rebuilt in public</h2>
+  <p class="lede">I rebuilt these demos with newly written code and synthetic data. They contain no employer data or code. See <a href="/about-data/">how the sample retailer was made</a>.</p>
+  <!--contact:about-note-->
+  <div class="who"><img class="me" src="/static/img/abhishek-mishra.jpg" alt="Abhishek Mishra" width="96" height="96" loading="lazy">
+    <div class="next"><a class="btn" href="/">Ask Abhishek</a><a class="btn ghost" href="/analyst/">Ask the Analyst Agent</a></div><!--contact:about--></div>
 </div></section>
 
 <footer class="site"><div class="wrap row"><span>Abhishek Mishra</span><span class="spacer"></span><span>Synthetic data as of Nov 28, 2026</span></div></footer>
@@ -168,11 +164,11 @@ UI.init();
 const $ = (id) => document.getElementById(id), esc = UI.esc;
 const k = (x) => (Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : `$${Math.abs(x) >= 1e4 ? Math.round(x / 1e3) : (x / 1e3).toFixed(1)}K`);
 
-const wide = () => Math.min(Math.max($("panel").clientWidth - 40, 280), 560);
+const wide = () => Math.max($("panel").clientWidth - ($("panel").clientWidth < 600 ? 36 : 56), 280);   // the drawing is as wide as the card, so its text keeps its size
 
 /* ---- hero previews: real answers from the products ---- */
 function steps(items, show = k) {   // [label, value, kind]: total | down | up | win
-  const W = wide(), H = 210, base = 168, fs = W < 430 ? 11.5 : 13, max = Math.max(...items.map((i) => i[1])), w = W / items.length, gap = W < 430 ? 3 : 6;
+  const W = wide(), H = 210, base = 168, fs = W < 430 ? 11.5 : 13, max = Math.max(...items.map((i) => i[1])), w = W / items.length, gap = W < 430 ? 3 : Math.max(6, (w - 120) / 2);
   let level = 0;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(items.map((i) => `${i[0]} ${show(i[1])}`).join(", "))}">` + items.map(([label, v, kind], i) => {
     const total = kind === "total" || kind === "win", top = total ? v : kind === "down" ? level : level + v, low = total ? 0 : top - v;
@@ -198,29 +194,30 @@ const VIEWS = [
   async () => {
     const r = await UI.api("/api/demand-forecast/reorder");
     const all = r.classes.filter(c => c.risk).sort((a, b) => b.risk - a.risk), top = all.slice(0, 3), rest = all.slice(3);
-    const art = top.map(c => `<div style="margin:12px 0">${esc(c.class_name)} <b style="float:right">${k(c.risk)}</b>
-      <div style="margin-top:5px;height:9px;border-radius:4px;background:var(--accent);width:${100 * c.risk / top[0].risk}%"></div></div>`).join("")
-      + (rest.length ? `<div style="margin:12px 0;color:var(--text-2)">${rest.length} other categories <b style="float:right">${k(rest.reduce((s, c) => s + c.risk, 0))}</b></div>` : "");
-    return { ask: `What if no new stock arrives for ${r.weeks} weeks?`, say: `${r.highlight} in sales at risk.`, href: "/demand-forecast/", go: "Open Demand Forecast", art }; },
-  async () => { const { question: q, events } = await UI.api("/api/analyst/example"), c = events.find((e) => e.kind === "waterfall");   // our question, not the visitor's, so it is not asked as a chat
+    const art = () => top.map(c => `<div class="bar">${esc(c.class_name)} <b class="num">${k(c.risk)}</b><i style="--w:${100 * c.risk / top[0].risk}%"></i></div>`).join("");
+    return { ask: `What if no new stock arrives for ${r.weeks} weeks?`, say: `${r.highlight} in sales at risk.`, href: "/demand-forecast/", go: "Open Demand Forecast", art,
+      also: rest.length ? [[`${rest.length} other categories`, k(rest.reduce((s, c) => s + c.risk, 0))]] : [] }; },
+  async () => { const { question: q, events } = await UI.api("/api/analyst/example"), c = events.find((e) => e.kind === "waterfall"), tiles = events.find((e) => e.type === "tiles").items;   // our question, not the visitor's, so it is not asked as a chat
     const names = ["Last year", "Orders", "Basket size", "Price", "This year"], last = c.values.length - 1;
     return { ask: q, say: `Down ${Math.round(100 * (1 - c.values[last] / c.values[0]))}%. Fewer orders did most of it.`, href: `/analyst/`, go: "Ask your own question",
-      art: steps(c.values.map((v, i) => [names[i], Math.abs(v), i === 0 ? "total" : i === last ? "win" : v < 0 ? "down" : "up"])) }; },
+      also: ["Orders", "Promo share"].map((n) => tiles.find((t) => t.label === n)).filter(Boolean).map((t) => [t.label, t.delta.replace("vs LY", "vs last year").replace(/^-/, "−")]),
+      art: () => steps(c.values.map((v, i) => [names[i], Math.abs(v), i === 0 ? "total" : i === last ? "win" : v < 0 ? "down" : "up"])) }; },
   async () => { const d = await UI.api("/api/demand-forecast/forecast/Footwear");
-    return { ask: "What will footwear sell through late March?", say: `${k(d.forecast.reduce((s, r) => s + r.forecast, 0))} over the next ${d.forecast.length} days.`, href: "/demand-forecast/", go: "Open Demand Forecast", art: forecast(d) }; },
+    return { ask: "What will footwear sell through late March?", say: `${k(d.forecast.reduce((s, r) => s + r.forecast, 0))} over the next ${d.forecast.length} days.`, href: "/demand-forecast/", go: "Open Demand Forecast", art: () => forecast(d), also: [["Past six months", k(d.actual.slice(-182).reduce((s, r) => s + r.actual, 0))]] }; },
 ];
 const tabs = [0, 1, 2].map((i) => $("t" + i)), cache = {};
 let current = 0;
 async function view(i) {
   current = i; tabs.forEach((t, j) => { t.setAttribute("aria-selected", i === j); t.tabIndex = i === j ? 0 : -1; }); $("panel").setAttribute("aria-labelledby", "t" + i);
   try {
-    if (!cache[i]) { if (i) $("panel").innerHTML = `<div class="skeleton" style="height:26px;width:70%"></div><div class="skeleton" style="height:210px;margin-top:auto"></div>`; cache[i] = await VIEWS[i](); }
-    const v = cache[i]; if (i === current) $("panel").innerHTML = `<p class="ask">${esc(v.ask)}</p><p class="say">${esc(v.say)}</p>${v.art}<a href="${v.href}">${v.go}</a>`;
+    if (!cache[i]) { if (i) $("panel").innerHTML = `<div class="skeleton" style="height:26px;width:70%"></div><div class="skeleton" style="height:210px;margin:auto 0 28px"></div>`; cache[i] = await VIEWS[i](); }
+    const v = cache[i]; if (i === current) $("panel").innerHTML = `<p class="ask">${esc(v.ask)}</p><p class="say">${esc(v.say)}</p>${v.art()}<div class="strip">${v.also.map(([n, x]) => `<span>${esc(n)}: <b class="num">${esc(x)}</b></span>`).join("")}<a class="to" href="${v.href}">${v.go}</a></div>`;
   } catch (e) { if (i && i === current) $("panel").innerHTML = `<p class="say">This preview didn't load.</p><p class="ask">Open the product from the Work menu instead.</p>`; }
 }
 tabs.forEach((t, i) => { t.addEventListener("click", () => view(i));
   t.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: 2 }[e.key]; if (d) { const j = (i + d) % 3; tabs[j].focus(); view(j); } }); });
 view(0);
+let drawn = innerWidth; addEventListener("resize", () => { if (innerWidth !== drawn && cache[current]) { drawn = innerWidth; view(current); } });
 
 /* ---- system map: product names and figures are read from the list below, so they are written once ---- */
 const row = (slug) => { const a = document.querySelector(`.lead[href="/${slug}/"]`); return [a.querySelector("h3").textContent, a.querySelector(".fig").textContent, `/${slug}/`]; };
@@ -255,7 +252,7 @@ function pick(id) {
 for (const on of ["pointerover", "focusin", "click"]) $("map").addEventListener(on, (e) => { const g = e.target.closest(".n"); if (g) pick(g.dataset.id); });
 pick("demand-forecast");
 $("stack").innerHTML = `<div class="box">${N.sim[3]}</div><i></i><div class="box">DuckDB</div><i></i>
-  <div class="seven">${P.map((id) => `<a href="${N[id][6]}">${esc(N[id][3])}<b class="num">${esc(N[id][5])}</b></a>`).join("")}</div><i></i><div class="box">FastAPI</div>`;
+  ${P.map((id) => `<a class="box${id === "demand-forecast" ? " on" : ""}" href="${N[id][6]}">${esc(N[id][3])}<b class="num">${esc(N[id][5])}</b></a>`).join("")}<i></i><div class="box">FastAPI</div>`;
 </script>
 </body>
 </html>

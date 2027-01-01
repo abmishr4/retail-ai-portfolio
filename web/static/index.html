@@ -12,10 +12,10 @@
 <link rel="icon" href="/static/favicon.svg?v=4" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/theme.css?v=5">
 <style>
-  /* ---- colors come from theme.css; this page adds the lift under the composer, the focus ring and its type sizes ---- */
-  :root { --lift: 0 12px 32px -8px rgba(21, 25, 54, .12), 0 2px 6px rgba(21, 25, 54, .04); --ring: 0 0 0 3px rgba(21, 25, 54, .1); --ease: cubic-bezier(.2, 0, 0, 1); --display: 3rem; --title: 1.5rem; --metric: 1.5rem; --body: 1rem; --meta: .875rem; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08); --ring: 0 0 0 3px rgba(255, 255, 255, .12); } }
-  :root[data-theme="dark"] { --lift: 0 16px 40px -12px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08); --ring: 0 0 0 3px rgba(255, 255, 255, .12); }
+  /* ---- colors come from theme.css; this page adds the focus ring and its type sizes ---- */
+  :root { --ring: 0 0 0 3px rgba(21, 25, 54, .1); --ease: cubic-bezier(.2, 0, 0, 1); --display: 3rem; --title: 1.5rem; --metric: 1.5rem; --body: 1rem; --meta: .875rem; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ring: 0 0 0 3px rgba(255, 255, 255, .12); } }
+  :root[data-theme="dark"] { --ring: 0 0 0 3px rgba(255, 255, 255, .12); }
 
   /* ---- one page, two states: the invitation, and the conversation that opens in its place. Four type sizes: display, title, body, meta ---- */
   html, body { height: 100%; overflow: hidden; } body { height: 100dvh; background: var(--bg); display: flex; flex-direction: column; font-size: var(--body); line-height: 1.5; }

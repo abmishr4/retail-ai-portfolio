@@ -146,6 +146,13 @@ def test_bad_addresses_are_not_shown(personal, monkeypatch, email, linkedin):
     assert "Message me on Upwork." in client.get("/work/").text
 
 
+def test_the_work_page_closes_with_one_main_button(personal):
+    """One solid button and one outlined one. Email and LinkedIn are quiet links beside them."""
+    close = client.get("/work/").text.split('<section id="about">')[1].split("</section>")[0]
+    assert close.count('class="btn"') == 1 and close.count('class="btn ghost"') == 1
+    assert close.count('class="quiet"') == 2 and f"mailto:{EMAIL}" in close
+
+
 def test_a_change_of_mode_replaces_the_page_in_a_browser(personal, monkeypatch):
     tag = {"If-None-Match": client.get("/also-bought/").headers["etag"]}
     assert client.get("/also-bought/", headers=tag).status_code == 304

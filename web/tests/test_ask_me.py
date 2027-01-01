@@ -837,6 +837,14 @@ def test_a_flourish_and_a_stray_remark_are_dropped(monkeypatch):
     assert ask("How do you handle pressure from a team?")[-1]["text"].endswith("I haven't shared a specific example.")
 
 
+def test_a_typed_question_is_not_offered_again(monkeypatch):
+    model(monkeypatch, *[{**GOOD, "next": ["value", "accuracy", "built"]}] * 2)
+    first = ask("What went into the $8.8M?")[-1]
+    assert "value" not in [n["id"] for n in first["next"]]
+    second = ask("How accurate were those forecasts?", history=[{"question": "What went into the $8.8M?", "answer": "An earlier answer."}])[-1]
+    assert not {"value", "accuracy"} & {n["id"] for n in second["next"]}
+
+
 def test_which_parts_i_wrote_is_said_to_be_unshared(monkeypatch):
     lead = "I led data science and data engineering teams, and I did the work."
     calls = model(monkeypatch, {**GOOD, "facts": ["L1", "L2"], "text": lead}, {**GOOD, "facts": ["L1", "L2"], "text": f"I haven't shared which parts I wrote. {lead}"})

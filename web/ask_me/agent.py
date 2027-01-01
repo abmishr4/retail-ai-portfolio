@@ -361,7 +361,8 @@ def saved(question: str, asked: set[str], reason: str, ms: int = 0, history: lis
 
 
 def run(question: str, history: list[dict] | None = None, asked: set[str] | None = None, ip: str = "local") -> Iterator[dict]:
-    t0, asked = time.monotonic(), asked or set()
+    t0, asked = time.monotonic(), set(asked or ())
+    asked |= {t["id"] for q in [question, *(turn.get("question", "") for turn in history or [])] if (t := closest(q))}   # a typed question is not offered again as a follow-up
 
     def ms() -> int:
         return round((time.monotonic() - t0) * 1000)

@@ -66,7 +66,7 @@ END_TO_END = re.compile(r"\bend[- ]to[- ]end\b", re.I)
 OWNED = re.compile(rf"(?:\bI|{_Q}ve|\b(?:have|and|also|then)) (?:(?:fully|solely|personally|also) )?owned\b|\bI took (?:full )?ownership\b|(?:\bI|\band) was (?:\w+ly )?(?:responsible|accountable|in charge)\b|\bI was the (?:\w+ )?owner\b|\bI had (?:full |sole |complete )?(?:ownership|responsibility)\b", re.I)
 _CREW = r"(?:(?:my|the|our) )?(?:team|engineers|data scientists|data engineers)"
 _TOOK = r"(?:\w+ ){0,2}?(?:handled|led|built|wrote|did|focused|took|ran|worked|covered|designed|coded|implemented|maintained|managed|created|developed|owned)"
-SPLIT = re.compile(rf"\b{_CREW} {_TOOK}\b.*\b(?:and|while|but) I {_TOOK}\b|\bI {_TOOK}\b.*\b(?:and|while|but) {_CREW} {_TOOK}\b", re.I)
+SPLIT = re.compile(rf"\b{_CREW} {_TOOK}\b.*(?:\b(?:and|while|but|whereas)|;) I {_TOOK}\b|\bI {_TOOK}\b.*(?:\b(?:and|while|but|whereas)|;) {_CREW} {_TOOK}\b", re.I)
 HABIT = re.compile(r"(?<!not )(?<!n't )(?<!n\u2019t )\b(?:always|every (?:morning|sprint|client|customer|project|team|release)|each (?:sprint|client|project|release))\b", re.I)
 OFTEN = re.compile(r"\b(?:daily|nightly|hourly|weekly|biweekly|monthly|quarterly|annual(?:ly)?|yearly|(?:every|each) (?:(?:two|three|few|other) )?(?:hour|day|week|month|quarter|year)s?)\b", re.I)
 REASON = re.compile(rf"({CHOSE}.*?)\b(?:because|due to|thanks to|so that|so (?!I\b|far\b|much\b|many\b)|the reason|for (?:its|their)|as (?:it|they) (?:was|were|is|are|had|gave)|since (?!\d))(.*)|({_WHO} (?:chose|picked|selected)\b[^:]*):(.*)", re.I)
@@ -86,7 +86,8 @@ _THING = r"(?:models?|networks?|forecasts?|engines?|pipelines?|reports?|dashboar
 _GROUP = r"(?:team(?!['\u2019]s)|teams(?!['\u2019])|engineers?|scientists?|staff|people|planners?|leaders|marketers|merchants|users|hires)\b"
 _SOME = rf"(?:(?:the|an?|my|our|this|that|all|all of|most of|every|each) ){{0,2}}(?:(?!{_THING}\b)[\w-]+ ){{0,6}}?"
 STAFFED = re.compile(rf"\b(?:I|we|and)(?:{_Q}ve)? (?:\w+ )?(?:hired|recruited|onboarded|interviewed|upskilled)\b|\b(?:hired|recruited|onboarded|upskilled|trained|taught|staffed|assembled|put together|brought (?:in|on|together)|built(?: up)?|created|formed|grew|scaled|expanded) {_SOME}{_GROUP}|\b(?:trained|taught) {_SOME}(?:analysts|them)\b"
-                     rf"|\b{_GROUP}[^,;]{{0,30}}\b(?:was|were|I|I had|I personally) (?:\w+ )?(?:hired|recruited|trained|onboarded|upskilled)\b|\btrained and mentored\b|\bmentored and trained\b|\bI did (?:all )?(?:of )?the (?:hiring|recruiting|training)\b", re.I)
+                     rf"|\b{_GROUP}[^,;]{{0,30}}\b(?:was|were|I|I had|I personally) (?:\w+ )?(?:hired|recruited|trained|onboarded|upskilled)\b|\btrained and mentored\b|\bmentored and trained\b|\bI did (?:all )?(?:of )?the (?:hiring|recruiting|training)\b"
+                     rf"|\b(?:I|we)\b[^.;\n]*\b(?:hire|recruit|onboard|recruiting|recruitment|onboarding|hiring(?! (?:team|manager)))\b|\b(?:helped|I|we) (?:to )?(?:\w+ and )?train {_SOME}{_GROUP}|\b(?:trained|taught) (?!(?:an?|the|my|our) AI ){_SOME}(?:stakeholders?|managers?|executives?|developers?|analysts?)\b", re.I)
 _TROUBLE = r"(?:problem|challenge|obstacle|issue|hurdle|difficulty|difficulties|bottleneck|struggle|barrier|headache|pain point|resistance|pushback)s?"
 TROUBLE = re.compile(rf"\b(?:biggest|main|hardest|toughest|worst|greatest|major|key|primary|constant)(?: \w+){{0,2}} (?:{_TROUBLE}|part)\b|\b(?:one|a|an|the|our|my|first|real)(?: \w+){{0,2}} {_TROUBLE}(?: \w+){{0,4}} (?:was|were|came)\b|\b(?:was|were|proved|became) (?:\w+ ){{0,3}}{_TROUBLE}\b|\b(?:faced|hit|met|had|overcame|ran into) (?:\w+ ){{0,3}}{_TROUBLE}\b"
                      r"|\b(?:struggled|wrestled|battled|fought) with\b|\b(?:suffered from|plagued by|held (?:us |me )?back|slowed (?:us|me) down)\b|\bwhat made (?:it|this|that) (?:hard|difficult)\b"
@@ -165,7 +166,7 @@ def unbacked(text: str, cited: list[dict]) -> str | None:
     if any(re.search(r"\bwhy\b.*\b(?:for (?:its|their)|because|due to)\b", m[0], re.I) for m in GAP.finditer(text)):
         return "say only that the reason is not shared, without hinting at one"
     parts = sentences(GAP.sub(" ", text))
-    if cited and all(f["kind"] == "real" and f["id"] not in ("R19", "T10", "T12") for f in cited) and any(STILL.search(s) and not NOT_PAST.search(s) for s in parts):
+    if any(f["kind"] == "real" for f in cited) and not any(f["id"] == "T10" for f in cited) and any(STILL.search(s) and not NOT_PAST.search(s) for s in parts):
         return "that work is finished; describe it in the past tense, such as 'it ran weekly' or 'it was used for'"
     if any(SPLIT.search(x) for x in [*parts, *(f"{a.rstrip('.')} and {b}" for a, b in zip(parts, parts[1:], strict=False))]):
         return "do not split the work into my part and the team's part; say that I led the teams and did the work"
@@ -337,19 +338,25 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
             return "the $20K daily opportunity was estimated; say so in that sentence"
     if re.search(r"\b(?:r[au]n(?:ning)? (?:\w+ )?weekly|weekly (?:runs?|batch\w*)|backtest|marketing slots)\b", text, re.I) and {"R7", "T2", "P4"} & {f["id"] for f in cited} and not re.search(r"customer-level|next[- ]purchase", text, re.I):
         return "the weekly runs and the backtest belong to the customer-level next-purchase system, not to the recommendation engine that replaced the vendor; leave them out or name that system"
+    if any(re.search(r"\bweekly\b|\bbacktest", s, re.I) and re.search(r"recommendation engine|\bvendor\b", s, re.I) and not re.search(r"customer-level|next[- ]purchase", s, re.I) for s in sentences(text)):
+        return "the weekly runs and the backtest belong to the customer-level next-purchase system, not to the recommendation engine"
     for s in sentences(text):   # two systems: one recommends what goes together, the other what a customer is due for
         if re.search(r"two-tower|\bSVD\b|association[- ]rules", s, re.I) and re.search(r"next[- ]purchase|customer-level", s, re.I) and not re.search(r"separate|different|\bnot\b", s, re.I):
             return "association rules, two-tower networks and SVD belong to the recommendation engine; the customer-level next-purchase system is a different one, so leave it out or describe it in its own sentence"
+        if re.search(r"\bvendor\b|\bunits per order\b|\bA/B\b", s, re.I) and re.search(r"next[- ]purchase|customer-level", s, re.I) and not re.search(r"recommendation engine|in-house|separate|different|\bnot\b", s, re.I):
+            return "the recommendation engine replaced the vendor and had the A/B test, not the next-purchase system; keep them apart"
     for s in sentences(text):   # the parts of the total belong to several projects, never to one
         if "7e+06" in numbers(s) and bool(re.search("forecast", s, re.I)) != bool(re.search("analyst", s, re.I)):
             return "the $7M comes from the forecasts and the AI analyst together; never credit it to one of them"
         if "8.8e+06" in numbers(s) and re.search("telecom", s, re.I):
             return "nearly all of the $8.8M is from retail; do not spread it across industries"
-        if "8.8e+06" in numbers(s) and not re.search(r"1\.8|\b7\s?M|\ball my work|\bacross (?:all|my)\b", s) and re.search(r"\b(analyst|forecasts?|forecasting|recommendations?|simulator|hotels?|hospitality|telecom)\b", s, re.I):
+        if "8.8e+06" in numbers(s) and not re.search(r"1\.8|\b7\s?M|\ball my work|\bacross (?:all|my)\b", s, re.I) and re.search(r"\b(analyst|forecasts?|forecasting|recommendations?|simulator|hotels?|hospitality|telecom)\b", s, re.I):
             return "the $8.8M is the total of all my work; never credit it to one project or industry"
         if re.search("persona", text, re.I) and numbers(s) & {"1850", "21%", "4.2%", "12"} and not re.search(r"analyst(?! agent and)", s, re.I):
             return "the test results and response time belong to the AI analyst, not the marketing persona; name the AI analyst in that sentence"
-        for part in re.split(r"[,;:]|\b(?:and|while|but|with|plus)\b", s.replace("measured and modeled", "")):   # one amount at a time
+        amounts = re.split(r"(?=\$\s?\d)", re.sub(r"measured and modeled|\b(?:out )?of (?:the|that|my) \$8\.8\s?M\b", "", s))
+        for n, part in enumerate(amounts):   # each amount with what is said about it, up to the clause that leads to the next one
+            part = re.split(r";|\b(?:and|while|but|with|plus)\b(?=[^;]*$)" if n + 1 < len(amounts) else r";|\bthe (?:rest|other|remaining|remainder)\b", part)[0]
             if "1.8e+06" in numbers(part) and re.search(r"\bmodeled\b|\bforecast|\banalyst\b", part, re.I):
                 return "the $1.8M is the measured part: tracked online sales after identified products went live, an outside vendor's contract that ended, and recovered hotel bookings"
             if "7e+06" in numbers(part) and re.search(r"\bmeasured\b|\bhotel|\bvendor|\btracked\b", part, re.I):

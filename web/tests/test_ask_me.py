@@ -871,6 +871,64 @@ def test_finished_work_stays_in_the_past_tense(text, ids, still):
     assert ("past tense" in (checked(text, *ids) or "")) is still
 
 
+def test_the_vendor_result_is_not_given_to_the_next_purchase_system():
+    assert checked("My next-purchase system replaced the outside vendor.", "R7", "P5")
+    assert not checked("The recommendation engine replaced the outside vendor. My customer-level next-purchase recommendations ran weekly.", "R7", "P5")
+
+
+@pytest.mark.parametrize("before, question, says", [("What was your AI analyst built on?", "How long did it take to build?", "how long it took. 72+"), ("What was your AI analyst built on?", "Why that model?", "why I chose Gemini"),
+                                                    ("Tell me about the demand forecast.", "What was the hardest part of it?", "the toughest part was. My demand"), ("Tell me about the demand forecast.", "Did you write it yourself?", "who wrote which part")])
+def test_a_gap_keeps_the_subject_of_the_conversation(before, question, says):
+    assert says in ask(question, history=[{"question": before, "answer": "An earlier answer."}])[-1]["text"]
+
+
+@pytest.mark.parametrize("before, question", [("Who labeled the 1,850 questions?", "And how accurate was it?"), ("How big was your team?", "What did the forecasts achieve?")])
+def test_an_earlier_gap_does_not_make_the_next_question_one(before, question):
+    assert agent.gap(question, [{"question": before, "answer": "An earlier answer."}]) is None
+
+
+# Found by the last independent review.
+@pytest.mark.parametrize("text, ids", [
+    ("I helped hire and train data scientists and data engineers.", ["A7", "L1"]),
+    ("I was involved in hiring data scientists and data engineers.", ["L1", "A7"]),
+    ("I led the hiring of data scientists and data engineers.", ["L1", "A7"]),
+    ("I trained VP and C-level stakeholders on the AI analyst.", ["A8", "R5"]),
+    ("I trained store managers on the shipment forecasts.", ["R12"]),
+    ("I trained a business analyst.", ["A7"]),
+    ("About $7M is modeled, from recovered hotel bookings and a vendor contract.", ["R2"]),
+    ("About $1.8M is measured, from my forecasts and AI analyst.", ["R2"]),
+    ("About $7M is modeled: tracked online sales after identified products went live, an outside vendor's contract ended, and recovered hotel bookings.", ["R2"]),
+    ("My demand forecasts are refreshed daily and reach 93% median weekly accuracy. For your supply chain, I would swap in your demand drivers.", ["R9", "I2"]),
+    ("My AI analyst runs on Gemini. Try the Analyst Agent demo.", ["T1", "M4"]),
+    ("My customer-level next-purchase recommendations beat the vendor by 5% in units per order in a 50/50 A/B test.", ["R7", "P5"]),
+    ("My recommendation engine beat the vendor by 5% and ran weekly. I also built customer-level next-purchase recommendations.", ["R7", "P5"]),
+    ("My team built the BigQuery pipelines; I focused on the Gemini prompts.", ["L1", "T1"]),
+])
+def test_reviewed_false_claims_are_held(text, ids):
+    assert checked(text, *ids)
+
+
+@pytest.mark.parametrize("text, ids", [
+    ("Across my work in forecasting and recommendations, I delivered $8.8M in measured and modeled business value.", ["R1", "R9", "R7"]),
+    ("I trained churn models for clients with 2M+ subscribers.", ["R17"]),
+    ("About $1.8M is measured, and about $7M is modeled, from decisions teams made with my forecasts and AI analyst.", ["R2"]),
+    ("The $8.8M is $1.8M measured, from tracked online sales, a vendor contract that ended and recovered hotel bookings, plus $7M modeled from decisions made with my forecasts and AI analyst.", ["R1", "R2"])])
+def test_reviewed_true_statements_pass(text, ids):
+    assert not checked(text, *ids)
+
+
+@pytest.mark.parametrize("question", ["Did you train the AI analyst?", "Were you responsible for training the forecasting models?", "Who wrote the code for these demos?", "Did you write any Python code?", "Who coded this site?", "Why didn't you let Gemini do the math?",
+                                      "Why doesn't the search demo call Gemini?", "Tell me about a time you dropped a stacked forecast.", "How big a team do you need to start?", "How long did the AI analyst take to answer?"])
+def test_reviewed_answerable_questions_are_not_called_gaps(question):
+    assert agent.gap(question) is None and "haven't shared" not in ask(question)[-1]["text"]
+
+
+@pytest.mark.parametrize("earlier, question, topic", [(["How did you forecast staffing?", "How accurate was it?"], "And the results?", "staffing"), (["How did you replace the outside vendor?", "How accurate was it?"], "And how did you test it?", "vendor"),
+                                                      (["How did you replace the outside vendor?", "And what were the results?"], "Why that approach?", "vendor")])
+def test_a_third_turn_looks_past_a_question_without_a_subject(earlier, question, topic):
+    assert ask(question, history=[{"question": q, "answer": "An earlier answer."} for q in earlier])[-1]["text"] == agent.TOPICS[topic]["answer"]
+
+
 def test_which_parts_i_wrote_is_said_to_be_unshared(monkeypatch):
     lead = "I led data science and data engineering teams, and I did the work."
     calls = model(monkeypatch, {**GOOD, "facts": ["L1", "L2"], "text": lead}, {**GOOD, "facts": ["L1", "L2"], "text": f"I haven't shared which parts I wrote. {lead}"})

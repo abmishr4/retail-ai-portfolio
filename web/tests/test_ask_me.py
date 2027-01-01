@@ -929,6 +929,14 @@ def test_a_third_turn_looks_past_a_question_without_a_subject(earlier, question,
     assert ask(question, history=[{"question": q, "answer": "An earlier answer."} for q in earlier])[-1]["text"] == agent.TOPICS[topic]["answer"]
 
 
+@pytest.mark.parametrize("question, ids, answer", [("Tell me about a time you dropped a model.", ["W2"], agent.TOPICS["hardest"]["answer"]), ("Did you write any Python code?", ["L1", "L2", "R18"], agent.CODE[0]), ("Do you code?", ["L1", "L2", "R18"], agent.CODE[0])])
+def test_a_published_example_is_never_opened_with_a_gap(monkeypatch, question, ids, answer):
+    assert ask(question)[-1]["text"] == answer
+    sent = model(monkeypatch, {**GOOD, "facts": ids, "text": f"I haven't shared a specific example. {answer}"}, {**GOOD, "facts": ids, "text": answer})
+    last = ask(question)[-1]
+    assert last["text"] == answer and last["engine"] == "gemini" and len(sent) == 2 and "never say that it is not shared" in sent[0]
+
+
 def test_which_parts_i_wrote_is_said_to_be_unshared(monkeypatch):
     lead = "I led data science and data engineering teams, and I did the work."
     calls = model(monkeypatch, {**GOOD, "facts": ["L1", "L2"], "text": lead}, {**GOOD, "facts": ["L1", "L2"], "text": f"I haven't shared which parts I wrote. {lead}"})

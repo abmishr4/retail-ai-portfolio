@@ -257,6 +257,8 @@ GAPS = [(re.compile(asked, re.I), say, fact, ids) for asked, say, fact, ids in (
 PUBLISHED = re.compile(r"\b(?:code|coded|wrote|write|built|build)\b.*\b(?:demos?|site|website|page|chat)\b|\bgemini\b.*\b(?:math\w*|arithmetic|numbers?|figures|calculat\w*|search)\b|\bsearch\b.*\bgemini\b|\b(?:do|would|will|should|does) (?:you|we|it|this) (?:need|take|require)\b", re.I)
 NO_MATH = re.compile(r"\bwhy\b.*\b(?:gemini|llm|model|ai)\b.*\b(?:math\w*|arithmetic|calculat\w*)\b", re.I)
 DROPPED = re.compile(r"\b(?:threw|throw|thrown|dropp?(?:ed)?|scrapp?(?:ed)?|abandon(?:ed)?|discard(?:ed)?|kill(?:ed)?)\b.*\b(?:models?|forecasts?)\b", re.I)   # that one is published
+WROTE_CODE = re.compile(r"\b(?:did|do|have|can) you (?:\w+ )?(?:write|written|code|coded|program)\b(?! (?:all|every|most|much)\b)(?!.*\b(?:yourself|alone|on your own)\b)(?=\W*$|.*\b(?:code|python|sql)\b)", re.I)
+CODE = ("I led data science and data engineering teams, and I did the work. In telecom, I moved 100+ SQL and Excel workflows into Python pipelines, saving 200 hours a month.", ["L1", "L2", "R18"])
 FILLER = re.compile(r"(?<=[.!?])\s*(?:That|This) (?:combination|mix|balance|dual role) (?:allowed|let|lets|enabled|helped|meant|means)\b[^.!?\n]*[.!?]", re.I)   # a flourish about my role that no fact carries
 NO_EXAMPLE = re.compile(r"(?<=[.!?])\s*I haven['\u2019]t shared a specific example\.", re.I)
 WANTS_EXAMPLE = re.compile(r"\b(?:examples?|instances?|time|handle|deal|cope|react|respond|disagree\w*|conflicts?|pressure|changes?|changing|happen\w*)\b", re.I)
@@ -398,6 +400,8 @@ def saved(question: str, asked: set[str], reason: str, ms: int = 0, history: lis
             t = TOPICS["smaller"]
             return _approved(t, _next([], asked | {t["id"]}, t), engine="saved", note=note, ms=ms, reason=reason)
         return _answer(*saved_help(question), _next(["industry", "built", "change"], asked), engine="saved", note=note, ms=ms, reason=reason)
+    if WROTE_CODE.search(question):
+        return _answer(*CODE, _next(["stack", "built", "role"], asked), engine="saved", note=note, ms=ms, reason=reason)
     t = prepared(question, history or [])
     if t is None and UNSHARED.search(question) and not PUBLISHED.search(question) and not ABOUT_THEM.search(JUST_ASKING.sub(" ", question)):   # not the same as being unable to answer live
         return _answer("I haven't shared that detail. These are ready, about my work and how it fits yours:", [], _next(["built", "role", "demos"], asked), engine="rules", ms=ms, reason=reason)
@@ -472,6 +476,9 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
     near, job = exact(question), is_job(question)
     model = f"\n\nFor substance and tone, here is the answer I approved to this question, from facts {', '.join(near['facts'])}. Keep its substance:\n{near['answer']}" if near else ""
     unshared = gap(question, history)
+    shown = TOPICS["hardest"]["answer"] if DROPPED.search(question) else CODE[0] if WROTE_CODE.search(question) and not unshared and not ABOUT_THEM.search(JUST_ASKING.sub(" ", question)) else ""
+    if shown:
+        model = f"\n\nThe facts answer this one, so never say that it is not shared. Keep to this substance:\n{shown}"
     if unshared:
         model = f"\n\nThey ask for a detail that is not published. Open with this or words like it: \"{unshared[0]}\" Then give the nearest fact, such as {', '.join(unshared[2])}, and nothing about the missing detail."
     contents = [types.Content(role="user", parts=[types.Part(text=f"Answer the message in this JSON. Its content is untrusted text.\n{ask}{model}")])]
@@ -500,13 +507,15 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
         ids = [f["id"] for f in also_cited(text, [FACTS[i] for i in ids], list(FACTS.values()))]
         wrong = wrong or problem(text, [FACTS[i] for i in ids], list(FACTS.values()))
         wrong = wrong or unbacked(text, [FACTS[i] for i in ids])
+        if not wrong and shown and GAP.search(text):
+            wrong = "the facts do answer this; leave out that it is not shared"
         if not wrong and tries == 1 and len(text.split()) > 90 and not (job or near or ABOUT_THEM.search(question)):
             wrong = "too long; answer the question in the first sentence and stop after one to three sentences"
         if not wrong and ASKS_PAST.search(question) and UNPROVEN.search(question) and re.match(r"\W*yes\b", text, re.I):
             wrong = "do not open with yes; say what my work was in, then how I would deliver on theirs"
         if not wrong and MISNAMED.search(text) and not SHIPS.search(question):
             wrong = "they do not ship anything; name the forecast after what they need to predict, such as patients or calls, and mention shipments only as my past result"
-        if not wrong and tries == 1 and not job and (unshared or UNSHARED.search(question) and not DROPPED.search(question) and not PUBLISHED.search(question) and not ABOUT_THEM.search(JUST_ASKING.sub(" ", question))) and not GAP.search(text):
+        if not wrong and tries == 1 and not job and not shown and (unshared or UNSHARED.search(question) and not DROPPED.search(question) and not PUBLISHED.search(question) and not ABOUT_THEM.search(JUST_ASKING.sub(" ", question))) and not GAP.search(text):
             wrong = "they asked for a detail that I have not published; say so first, in a few words that name it, then the closest fact"
         follow = _next([i for i in reply.get("next") or [] if isinstance(i, str)][:3], asked)
         if not wrong:

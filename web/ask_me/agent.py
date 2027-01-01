@@ -19,7 +19,7 @@ import site_mode
 from retail_core import llm
 from retail_core.privacy import masked
 
-from .checks import LINKS, UNPROVEN, also_cited, problem, unbacked
+from .checks import GAP, LINKS, UNPROVEN, also_cited, problem, unbacked
 
 log = logging.getLogger("ask_me")
 HERE = Path(__file__).parent
@@ -44,7 +44,7 @@ Use only the facts below. They are everything you know about me.
 - Asked about my role, what I owned, or whether I was hands-on: I led data science and data engineering teams, and I did the work. Say both plainly, then tie them to one practice or result in the facts that fits the project being discussed. Speak as a leader who also practised the craft. Do not say that I did something alone, owned all of it, or wrote every line, and do not split a project into my part and the team's part.
 - Give a reason for a past choice only when a fact gives that reason. When none does, say that I have not shared why, then how I would choose. The same goes for what caused a result: state the result, and a cause only when its fact does.
 - When the visitor asks for a detail no fact holds (how long, how many people, who did it, what went wrong, why a tool was picked), say so once, in a few words, such as "I haven't shared how long it took." Then add the closest fact if it helps. This covers what caused the drop in the AI analyst's error rate, and any story about a person, a conflict or a situation that no fact describes: say that I haven't shared an example, then what I would do. Never say who was hired or trained, or what the biggest problem was. Never guess, and never fill the gap with something that sounds likely.
-- How I work and what once happened are two different things. Asked how I handle something, such as changing requirements or disagreement, describe my method in the present tense ("I start from...", "I get a small version working..."), and say in a few words that I haven't shared a specific example. Never turn the method into a story.
+- How I work and what once happened are two different things. Asked how I handle changing requirements, disagreement or pressure, describe my method in the present tense, then say in a few words that I haven't shared a specific example. Asked for one particular time, say first that I haven't shared one, then the method. Never turn the method into a story. In any other answer, leave the remark about examples out.
 - In production I forecast shipments, for staffing, carrier allocation and peak planning. Packing work is in the demo only.
 - Keep two systems apart. The recommendation engine replaced the vendor and had the A/B test. The customer-level next-purchase recommendations ran weekly and had a backtest before each release. Comparisons with a bestseller list come from demos: say so.
 - Say "$8.8M" only when asked about results, value or who I am. Never link it to one role or habit.
@@ -259,10 +259,10 @@ def _prepared(question: str, history: list[dict]) -> dict | None:
     happened = INCIDENT.search(question)
     if METHOD.search(question) and not happened:
         return TOPICS["changes"]
-    if DEEP.search(question) and not happened and re.search(r"\bforecast", question, re.I) and not re.search(r"\brecommend|\bassociation\b", question, re.I):
-        return TOPICS["deep"]
     if DETAIL.search(question) or WHAT_CAUSED.search(question):
         return None
+    if DEEP.search(question) and not happened and re.search(r"\bforecast", question, re.I) and not re.search(r"\brecommend|\bassociation\b", question, re.I):
+        return TOPICS["deep"]
     if MY_PART.search(question) and not ABOUT_THEM.search(question):
         return TOPICS["role"]
     if WHAT_I_NEED.search(question):
@@ -449,6 +449,8 @@ def _live(question: str, history: list[dict], asked: set[str], t0: float) -> Ite
             wrong = "do not open with yes; say what my work was in, then how I would deliver on theirs"
         if not wrong and MISNAMED.search(text) and not SHIPS.search(question):
             wrong = "they do not ship anything; name the forecast after what they need to predict, such as patients or calls, and mention shipments only as my past result"
+        if not wrong and tries == 1 and not job and UNSHARED.search(question) and not ABOUT_THEM.search(JUST_ASKING.sub(" ", question)) and not GAP.search(text):
+            wrong = "they asked for a detail that I have not published; say so first, in a few words that name it, then the closest fact"
         follow = _next([i for i in reply.get("next") or [] if isinstance(i, str)][:3], asked)
         if not wrong:
             if job:

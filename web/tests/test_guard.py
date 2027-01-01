@@ -12,7 +12,7 @@ from starlette.responses import PlainTextResponse
 
 from app import guard, main
 
-client = TestClient(main.app, raise_server_exceptions=False)
+client = TestClient(main.app, client=("10.9.9.7", 1), raise_server_exceptions=False)   # its own address, so questions from other tests do not use up its limit
 
 
 def site(**kw):

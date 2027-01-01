@@ -145,7 +145,7 @@ def is_job(question: str) -> bool:
     asks = question.rstrip().endswith("?") and len(question) < 300   # a plain question that names a job title is not a post
     if re.match(r"\W*job (?:post|description|ad)\s*[:\u2013\u2014-]", question, re.I) and len(question) > 25:
         return True
-    return len(question) > 60 and bool(IS_JOB.search(question) or (not asks and not JUST_ASKING.search(question) and ADVERT.search(question)))
+    return len(question) > 60 and bool(IS_JOB.search(question) or (not asks and not A_QUESTION.search(question) and ADVERT.search(question)))
 
 
 def fixed(question: str) -> dict | None:
@@ -212,7 +212,7 @@ def closest(question: str, among: set[str] | None = None) -> dict | None:
 
 
 # A saved answer shares a word with these questions but does not answer them.
-DETAIL = re.compile(r"\bhow much\b.*\bcost\b|\bever (?:fail|break|go wrong)|\bthe same as\b|\bhardest\b.*\b(?:analyst|recommend\w*|search|persona|simulator|hotels?|telecom|churn|staffing)\b|\bhow (?:long|big|much time|many (?!people\b|leaders\b|users\b)\w+|small)\b|\bhow many people\b.*\b(?:team|report|manage|hire)\w*|\bcost\b|\bmonitor\w*\b|\bwhy (?:was|did|were)\b.*\b(?:error|accuracy) rate\b|\bwho (?!are you\b)|\bwhen did\b|\b(?:tell me about|describe) a time\b|\bwhat (?:went wrong|happened|was the (?:toughest|hardest|worst) part)\b|\b(?:toughest|hardest|worst) part\b|\bhow (?:do|did|would) you (?:handle|deal|cope|react|monitor)\b", re.I)
+DETAIL = re.compile(r"\bhow much\b.*\bcost\b|\bever (?:fail|break|go wrong)|\bthe same as\b|\bhardest\b.*\b(?:analyst|recommend\w*|search|persona|simulator|hotels?|telecom|churn|staffing)\b|\bhow (?:long(?!.*\b(?:answers?|respon\w+|reply)\b)|big|much time|many (?!people\b|leaders\b|users\b)\w+|small)\b|\bhow many people\b.*\b(?:team|report|manage|hire)\w*|\bcost\b|\bmonitor\w*\b|\bwhy (?:was|did|were)\b.*\b(?:error|accuracy) rate\b|\bwho (?!are you\b)|\bwhen did\b|\b(?:tell me about|describe) a time\b|\bwhat (?:went wrong|happened|was the (?:toughest|hardest|worst) part)\b|\b(?:toughest|hardest|worst) part\b|\bhow (?:do|did|would) you (?:handle|deal|cope|react|monitor)\b", re.I)
 WHY_ASKED = re.compile(r"^\W*(?:(?:and|but|so|ok|okay)\W+)*why\b|\bwhy (?:did|do|not|was|were|that|this)\b|\bwhat made you\b|\bhow did you (?:decide|choose|pick|select|settle)\b", re.I)
 WHAT_CAUSED = re.compile(r"\bwhat (?:exactly |actually )?(?:got|brought|caused|drove|made|helped)\b", re.I)
 MY_PART = re.compile(r"\b(?:what|which parts?)\b.{0,40}\byou (?:personally |actually |really )?(?:own|owned|write|wrote|do yourself)\b|\byour (?:own )?(?:role|part|contribution)\b|\bhands[- ]on\b|\b(?:did|do) you (?:build|write|do|make)\b.{0,40}\b(?:yourself|alone|on your own)\b", re.I)
@@ -221,10 +221,11 @@ GIVES_WHY = {"vendor", "hardest", "turned", "staffing", "search", "numbers"}   #
 TESTED = {"vendor", "staffing", "accuracy", "analyst", "numbers", "outside"}   # saved answers that say how good something was
 WHAT_I_NEED = re.compile(r"\bwhat (?:would|do|will|might) you need\b", re.I)
 EVERY_LLM = re.compile(r"\balways\b.*\b(?:llms?|gen ?ai)\b", re.I)
+A_QUESTION = re.compile(r"\bI have (?:a|one|another) (?:\w+ )?question\b|\b(?:i|we)(?: would|['\u2019]d)? (?:want|need|like) to (?:know|ask)\b", re.I)
 JUST_ASKING = re.compile(r"\bI have (?:a|one|another) (?:\w+ )?question\b|\bI(?:['\u2019]m| am) (?:a|an|the) (?:\w+ )?(?:recruiter|hiring manager|interviewer)\b|\b(?:i|we)(?: would|['\u2019]d)? (?:want|need|like) to (?:know|ask|understand|hear|see)\b", re.I)   # says nothing about their business
 # Details about my work that I have not published. Saying so is the honest answer, with or without the model.
-UNSHARED = re.compile(r"\bhow long\b.*\b(?:take|took|build|spen[dt])\b|\bhow (?:big|small|large)\b.*\bteam\b|\bhow many (?:people|engineers|scientists|analysts)\b.*\b(?:team|report|manage|hire)\w*|\bwho (?:labell?ed|built|wrote|worked|tested)\b|\b(?:tell me about|describe) a time\b"
-                      r"|\b(?:toughest|worst) part\b|\bwhat went wrong\b|\bhow much\b.*\bcost to\b|\bwhat did\b.*\bcost\b|\bwhat (?:exactly |actually )?(?:got|brought|caused|drove)\b.*\b(?:error|accuracy)\b|\b(?:why|what made you|how did you (?:decide|choose|pick|select|settle))\b.*\b(?:bigquery|gemini|fastapi|google cloud|gcp|airflow|looker|tableau|copilot)\b", re.I)
+UNSHARED = re.compile(r"\bhow long\b.*\b(?:to (?:build|make|develop|finish|train|launch|ship|write)|took to|spen[dt]|build(?:ing)?)\b|\bhow (?:big|small|large)\b.*\bteam\b|\bhow many (?:people|engineers|scientists|analysts)\b.*\b(?:team|report|manage|hire)\w*|\bwho (?:labell?ed|worked (?:on|with))\b|\b(?:tell me about|describe) a time\b"
+                      r"|\b(?:toughest|worst) part\b|\bwhat went wrong\b|\bhow much\b(?!.*\bsearch\b).*\bcost to\b|\bwhat did\b(?!.*\bsearch\b).*\bcost\b|\bwhat (?:exactly |actually )?(?:got|brought|caused|drove)\b.*\b(?:error|accuracy)\b|\b(?:why|what made you|how did you (?:decide|choose|pick|select|settle))\b.*\b(?:bigquery|gemini|fastapi|google cloud|gcp|airflow|looker|tableau|copilot)\b", re.I)
 LEANS = re.compile(r"^\W*and\b|\b(?:that|this|it|those|these|them|the (?:same|model|method|approach|system|results?))\b", re.I)   # says what it is about only through the last turn
 SMALL = re.compile(r"\b(?:small(?:er)?|tiny|startup|start-up|overkill|just me|(?:\d|1\d|two|three|four|five|ten)[- ](?:person|people))\b", re.I)
 

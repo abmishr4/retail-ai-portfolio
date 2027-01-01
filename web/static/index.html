@@ -171,13 +171,14 @@ document.querySelector(".suite-nav .wrap").insertAdjacentHTML("beforeend", `<but
 
 /* ---- one page, two states: the stage scrolls 240 px, and that distance drives the morph ---- */
 const still = matchMedia("(prefers-reduced-motion: reduce)"), TRAVEL = 240, clamp = (x) => Math.max(0, Math.min(1, x)), ease = (x) => 1 - (1 - x) ** 3;
-let shown = -1, frame = 0, last = 0, way = 0, timer = 0, touching = false;
+let want = false, shown = -1, frame = 0, last = 0, way = 0, timer = 0, touching = false;
 const goal = () => clamp(stage.scrollTop / TRAVEL);
 function paint(p) {
   shown = p;
   stage.style.setProperty("--out", clamp(p / .6)); stage.style.setProperty("--in", ease(clamp((p - .35) / .65)));
   $("shell").style.setProperty("--nav", clamp((p - .4) / .2)); stage.classList.toggle("rest", p === 0 || p === 1);
   const chat = p >= .5; $("home").inert = chat; $("chat").inert = !chat;
+  if (chat && want) { want = false; box.focus({ preventScroll: true }); }   // only once the chat can take it
   $("to-home").toggleAttribute("aria-current", !chat); $("to-chat").toggleAttribute("aria-current", chat);
 }
 function step() { const g = goal(), d = g - shown; frame = 0; if (Math.abs(d) < .002 || still.matches) return paint(g); paint(shown + d * .14); frame = requestAnimationFrame(step); }
@@ -186,7 +187,7 @@ function settle() {   // never rest half way: finish in the direction of travel
 }
 function go(chat, focus) {
   stage.scrollTo({ top: chat ? TRAVEL : 0, behavior: still.matches ? "auto" : "smooth" });
-  if (focus) { $("home").inert = true; $("chat").inert = false; box.focus({ preventScroll: true }); }
+  want = !!focus && chat; if (want && shown >= .5) { want = false; box.focus({ preventScroll: true }); }
 }
 stage.addEventListener("scroll", () => { way = stage.scrollTop - last || way; last = stage.scrollTop; if (!frame) frame = requestAnimationFrame(step); settle(); }, { passive: true });
 stage.addEventListener("touchstart", () => { touching = true; }, { passive: true });
@@ -233,6 +234,7 @@ function size() {
     f.send.disabled = busy || over || !count;
   }
 }
+size();   // a browser may put back what was typed before a reload
 for (const f of FORMS) {
   f.box.addEventListener("input", size);
   f.box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.form.requestSubmit(); } });

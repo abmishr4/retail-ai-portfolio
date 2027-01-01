@@ -14,7 +14,7 @@ QUESTIONS = [{"id": "q1", "kind": "answerable", "turns": ["One?"], "want": "x"},
 
 
 def run(version, places, live=False):
-    rows = [{"id": i, "turn": t, "repeat": 0, "question": f"{i}.{t}?", "text": f"{version} on {i}.{t}.", "facts": [], "engine": "saved", "corrected": None} for i, t in places]
+    rows = [{"id": i, "turn": t, "repeat": 0, "question": f"{i}.{t}?", "text": f"{version} on {i}.{t}.", "facts": [], "engine": "saved", "corrected": None, "history": [{"question": "Two?", "answer": "What it was really told."}] if t > 1 else []} for i, t in places]
     return {"version": version, "live": live, "questions": QUESTIONS, "rows": rows}
 
 
@@ -39,7 +39,7 @@ def test_marks_go_back_to_the_right_version(tmp_path, capsys):
     compare.sheet(a, b, str(out))
     with open(out, encoding="utf-8-sig", newline="") as f:
         lines = list(csv.DictReader(f))
-    assert "version" not in lines[0] and all(line["earlier"] for line in lines if line["question"] == "q2.2?")   # a follow-up is shown with what came before it
+    assert "version" not in lines[0] and all("What it was really told." in line["earlier"] for line in lines if line["question"] == "q2.2?")   # a follow-up is shown with what came before it
     for line in lines:
         line["useful"] = "y" if line["answer"].startswith("new") else "n"
     with open(out, "w", encoding="utf-8-sig", newline="") as f:

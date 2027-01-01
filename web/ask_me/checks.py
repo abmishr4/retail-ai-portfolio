@@ -56,19 +56,20 @@ CHOSE = rf"(?:{PICKED}|{_WHO} (?:moved|built|shipped|changed|made)\b)"
 ALONE = re.compile(r"\b(?:single[- ]?handed(?:ly)?|by myself|on my own|all by me|solely|solo|(?:the )?sole \w+|I (?:alone|personally)|(?:was|am) the only|every (?:single )?line|(?:all|most) (?:of )?the code|from scratch|end[- ]to[- ]end|without (?:a|any|my) (?:team|help))\b|\bI \w+(?: [\w,-]+){0,9} myself\b|\b(?:writing|building|coding|designing|doing)\b[^.]*\bmyself\b"
                    r"|\bI \w+(?: \w+){0,3} entirely\b|\bI (?:built|wrote|did|made|designed|created|developed|coded)\b[^.,]{0,12}?\b(?:the (?:whole|full|complete)|all of|all the|everything)\b", re.I)
 END_TO_END = re.compile(r"\bend[- ]to[- ]end\b", re.I)
-OWNED = re.compile(rf"(?:\bI|{_Q}ve|\b(?:have|and|also|then)) (?:(?:fully|solely|personally|also) )?owned\b|(?:\bI|\band) was (?:solely |fully |personally )?(?:responsible|accountable|in charge)\b|\bI had (?:full|sole|complete) (?:ownership|responsibility)\b", re.I)
+OWNED = re.compile(rf"(?:\bI|{_Q}ve|\b(?:have|and|also|then)) (?:(?:fully|solely|personally|also) )?owned\b|\bI took (?:full )?ownership\b|(?:\bI|\band) was (?:solely |fully |personally |directly )?(?:responsible|accountable|in charge)\b|\bI had (?:full|sole|complete) (?:ownership|responsibility)\b", re.I)
 _CREW = r"(?:my|the|our) (?:team|engineers|data scientists|data engineers)"
-_TOOK = r"(?:\w+ ){0,2}?(?:handled|built|wrote|did|focused|took|ran|worked|covered|designed|coded|implemented)"
+_TOOK = r"(?:\w+ ){0,2}?(?:handled|led|built|wrote|did|focused|took|ran|worked|covered|designed|coded|implemented)"
 SPLIT = re.compile(rf"\b{_CREW} {_TOOK}\b.*\b(?:and|while|but) I {_TOOK}\b|\bI {_TOOK}\b.*\b(?:and|while|but) {_CREW} {_TOOK}\b", re.I)
 HABIT = re.compile(r"(?<!not )(?<!n't )(?<!n\u2019t )\b(?:always|every (?:morning|sprint|client|customer|project|team|release)|each (?:sprint|client|project|release))\b", re.I)
 OFTEN = re.compile(r"\b(?:daily|nightly|hourly|weekly|biweekly|monthly|quarterly|annual(?:ly)?|yearly|(?:every|each) (?:(?:two|three|few|other) )?(?:hour|day|week|month|quarter|year)s?)\b", re.I)
 REASON = re.compile(rf"({CHOSE}.*?)\b(?:because|due to|thanks to|so that|so (?!I\b|far\b|much\b|many\b)|the reason|for (?:its|their)|as (?:it|they) (?:was|were|is|are|had|gave)|since (?!\d))(.*)|({_WHO} (?:chose|picked|selected)\b[^:]*):(.*)", re.I)
 REASON_FIRST = re.compile(rf"^(?:because |since (?!\d))?(.*?),? so ({CHOSE}.*)|^(?:because|since(?! \d))\s+(.*?),\s*({CHOSE}.*)", re.I)
-REASON_TO = re.compile(rf"({_WHO} (?:chose|picked|selected|preferred|switched|opted|went)\b.*?)\bto (?!(?:two|a|the|an)\b)(\w+ .*)|({PICKED}.*?)\b(?:for|to)\s+((?:\w+ ){{0,4}}?(?:fast|quick|speed|cheap|low|latency|cost|scal|reliab|eas[iy]|simpl|secur|performan).*)", re.I)   # "to keep latency low"
-PASSIVE = re.compile(r"(.*\b(?:was|were) (?:chosen|picked|selected)) (?:to|for|because|since|as|due to)\b(.*)", re.I)
+REASON_TO = re.compile(rf"({_WHO} (?:chose|picked|selected|opted)\b.*?)\bto (?!(?:two|a|the|an)\b)(\w+ .*)|({PICKED}.*?)\b(?:for|to)\s+((?:\w+ ){{0,4}}?(?:fast|quick|speed|cheap|low|latency|cost|scal|reliab|eas[iy]|simpl|secur|performan).*)", re.I)   # "to keep latency low"
+PASSIVE = re.compile(r"(.*\b(?:was|were) (?:chosen|picked|selected)) (?:to|for|because|since|as|due to)\b(.*)|(.*\b(?:was|were) used) (?:because|since|due to)\b(.*)", re.I)
+FOR_WHAT = re.compile(rf"({_WHO} (?:chose|picked|selected)\b[^,]*?)\bfor ((?!.*\b(?:analyst|persona|chatbot|assistant|agent|recommend\w*|forecast\w*|search|report\w*|pipelines?|projects?|work|team|production)\b).+)", re.I)   # "chose Gemini for multi-turn conversation" is a reason, "for the analyst" is not
 PRAISE = re.compile(r"^(?:it|they|that|this)\b.{0,20}\b(?:was|were|had|gave|offered|cost)\b.*\b(?:cheap|fast|quick|accura|best|better|simpl|eas[iy]|reliab|scal|strong|lower|less|fewer)", re.I)   # "I chose X. It was the cheapest."
 _MOVED = r"\b(?:cut|reduced|lowered|improved|raised|increased|brought|reached|got|fell|dropped|rose|went|achieved|delivered)\b"
-CAUSE = re.compile(rf"{_MOVED}.*?\d.*?\b(?:through|thanks to|because of|due to|because|using|once|by (?=\w+ing\b)|(?:after|when) (?=(?:I|we|my team|the team)\b)|with (?=(?:better|more|new|stronger|governed|code|retrieval|prompts?)\b))\s*((?!\d).*)"
+CAUSE = re.compile(rf"{_MOVED}.*?\d.*?\b(?:through|thanks to|because of|due to|because|using|via|once|by (?=\w+ing\b)|(?:after|when) (?=(?:I|we|my team|the team)\b)|with (?!(?:a|an|the|my|under|over|about)\b|\d))\s*((?!\d).*)"
                    rf"|^(?:by|through|thanks to|because of|due to)\s+((?!\d).*?),.*{_MOVED}.*\d"
                    rf"|{_MOVED}[^.]*?\bby\s+(\w+ing\b[^,]*),.*\d"
                    r"|\b(?:achieved|did|reached|got|managed) (?:this|that|it) (?:through|by|with|using|via|thanks to)\s+(.*)", re.I)
@@ -77,7 +78,7 @@ COMMON = set("about after also answer another because been before being both cod
 # Different words for the same thing, so that a true statement survives being put another way.
 ALIKE = {w: group.split()[0] for group in ("arithmetic math maths sums calculation calculations calculate figures numbers compute computes computed computing", "beat beats beating outperformed outperforms performed win wins won winning better best",
                                            "cheap cheaper cheapest cost costs costly expensive", "fast faster fastest quick quicker quickly speed", "similar alike same close", "save saves saved saving savings", "single simple simpler simplest",
-                                           "drop dropped scrapped discarded") for w in group.split()}
+                                           "drop dropped scrapped discarded", "production") for w in group.split()}
 
 
 def _content(text: str) -> set[str]:
@@ -97,9 +98,10 @@ def also_cited(text: str, cited: list[dict], everything: list[dict]) -> list[dic
         said = {"L1": r"\bI led data science and data engineering teams\b", "L2": r"\bI did the work\b"}
         out += [f for f in everything if f["id"] in said and re.search(said[f["id"]], s)]
         for part in _clauses(_claimed(s)):
-            if len(_content(part)) < 3 or not re.search(r"\b(?:I|my)\b", s, re.I) or max((_shared(part, f["text"]) for f in out), default=0) >= 0.6:
+            if len(_content(part)) < 3 or not re.search(r"\b(?:I|my)\b", part, re.I) or max((_shared(part, f["text"]) for f in out), default=0) >= 0.6:
                 continue
-            best = max((f for f in everything if f["kind"] == "real"), key=lambda f: (_shared(part, f["text"]), -len(f["text"])))
+            projects = {f["project"] for f in out if f.get("project")}   # a source from another project would be the wrong one
+            best = max((f for f in everything if f["kind"] == "real" and (not projects or f.get("project", "") in projects | {""})), key=lambda f: (_shared(part, f["text"]), -len(f["text"])))
             if _shared(part, best["text"]) >= 0.6 and len(_content(part) & _content(best["text"])) >= 3:
                 out.append(best)
     return list({f["id"]: f for f in out}.values())
@@ -118,7 +120,7 @@ def _claimed(s: str) -> str:
 
 def _why(past: str, before: str) -> tuple[str, str] | None:
     """A choice and the reason given for it."""
-    for rule in (REASON, REASON_FIRST, REASON_TO, PASSIVE):
+    for rule in (REASON, REASON_FIRST, REASON_TO, PASSIVE, FOR_WHAT):
         if m := rule.search(past):
             a, b = [g for g in m.groups() if g is not None][:2]
             return (b, a) if rule is REASON_FIRST else (a, b)
@@ -131,7 +133,7 @@ def _reason_holds(choice: str, reason: str, cited: list[dict]) -> bool:
     tools = {t.lower() for t in TOOL.findall(choice)}
     if any(f.get("why") and tools <= {t.lower() for t in TOOL.findall(f["text"])} and _shared(reason, f["text"]) >= 0.5 for f in cited):
         return True
-    return not re.search(PICKED, choice, re.I) and not re.search(r"\b(?:chosen|picked|selected)\b", choice, re.I) and any(_shared(reason, f["text"]) >= 0.5 for f in cited)   # what something I built was for
+    return not re.search(PICKED, choice, re.I) and not re.search(r"\b(?:chosen|picked|selected|were used|was used)\b", choice, re.I) and any(_shared(reason, f["text"]) >= 0.5 for f in cited)   # what something I built was for
 
 
 def _clauses(s: str) -> list[str]:
@@ -164,11 +166,12 @@ def unbacked(text: str, cited: list[dict]) -> str | None:
         last = s
         for part in _clauses(re.sub(r"\byour\b[^,]*,?", " ", past, flags=re.I)):
             for m in OFTEN.finditer(part):
-                stem = re.sub(r"^(?:every|each) |ly$|s$", "", m[0].lower()).replace("dai", "da")[:4]
-                if not any((m[0].lower() in f["text"].lower() or re.search(rf"\b{stem}(?:ly|il|\b)", f["text"], re.I)) and _shared(part.replace(m[0], " "), f["text"]) >= 0.4 for f in cited):
+                how = m[0].lower()
+                unit = next((u for u in ("dai|day", "night", "hour", "week", "month", "quarter", "annual|year") if re.search(u, how)), how)
+                if not any((how in f["text"].lower() or (not re.search("two|three|few|other|bi", how) and re.search(rf"\b(?:{unit})", f["text"], re.I))) and _shared(part.replace(m[0], " "), f["text"]) >= 0.4 for f in cited):
                     return f'no cited fact says "{m[0]}" about this; do not say how often it happens'
         if re.search(r"\bI\b|\bmy\b", past, re.I) and not s.rstrip().endswith("?"):
-            if (m := HABIT.search(past)) and m[0].lower() not in source.lower():
+            if (m := HABIT.search(past)) and m[0].lower() not in source.lower() and not (m[0].lower().endswith(" release") and "A release had to" in source):
                 return f'"{m[0]}" is not in the facts you cited; do not say how often I do something'
             if len(_content(past)) >= 4 and _shared(past, source) < 0.3:
                 return f'the cited facts do not say this: "{s.strip()[:120]}". Cite the fact that does, or say that I have not shared it'
@@ -306,7 +309,7 @@ def problem(text: str, cited: list[dict], everything: list[dict]) -> str | None:
             return 'the $1M is "approximately $1M in tracked online sales after identified products went live"; never call it revenue, added or incremental'
         if "20000" in numbers(s) and not re.search(r"\bestimat", s, re.I):
             return "the $20K daily opportunity was estimated; say so in that sentence"
-    if re.search(r"\b(?:weekly|backtest|marketing slots)\b", text, re.I) and {"R7", "T2", "P4"} & {f["id"] for f in cited} and "P5" in {f["id"] for f in cited} and not re.search(r"customer-level|next[- ]purchase", text, re.I):
+    if re.search(r"\b(?:r[au]n(?:ning)? (?:\w+ )?weekly|weekly (?:runs?|batch\w*)|backtest|marketing slots)\b", text, re.I) and {"R7", "T2", "P4"} & {f["id"] for f in cited} and not re.search(r"customer-level|next[- ]purchase", text, re.I):
         return "the weekly runs and the backtest belong to the customer-level next-purchase system, not to the recommendation engine that replaced the vendor; leave them out or name that system"
     for s in sentences(text):   # the parts of the total belong to several projects, never to one
         if "7e+06" in numbers(s) and bool(re.search("forecast", s, re.I)) != bool(re.search("analyst", s, re.I)):

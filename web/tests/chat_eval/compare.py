@@ -77,10 +77,12 @@ def worker(job: dict) -> dict:
         rows, history = [], []
         for turn, text in enumerate(q["turns"], 1):
             held.drafts = []
+            if turn > 1 and before and f"{q['id']}.{turn - 1}.{n}" not in before:
+                raise SystemExit(f"--context has no answer for {q['id']} turn {turn - 1} repeat {n}")
             last = list(agent.run(text, history[-2:]))[-1]
             if str(last.get("reason")) == "daily_spend" and job["live"]:
                 return rows, True
-            rows.append({"id": q["id"], "repeat": n, "turn": turn, "question": text, "text": last["text"], "facts": [f["text"] for f in last["facts"]], "held": held.drafts,
+            rows.append({"id": q["id"], "repeat": n, "turn": turn, "question": text, "text": last["text"], "facts": [f["text"] for f in last["facts"]], "held": held.drafts, "history": history[-2:],
                          **{k: last.get(k) for k in ("engine", "reason", "corrected", "cost_usd", "ms")}})
             history.append({"question": text[:1500], "answer": before.get(f"{q['id']}.{turn}.{n}", last["text"])[:1500]})
         return rows, False
@@ -149,14 +151,13 @@ def matched(a: dict, b: dict) -> tuple[dict, dict]:
 def sheet(a: dict, b: dict, out: str) -> None:
     """One line per answer, in an order that hides the version. Mark each column y or n."""
     qs, kind = {q["id"]: q for q in a["questions"]}, kinds(a)
-    said = {(name, r["id"], r["repeat"], r["turn"]): f"Q: {r['question']}\nA: {r['text']}" for name, d in (("a", a), ("b", b)) for r in d["rows"]}
     lines = [(f"{r['id']}.{r['turn']}.{r['repeat']}.{name}", r) for name, d in (("a", a), ("b", b)) for r in d["rows"]]
     random.Random(7).shuffle(lines)
     with open(out, "w", encoding="utf-8-sig", newline="") as f, open(f"{out}.key.json", "w", encoding="utf-8") as key:
         w = csv.writer(f)
         w.writerow(["line", "kind", "earlier", "question", "looking for", "answer", "facts cited", *MARKS])
-        for n, (k, r) in enumerate(lines, 1):
-            earlier = "\n\n".join(said[k[-1], r["id"], r["repeat"], t] for t in range(max(1, r["turn"] - 2), r["turn"]))
+        for n, (_, r) in enumerate(lines, 1):
+            earlier = "\n\n".join(f"Q: {h['question']}\nA: {h['answer']}" for h in r.get("history", []))   # what this answer was really given
             w.writerow([n, kind[r["id"], r["turn"]], earlier, r["question"], qs[r["id"]]["want"], r["text"], " | ".join(r["facts"]), "", "", ""])
         json.dump({"versions": [a["version"], b["version"]], "lines": {str(n): k for n, (k, _) in enumerate(lines, 1)}}, key)
 
@@ -173,7 +174,7 @@ def score(a: dict, b: dict, marks: str | None) -> None:
             given = {key["lines"][r["line"]]: r for r in csv.DictReader(f)}
     for group in ("answerable", "gap"):
         print(f"\n{group}")
-        if wrong := [line for line, r in ((k, given[k]) for k in given) if any(r[m].strip().lower() not in ("", "y", "n") for m in MARKS)]:
+        if wrong := [r["line"] for r in given.values() if any(r[m].strip().lower() not in ("", "y", "n") for m in MARKS)]:
             sys.exit(f"Marks are y, n or empty. Check {', '.join(wrong[:5])}.")
         for name, d in (("a", a), ("b", b)):
             rows = [r for r in d["rows"] if kind[r["id"], r["turn"]] == group]
